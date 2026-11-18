@@ -2775,12 +2775,33 @@ button.cal-day:hover { box-shadow: inset 0 0 0 2px var(--pine-light); }
   border-top-right-radius: 0; border-bottom-right-radius: 0;
 }
 
-/* Half of the day, drawn as half of the square. A wash over the corner rather
-   than a second colour, so it reads as *this kind, halved* — which is what a
-   half day is — and so that it works over all five colours and over the dotted
-   version of each without a rule per pair. */
-.cal-day.is-half {
-  background-image: linear-gradient(135deg, var(--white) 0 50%, transparent 50% 100%);
+/* **Half of the day, drawn as a square half filled.** The kind's pale tint with
+   its own colour as a band along the bottom, and the date in the kind's strong
+   colour. It replaced a white wash over half of a solid square, which left a
+   white digit half on white — the one thing on the square somebody needs to
+   read was the thing the marking hid.
+
+   The band is the bottom third and the digit sits above it: the square is a
+   fixed height and the digit is centred, so the two never touch. Waiting is
+   still the dotted edge, which a half day keeps — `.is-pending` only sets the
+   border. Five pairs rather than one rule, because a band has to be in a
+   colour and the colour is the kind. */
+.cal-cell .cal-day--holiday.is-half,
+.cal-cell .cal-day--special.is-half {
+  background: linear-gradient(to top, var(--success) 0 30%, var(--success-bg) 30% 100%);
+  color: var(--success-strong);
+}
+.cal-cell .cal-day--overtime.is-half {
+  background: linear-gradient(to top, var(--pine-light) 0 30%, var(--pine-bg) 30% 100%);
+  color: var(--pine);
+}
+.cal-cell .cal-day--sick.is-half {
+  background: linear-gradient(to top, var(--plum) 0 30%, var(--plum-bg) 30% 100%);
+  color: var(--plum);
+}
+.cal-cell .cal-day--closure.is-half {
+  background: linear-gradient(to top, var(--gold-deep) 0 30%, var(--gold-bg) 30% 100%);
+  color: var(--gold-deep);
 }
 
 /* Today, and it borrows the border every square already reserves rather than

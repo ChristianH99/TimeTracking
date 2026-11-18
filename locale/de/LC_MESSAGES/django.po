@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 22:25+0100\n"
+"POT-Creation-Date: 2026-11-18 22:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2664,8 +2664,8 @@ msgid "The calendar"
 msgstr "Der Kalender"
 
 #: .\templates\absences\mine.html:539
-msgid "A solid square is approved. A dotted one is still with your manager and counts for nothing yet. A square filled diagonally is half a day. A pale square is a day you were not due to work anyway — a weekend, a public holiday, or a day your contract gives no hours — and booking one would cost you nothing, so it cannot be clicked."
-msgstr "Ein ausgefülltes Feld ist genehmigt. Ein gepunktetes liegt noch bei Ihrer Leitung und zählt noch nichts. Ein diagonal gefülltes Feld ist ein halber Tag. Ein blasses Feld ist ein Tag, an dem Sie ohnehin nicht eingeteilt waren — ein Wochenende, ein Feiertag oder ein Tag ohne vertragliche Stunden — und ihn zu buchen würde Sie nichts kosten, deshalb lässt er sich nicht anklicken."
+msgid "A solid square is approved. A dotted one is still with your manager and counts for nothing yet. A square with a band of colour along its bottom edge is half a day. A pale square is a day you were not due to work anyway — a weekend, a public holiday, or a day your contract gives no hours — and booking one would cost you nothing, so it cannot be clicked."
+msgstr "Ein ausgefülltes Feld ist genehmigt. Ein gepunktetes liegt noch bei Ihrer Leitung und zählt noch nichts. Ein Feld mit einem farbigen Streifen am unteren Rand ist ein halber Tag. Ein blasses Feld ist ein Tag, an dem Sie ohnehin nicht eingeteilt waren — ein Wochenende, ein Feiertag oder ein Tag ohne vertragliche Stunden — und ihn zu buchen würde Sie nichts kosten, deshalb lässt er sich nicht anklicken."
 
 #: .\templates\absences\mine.html:540
 msgid "Click any other day to ask for it off or to say you were ill. The pop-up opens on that date at both ends; change the second one to ask for a run of days."
