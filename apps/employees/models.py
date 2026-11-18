@@ -236,6 +236,26 @@ class Employee(models.Model):
     # could not tell them apart rewrote the past every time somebody's hours
     # changed. See `ContractPeriod` for the whole argument.
 
+    def load_contracts(self):
+        """Fetch every contract period once, so each date after it costs nothing.
+
+        **The month and the balance ask `contract_on` once per date** — twice,
+        through `works_on` — and without this each ask was a query: nine hundred
+        of them for somebody a year and a half in, which is what made a reload
+        of the timesheet take seconds on the NAS. The periods are a handful of
+        rows, so they are read once and walked in memory.
+
+        Returns ``self`` so it can sit in an expression. ``set_hours`` drops the
+        cache again, because a period added after this would otherwise be
+        invisible to the instance that added it.
+        """
+        if "contract_periods" not in getattr(self, "_prefetched_objects_cache", {}):
+            models.prefetch_related_objects([self], "contract_periods")
+        return self
+
+    def forget_contracts(self):
+        getattr(self, "_prefetched_objects_cache", {}).pop("contract_periods", None)
+
     def contract_on(self, day=None):
         """The contract in force on that date, or ``None`` before the first one.
 
@@ -323,6 +343,7 @@ class Employee(models.Model):
         reading, and the constraint refuses it anyway.
         """
         valid_from = valid_from or self.started_on or dt.date.today()
+        self.forget_contracts()
         values = {name: Decimal(value or 0) for name, value in zip(HOURS_FIELDS, hours)}
         period, _created = ContractPeriod.objects.update_or_create(
             employee=self, valid_from=valid_from,

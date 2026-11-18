@@ -402,6 +402,7 @@ def _rows_for(employee, days, settings=None, rules=None):
     settings = settings or OrgSettings.current()
     if rules is None and settings.is_stored:
         rules = list(settings.break_rules.all())
+    employee.load_contracts()
     facts = _facts_for(employee, days[0], days[-1])
     today = dt.date.today()
     return settings, rules, [
