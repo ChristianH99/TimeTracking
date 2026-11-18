@@ -632,6 +632,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
         {% translate "Time that was never clocked. A minus takes time off." %}
       </p>
 
+      {% comment %}A form so that it looks like every other form in the app —
+      the field styles are keyed on `form` — and so Enter saves. It is never
+      submitted to the server: timesheet_month.js takes the submit and posts
+      the day through fetch like the other pop-ups.{% endcomment %}
+      <form data-correction-form novalidate>
       <p class="notice notice--error" data-correction-error hidden></p>
 
       <div class="field">
@@ -650,10 +655,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="button" data-correction-accept>{% translate "Save" %}</button>
+        <button type="submit" class="button" data-correction-accept>{% translate "Save" %}</button>
         <button type="button" class="button button--secondary" data-correction-cancel>{% translate "Cancel" %}</button>
         <button type="button" class="link-button" data-correction-clear>{% translate "Remove the correction" %}</button>
       </div>
+      </form>
     </div>
   </div>
 
@@ -669,6 +675,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
         <span data-break-rules></span>
       </p>
 
+      {% comment %}A form so that it looks like every other form in the app —
+      the field styles are keyed on `form` — and so Enter saves. It is never
+      submitted to the server: timesheet_month.js takes the submit and posts
+      the day through fetch like the other pop-ups.{% endcomment %}
+      <form data-break-form novalidate>
       <p class="notice notice--error" data-break-error hidden></p>
 
       <div class="field">
@@ -682,10 +693,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="button" data-break-accept>{% translate "Save" %}</button>
+        <button type="submit" class="button" data-break-accept>{% translate "Save" %}</button>
         <button type="button" class="button button--secondary" data-break-cancel>{% translate "Cancel" %}</button>
         <button type="button" class="link-button" data-break-clear>{% translate "Use the rules again" %}</button>
       </div>
+      </form>
     </div>
   </div>
 

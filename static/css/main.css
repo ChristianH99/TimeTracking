@@ -2999,7 +2999,7 @@ input[data-time-input] { font-family: var(--font-numeric); font-variant-numeric:
 /* The month's two duration pop-ups normalise in timesheet_month.js rather than
    through data-time-input, because a correction is signed and its bare digits
    are minutes — neither of which timeinput.js's kinds says. They look the same. */
-input[data-duration-input] { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; max-width: 7rem; }
+form input[data-duration-input] { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; max-width: 7rem; }
 input[data-time-input].is-unreadable,
 input[data-duration-input].is-unreadable {
   border-color: var(--danger);

@@ -831,7 +831,11 @@
     });
   }
 
-  correctionModal.querySelector("[data-correction-accept]").addEventListener("click", () => {
+  /* The submit of the pop-up's form, which is what both the Save button and
+     Enter in either box produce. Never let through to the server: the day goes
+     through `save` like every other pop-up on this page. */
+  correctionModal.querySelector("[data-correction-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
     normaliseDuration(amountBox, parseCorrection);
     const minutes = parseCorrection(amountBox.value);
     if (minutes === null) {
@@ -910,7 +914,8 @@
       if (focus) focus.focus();
     };
 
-    breakModal.querySelector("[data-break-accept]").addEventListener("click", () => {
+    breakModal.querySelector("[data-break-form]").addEventListener("submit", (event) => {
+      event.preventDefault();
       normaliseDuration(breakBox, parseBreak);
       const minutes = parseBreak(breakBox.value);
       if (minutes === null || !breakBox.value.trim()) {
