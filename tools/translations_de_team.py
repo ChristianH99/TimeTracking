@@ -126,6 +126,14 @@ TEAM = {
         "z. B. ein Tag bereits beim vorherigen Arbeitgeber genommen",
     "Say why this is set by hand — “two days already taken at a previous employer”, for instance. A figure typed over the rule with no reason beside it is one nobody can account for later.":
         "Geben Sie an, warum hier von Hand eingetragen wird — etwa „zwei Tage bereits beim vorherigen Arbeitgeber genommen“. Eine Zahl, die ohne Begründung über die Regel gesetzt wird, kann später niemand mehr erklären.",
+    "Ask for this to be cancelled":
+        "Stornierung beantragen",
+    "You have asked for this to be cancelled. It stays booked until a manager answers.":
+        "Sie haben die Stornierung beantragt. Der Tag bleibt gebucht, bis die Leitung antwortet.",
+    "%(holiday)s is a public holiday, so there is nothing to book off.":
+        "%(holiday)s ist ein Feiertag, es gibt also nichts freizunehmen.",
+    "You are not due to work on this day, so there is nothing to book off.":
+        "An diesem Tag arbeiten Sie laut Vertrag nicht, es gibt also nichts freizunehmen.",
 }
 
 TEAM_PLURALS = {

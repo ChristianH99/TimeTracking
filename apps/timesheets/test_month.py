@@ -1073,3 +1073,68 @@ class TestSettingAStatusFromTheCell:
         # one a leaking template variable would have got wrong.
         assert rows[1]["status_pending_note"] == ""
         assert rows[10]["status_pending_note"] == ""
+
+
+class TestTheDropdownOffersOnlyWhatWillBeAccepted:
+    """**A list that offers a choice and refuses it afterwards is worse than no
+    list.** Each row's dropdown holds the entries ``set_status`` will accept for
+    it, and a row where none would be has no dropdown at all."""
+
+    def _row(self, client, month, index):
+        response = client.get(f"/timesheet/?month={month:%Y-%m}")
+        return response.context["rows"][index]
+
+    def test_an_ordinary_working_day_offers_everything(self, org, anna, september, client):
+        row = self._row(client, september, 0)
+        assert row["status_offer"] == "all"
+        assert row["status_choices"]
+
+    def test_an_approved_day_of_your_own_can_only_be_asked_off(
+        self, org, anna, september, client,
+    ):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        row = self._row(client, september, 0)
+        assert row["status_offer"] == "clear"
+        # The current entry, so the select opens on what the day is — and nothing
+        # it could be swapped for.
+        assert [option["value"] for option in row["status_choices"]] == [
+            status_value(AbsenceKind.HOLIDAY),
+        ]
+        assert row["status_special_choices"] == []
+
+    def test_a_cancellation_already_asked_for_has_no_dropdown(
+        self, org, anna, september, client,
+    ):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.CANCELLING,
+        )
+        row = self._row(client, september, 0)
+        assert row["status_offer"] == "none"
+        assert row["status_refusal"]
+
+    def test_a_weekend_and_a_public_holiday_have_nothing_to_book_off(
+        self, org, anna, september, client,
+    ):
+        from apps.absences.models import BankHoliday
+
+        BankHoliday.objects.create(date=september + dt.timedelta(days=1), name="Testtag")
+        saturday = self._row(client, september, 5)
+        assert saturday["date"].weekday() == 5
+        assert saturday["status_offer"] == "none"
+        holiday = self._row(client, september, 1)
+        assert holiday["status_offer"] == "none"
+        assert "Testtag" in holiday["status_refusal"]
+
+    def test_a_manager_on_somebody_elses_approved_day_is_offered_everything(
+        self, org, anna, september, manager_client,
+    ):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        response = manager_client.get(f"/team/{anna.pk}/?month={september:%Y-%m}")
+        assert response.context["rows"][0]["status_offer"] == "all"

@@ -725,6 +725,70 @@ def _employee_picker(employee):
     }
 
 
+def _offer_statuses(rows, options, special_options, acts_as_manager):
+    """Which entries each row's status dropdown holds — only the ones that work.
+
+    **A list that offers a choice `set_status` will refuse is worse than no
+    list.** It used to open on every editable row and answer "not allowed" only
+    after somebody had picked something. So each row is given exactly the
+    entries that will be accepted, and a row where none would be gets no
+    dropdown at all and a `title` saying why:
+
+    * an employee on an **approved** absence may only ask for it to be taken
+      off again — "this cell cannot swap one for another" is `set_status`'s own
+      rule, and a manager on somebody else's row is not bound by it;
+    * one already **waiting to be cancelled** has nothing left to ask;
+    * a day that is **not a working day** — a public holiday, a weekend, a day
+      the contract gives no hours — has nothing to book off, which is what
+      `AbsenceRequestForm` says when it refuses one. An absence already on such
+      a day may still be cleared.
+
+    Decided here and not in `_day_row`, because the first rule depends on who
+    is looking, and `_day_row` is deliberately the same for everybody.
+    """
+    for row in rows:
+        absence = row["absence"]
+        row["status_choices"] = options
+        row["status_special_choices"] = special_options
+        row["status_clear_label"] = _("Nothing — an ordinary working day")
+        row["status_refusal"] = ""
+        offer = "all"
+        if not row["can_set_status"]:
+            offer = "none"
+        elif absence is not None and absence.status in IN_FORCE and not acts_as_manager:
+            if absence.status == RequestStatus.CANCELLING:
+                offer = "none"
+                row["status_refusal"] = _(
+                    "You have asked for this to be cancelled. It stays booked until a "
+                    "manager answers."
+                )
+            else:
+                offer = "clear"
+                row["status_clear_label"] = _("Ask for this to be cancelled")
+        elif not row["is_working_day"] or row["holiday"]:
+            if absence is None:
+                offer = "none"
+                row["status_refusal"] = (
+                    _("%(holiday)s is a public holiday, so there is nothing to book off.")
+                    % {"holiday": row["holiday"]}
+                    if row["holiday"] else
+                    _("You are not due to work on this day, so there is nothing to book off.")
+                )
+            else:
+                offer = "clear"
+        if offer == "clear":
+            # The entry the day is on now, and nothing else beside "clear it":
+            # the select has to open on the current status, or it would be
+            # showing somebody a day that is not theirs.
+            current = [
+                option for option in [*options, *special_options]
+                if option["value"] == row["status_value"]
+            ]
+            row["status_choices"] = current
+            row["status_special_choices"] = []
+        row["status_offer"] = offer
+
+
 def _month_context(request, employee):
     """The month page's context. One function, two doors, for the usual reason."""
     from apps.organisation.models import SpecialLeaveType
@@ -768,6 +832,10 @@ def _month_context(request, employee):
     ]
     context["is_own"] = (
         employee.user_id is not None and employee.user_id == request.user.id
+    )
+    _offer_statuses(
+        context["rows"], context["status_options"], context["status_special_options"],
+        acts_as_manager=is_manager(request.user) and not context["is_own"],
     )
     # Who else a manager could be looking at, and who is either side of this
     # person in the list. Only on somebody else's page: on your own there is

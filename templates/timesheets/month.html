@@ -249,10 +249,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
               emptiness already said, and in German it was wider than the column.
               The stylesheet draws it only where there is a dropdown, so a locked
               day and a day nobody may answer from here stay plain.{% endcomment %}
-              <div class="status-cell{% if row.can_set_status %} status-cell--editable{% endif %}{% if not row.absence and not row.holiday and not row.is_running and not row.differs_from_roster %} is-empty{% endif %}"
+              <div class="status-cell{% if row.status_offer != 'none' %} status-cell--editable{% endif %}{% if not row.absence and not row.holiday and not row.is_running and not row.differs_from_roster %} is-empty{% endif %}"
                    data-status-cell
                    {% if row.is_locked %}title="{% translate 'This day is locked. Ask a manager to unlock it.' %}"
-                   {% elif not row.status_editable %}title="{% translate 'This day is part of something that was booked elsewhere — a workplace closure, or an absence covering several days. Change it on the Time off page.' %}"{% endif %}>
+                   {% elif not row.status_editable %}title="{% translate 'This day is part of something that was booked elsewhere — a workplace closure, or an absence covering several days. Change it on the Time off page.' %}"
+                   {% elif row.status_refusal %}title="{{ row.status_refusal }}"{% endif %}>
               <span class="cell-clip">
               {% if row.holiday %}
                 <span class="pill pill--gold pill--small" title="{{ row.holiday }}">{{ row.holiday }}</span>
@@ -297,7 +298,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
                 {% endif %}
               </span>
               </span>
-              {% if row.can_set_status %}
+              {% if row.status_offer != 'none' %}
                 {% comment %}A label rather than an aria-label, because the
                 control is invisible and its name is the only thing announcing
                 which row the dropdown belongs to.{% endcomment %}
@@ -320,8 +321,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
                 differently.{% endcomment %}
                 <select id="status-{{ row.date|date:'Y-m-d' }}" class="status-select" data-status-select
                         data-saved="{{ row.status_value }}">
-                  <option value=""{% if not row.status_value %} selected{% endif %}>{% translate "Nothing — an ordinary working day" %}</option>
-                  {% for option in status_options %}
+                  {% comment %}Only the entries `set_status` will accept for this
+                  row — `views._offer_statuses` decides which. A list that offered
+                  everything and refused afterwards was a list that lied.{% endcomment %}
+                  <option value=""{% if not row.status_value %} selected{% endif %}>{{ row.status_clear_label }}</option>
+                  {% for option in row.status_choices %}
                     <option value="{{ option.value }}"
                             data-kind="{{ option.kind }}" data-special="{{ option.special }}" data-half="{{ option.half }}"
                             {% if row.status_value == option.value %}selected{% endif %}>{{ option.label }}</option>
@@ -332,9 +336,9 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
                   it produces a request a manager has to decline and then
                   explain. Grouped, so a list of leave names still says what kind
                   of leave they are.{% endcomment %}
-                  {% if status_special_options %}
+                  {% if row.status_special_choices %}
                     <optgroup label="{% translate 'Special leave' %}">
-                      {% for option in status_special_options %}
+                      {% for option in row.status_special_choices %}
                         <option value="{{ option.value }}"
                                 data-kind="{{ option.kind }}" data-special="{{ option.special }}" data-half="{{ option.half }}"
                                 {% if row.status_value == option.value %}selected{% endif %}>{{ option.label }}</option>
