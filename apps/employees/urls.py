@@ -19,6 +19,8 @@ urlpatterns = [
     path("<int:pk>/delete/", views.employee_delete, name="delete"),
     path("<int:pk>/leave/", views.employee_leave, name="leave"),
     path("<int:pk>/contract/", views.contract_change, name="contract-change"),
+    path("<int:pk>/contract/<int:period_pk>/", views.contract_change,
+         name="contract-edit"),
     path("<int:pk>/contract/<int:period_pk>/delete/", views.contract_delete,
          name="contract-delete"),
 ]

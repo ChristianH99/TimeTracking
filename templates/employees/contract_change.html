@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Change the working hours" %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% translate "Change the working hours" %}{% endblock %}
+{% block title %}{% if editing %}{% translate "Edit a range of working hours" %}{% else %}{% translate "Change the working hours" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block page_title %}{% if editing %}{% translate "Edit a range of working hours" %}{% else %}{% translate "Change the working hours" %}{% endif %}{% endblock %}
 {% block page_subtitle %}{{ employee.full_name }}{% endblock %}
 
 {% block page_actions %}
-  <button type="submit" class="button button--small" form="contract-form">{% translate "Change the hours" %}</button>
+  <button type="submit" class="button button--small" form="contract-form">{% if editing %}{% translate "Save the range" %}{% else %}{% translate "Change the hours" %}{% endif %}</button>
 {% endblock %}
 
 {% block content %}
-  <form method="post" id="contract-form" data-unsaved-guard>
+  <form method="post" id="contract-form" data-unsaved-guard data-employee-form>
     {% csrf_token %}
 
     {% for error in form.non_field_errors %}
@@ -17,9 +17,15 @@
     {% endfor %}
 
     <h2 class="form-section">{% translate "From when" %}</h2>
-    <p class="help">
-      {% translate "Everything before this date keeps the hours they are on now. Nothing already worked is rewritten — what moves is the contracted hours those days are measured against, and the leave the year is worth." %}
-    </p>
+    {% if editing %}
+      <p class="help">
+        {% translate "This changes this range only. A range that follows it — including one made to go back to the previous hours — stays exactly as it is." %}
+      </p>
+    {% else %}
+      <p class="help">
+        {% translate "Everything before this date keeps the hours they are on now. Nothing already worked is rewritten — what moves is the contracted hours those days are measured against, and the leave the year is worth." %}
+      </p>
+    {% endif %}
     <div class="field">
       <label for="{{ form.valid_from.id_for_label }}">{{ form.valid_from.label }}</label>
       {{ form.valid_from }}
@@ -49,6 +55,19 @@
       <div><dt>{% translate "Leave days a year" %}</dt><dd data-summary-leave>—</dd></div>
     </dl>
 
+    {% comment %}Only when a range is made. It writes a second, independent
+    range holding the hours in force before this one; there is nothing to edit
+    on it afterwards that the second range's own row does not already hold.
+    {% endcomment %}
+    {% if form.revert_on %}
+      <div class="field">
+        <label for="{{ form.revert_on.id_for_label }}">{{ form.revert_on.label|capfirst }}</label>
+        {{ form.revert_on }}
+        <span class="help">{{ form.revert_on.help_text }}</span>
+        {% for error in form.revert_on.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endif %}
+
     <div class="field">
       <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
       {{ form.note }}
@@ -64,7 +83,7 @@
     </p>
 
     <div class="form-actions">
-      <button type="submit" class="button">{% translate "Change the hours" %}</button>
+      <button type="submit" class="button">{% if editing %}{% translate "Save the range" %}{% else %}{% translate "Change the hours" %}{% endif %}</button>
       <a class="button button--secondary" href="{% url 'employees:edit' employee.pk %}">{% translate "Cancel" %}</a>
     </div>
   </form>
@@ -88,6 +107,7 @@
             <th scope="row">
               {{ period.valid_from|date:"d.m.Y" }}
               {% if period.pk == current.pk %}<span class="pill pill--ok">{% translate "now" %}</span>{% endif %}
+              {% if editing and period.pk == editing.pk %}<span class="pill pill--pine">{% translate "being edited" %}</span>{% endif %}
             </th>
             <td>
               {% for index, label, hours in period.weekly_pattern %}
@@ -97,7 +117,8 @@
             <td class="numeric">{{ period.weekly_hours }}</td>
             <td class="numeric">{{ period.working_days_per_week }}</td>
             <td>{% if period.note %}{{ period.note }}{% else %}<span class="hint">—</span>{% endif %}</td>
-            <td>
+            <td class="people-actions">
+              <a class="link-button" href="{% url 'employees:contract-edit' employee.pk period.pk %}">{% translate "Edit" %}</a>
               {% if periods|length > 1 %}
                 <form method="post" class="inline-form"
                       action="{% url 'employees:contract-delete' employee.pk period.pk %}"

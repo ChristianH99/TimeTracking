@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 22:37+0100\n"
+"POT-Creation-Date: 2026-11-18 22:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -901,16 +901,41 @@ msgstr "Das liegt vor dem Eintritt. Die mitgebrachten Werte gelten am ersten Arb
 msgid "This contract has no working hours in it. Give at least one day some hours, or switch the employee off if they have left."
 msgstr "In diesem Vertrag stehen keine Arbeitsstunden. Tragen Sie mindestens an einem Tag Stunden ein, oder schalten Sie die Person ab, wenn sie ausgeschieden ist."
 
-#: .\apps\employees\forms.py:265
+#: .\apps\employees\forms.py:253
+msgid "back to the previous hours from"
+msgstr "zurück zu den bisherigen Stunden ab"
+
+#: .\apps\employees\forms.py:256
+msgid "Optional. For a change that ends: from this date the hours in force before it apply again, as a range of their own."
+msgstr "Optional. Für eine befristete Änderung: Ab diesem Datum gelten wieder die vorher gültigen Stunden, als eigener Zeitraum."
+
+#: .\apps\employees\forms.py:301
 #, python-format
 msgid "That is before %(name)s started on %(started)s. A contract cannot begin before the employment does."
 msgstr "Das liegt vor dem Eintritt von %(name)s am %(started)s. Ein Vertrag kann nicht vor dem Arbeitsverhältnis beginnen."
 
-#: .\apps\employees\forms.py:278
+#: .\apps\employees\forms.py:314
 msgid "This contract has no working hours in it. Give at least one day some hours — a contract of nothing is not how somebody stops working here."
 msgstr "Dieser Vertrag enthält keine Arbeitsstunden. Geben Sie mindestens einem Tag Stunden — ein Vertrag über nichts ist nicht der Weg, ein Arbeitsverhältnis zu beenden."
 
-#: .\apps\employees\forms.py:347
+#: .\apps\employees\forms.py:322
+msgid "Another range already begins on that date. Edit that one instead."
+msgstr "An diesem Datum beginnt bereits ein anderer Zeitraum. Bearbeiten Sie stattdessen diesen."
+
+#: .\apps\employees\forms.py:328
+msgid "Going back has to come after the new hours begin."
+msgstr "Die Rückkehr muss nach dem Beginn der neuen Stunden liegen."
+
+#: .\apps\employees\forms.py:332
+#, python-format
+msgid "There are no hours before %(date)s to go back to."
+msgstr "Vor dem %(date)s gibt es keine Stunden, zu denen zurückgekehrt werden könnte."
+
+#: .\apps\employees\forms.py:336
+msgid "A range already begins on that date. Choose another date, or edit that range instead."
+msgstr "An diesem Datum beginnt bereits ein Zeitraum. Wählen Sie ein anderes Datum oder bearbeiten Sie diesen Zeitraum."
+
+#: .\apps\employees\forms.py:427
 msgid "e.g. one day already taken at a previous employer"
 msgstr "z. B. ein Tag bereits beim vorherigen Arbeitgeber genommen"
 
@@ -1111,32 +1136,42 @@ msgstr "%(names)s hat bereits einen Dienstplan und wurde behalten. Benennen Sie 
 msgid "The divisions were saved."
 msgstr "Die Abteilungen wurden gespeichert."
 
-#: .\apps\employees\views.py:279
+#: .\apps\employees\views.py:286
+#, python-format
+msgid "The range from %(date)s was saved. No other range was changed."
+msgstr "Der Zeitraum ab %(date)s wurde gespeichert. Kein anderer Zeitraum wurde geändert."
+
+#: .\apps\employees\views.py:290
+#, python-format
+msgid "%(name)s is on the new hours from %(date)s, and back on the previous ones from %(back)s. Both are ranges of their own and can be changed separately."
+msgstr "%(name)s arbeitet ab %(date)s mit den neuen Stunden und ab %(back)s wieder mit den bisherigen. Beides sind eigene Zeiträume und lassen sich getrennt ändern."
+
+#: .\apps\employees\views.py:300
 #, python-format
 msgid "%(name)s is on the new hours from %(date)s. %(days)s day(s) they had already confirmed fall inside that, so the hours those days are measured against have changed — the hours worked have not."
 msgstr "%(name)s arbeitet ab dem %(date)s nach den neuen Stunden. %(days)s bereits bestätigte(r) Tag(e) fallen in diesen Zeitraum; die Sollstunden dieser Tage haben sich damit geändert — die geleisteten Stunden nicht."
 
-#: .\apps\employees\views.py:289
+#: .\apps\employees\views.py:310
 #, python-format
 msgid "%(name)s is on the new hours from %(date)s. Everything before that keeps the old ones."
 msgstr "%(name)s arbeitet ab dem %(date)s nach den neuen Stunden. Alles davor behält die alten."
 
-#: .\apps\employees\views.py:332
+#: .\apps\employees\views.py:355
 #, python-format
 msgid "That is the only contract %(name)s has, not a change to one. Edit the hours instead — an employee with no contract has no working days at all."
 msgstr "Das ist der einzige Vertrag von %(name)s, keine Änderung daran. Bearbeiten Sie stattdessen die Stunden — ohne Vertrag hat eine Person überhaupt keine Arbeitstage."
 
-#: .\apps\employees\views.py:338
+#: .\apps\employees\views.py:361
 #, python-format
 msgid "The change from %(date)s was removed. The contract before it applies again."
 msgstr "Die Änderung vom %(date)s wurde entfernt. Der vorherige Vertrag gilt wieder."
 
-#: .\apps\employees\views.py:357
+#: .\apps\employees\views.py:380
 #, python-format
 msgid "%(name)s has hours, shifts or absences recorded and cannot be deleted — those are the record of work that was actually done. Switch them off instead: that takes them off the roster and keeps everything."
 msgstr "Für %(name)s sind Stunden, Schichten oder Abwesenheiten erfasst; ein Löschen ist nicht möglich — das ist der Nachweis tatsächlich geleisteter Arbeit. Schalten Sie die Person stattdessen ab: das nimmt sie aus dem Dienstplan und behält alles."
 
-#: .\apps\employees\views.py:364
+#: .\apps\employees\views.py:387
 #, python-format
 msgid "%(name)s was deleted."
 msgstr "%(name)s wurde gelöscht."
@@ -2541,7 +2576,7 @@ msgid "Reason"
 msgstr "Anmerkung"
 
 #: .\templates\absences\mine.html:253
-#: .\templates\employees\contract_change.html:81
+#: .\templates\employees\contract_change.html:101
 #: .\templates\employees\employee_form.html:136
 msgid "Days"
 msgstr "Tage"
@@ -2660,7 +2695,7 @@ msgstr "Zur Genehmigung senden"
 #: .\templates\accounts\sso_settings.html:225
 #: .\templates\accounts\user_form.html:101
 #: .\templates\accounts\user_password.html:30 .\templates\base.html:298
-#: .\templates\base.html:315 .\templates\employees\contract_change.html:69
+#: .\templates\base.html:315 .\templates\employees\contract_change.html:89
 #: .\templates\roster\plan.html:200 .\templates\roster\plan.html:243
 #: .\templates\timesheets\month.html:655 .\templates\timesheets\month.html:704
 #: .\templates\timesheets\month.html:744
@@ -3554,6 +3589,7 @@ msgid "never"
 msgstr "nie"
 
 #: .\templates\accounts\user_list.html:84
+#: .\templates\employees\contract_change.html:123
 #: .\templates\organisation\closures.html:49
 #: .\templates\organisation\leave_types.html:79
 msgid "Edit"
@@ -3809,11 +3845,21 @@ msgstr "Verwerfen"
 
 #: .\templates\employees\contract_change.html:3
 #: .\templates\employees\contract_change.html:4
+msgid "Edit a range of working hours"
+msgstr "Zeitraum der Arbeitszeit bearbeiten"
+
+#: .\templates\employees\contract_change.html:3
+#: .\templates\employees\contract_change.html:4
 msgid "Change the working hours"
 msgstr "Arbeitszeit ändern"
 
 #: .\templates\employees\contract_change.html:8
-#: .\templates\employees\contract_change.html:68
+#: .\templates\employees\contract_change.html:88
+msgid "Save the range"
+msgstr "Zeitraum speichern"
+
+#: .\templates\employees\contract_change.html:8
+#: .\templates\employees\contract_change.html:88
 msgid "Change the hours"
 msgstr "Stunden ändern"
 
@@ -3821,81 +3867,89 @@ msgstr "Stunden ändern"
 msgid "From when"
 msgstr "Ab wann"
 
-#: .\templates\employees\contract_change.html:21
+#: .\templates\employees\contract_change.html:22
+msgid "This changes this range only. A range that follows it — including one made to go back to the previous hours — stays exactly as it is."
+msgstr "Das ändert nur diesen Zeitraum. Ein folgender Zeitraum — auch einer, der zu den bisherigen Stunden zurückführt — bleibt genau so, wie er ist."
+
+#: .\templates\employees\contract_change.html:26
 msgid "Everything before this date keeps the hours they are on now. Nothing already worked is rewritten — what moves is the contracted hours those days are measured against, and the leave the year is worth."
 msgstr "Alles vor diesem Datum behält die derzeitigen Stunden. Nichts bereits Geleistetes wird umgeschrieben — es ändern sich die Sollstunden, an denen diese Tage gemessen werden, und der Urlaubsanspruch des Jahres."
 
-#: .\templates\employees\contract_change.html:30
+#: .\templates\employees\contract_change.html:36
 msgid "The new working week"
 msgstr "Die neue Arbeitswoche"
 
-#: .\templates\employees\contract_change.html:48
+#: .\templates\employees\contract_change.html:54
 #: .\templates\employees\employee_form.html:106
 #: .\templates\employees\employee_list.html:49
 msgid "Hours a week"
 msgstr "Stunden pro Woche"
 
-#: .\templates\employees\contract_change.html:49
+#: .\templates\employees\contract_change.html:55
 #: .\templates\employees\employee_form.html:107
 msgid "Working days a week"
 msgstr "Arbeitstage pro Woche"
 
-#: .\templates\employees\contract_change.html:50
+#: .\templates\employees\contract_change.html:56
 #: .\templates\employees\employee_form.html:108
 msgid "Leave days a year"
 msgstr "Urlaubstage pro Jahr"
 
-#: .\templates\employees\contract_change.html:61
+#: .\templates\employees\contract_change.html:81
 #, python-format
 msgid "Their leave for %(year)s is worked out from every contract in force during it, each weighted by how much of the year it covered — so a change in April gives a quarter of the old entitlement and three quarters of the new one. Nothing is stored and recalculated; the balance is derived each time it is shown, so it cannot fall out of step."
 msgstr "Der Urlaubsanspruch für %(year)s wird aus jedem in diesem Jahr gültigen Vertrag berechnet, jeweils gewichtet nach dem Anteil des Jahres — eine Änderung im April ergibt also ein Viertel des alten und drei Viertel des neuen Anspruchs. Es wird nichts gespeichert und nachgerechnet; der Saldo wird bei jeder Anzeige neu abgeleitet und kann daher nicht auseinanderlaufen."
 
-#: .\templates\employees\contract_change.html:64
+#: .\templates\employees\contract_change.html:84
 msgid "Dating this in the past is allowed — paperwork is slow, and an agreement made in April is often typed in June. You will be told how many already-confirmed days it reaches back over."
 msgstr "Eine Rückdatierung ist zulässig — Papier ist langsam, und eine im April getroffene Vereinbarung wird oft erst im Juni erfasst. Sie erfahren, über wie viele bereits bestätigte Tage die Änderung zurückreicht."
 
-#: .\templates\employees\contract_change.html:74
+#: .\templates\employees\contract_change.html:94
 msgid "Contracts so far"
 msgstr "Bisherige Verträge"
 
-#: .\templates\employees\contract_change.html:78
+#: .\templates\employees\contract_change.html:98
 #: .\templates\employees\employee_form.html:134
 msgid "In force from"
 msgstr "Gültig ab"
 
-#: .\templates\employees\contract_change.html:79
+#: .\templates\employees\contract_change.html:99
 msgid "Week"
 msgstr "Woche"
 
-#: .\templates\employees\contract_change.html:80
+#: .\templates\employees\contract_change.html:100
 #: .\templates\employees\employee_form.html:135
 msgid "Hours"
 msgstr "Stunden"
 
-#: .\templates\employees\contract_change.html:82
+#: .\templates\employees\contract_change.html:102
 #: .\templates\employees\employee_form.html:137
 #: .\templates\employees\employee_form.html:217
 #: .\templates\timesheets\month.html:698 .\templates\timesheets\month.html:738
 msgid "Why"
 msgstr "Grund"
 
-#: .\templates\employees\contract_change.html:91
+#: .\templates\employees\contract_change.html:111
 msgid "now"
 msgstr "aktuell"
 
-#: .\templates\employees\contract_change.html:105
+#: .\templates\employees\contract_change.html:112
+msgid "being edited"
+msgstr "wird bearbeitet"
+
+#: .\templates\employees\contract_change.html:127
 msgid "Remove this change?"
 msgstr "Diese Änderung entfernen?"
 
-#: .\templates\employees\contract_change.html:106
+#: .\templates\employees\contract_change.html:128
 msgid "The contract before it applies again from that date, and every figure derived from it moves back with it. Nothing that was worked is lost."
 msgstr "Der vorherige Vertrag gilt ab diesem Datum wieder, und jede daraus abgeleitete Zahl geht mit zurück. Nichts von der geleisteten Arbeit geht verloren."
 
-#: .\templates\employees\contract_change.html:107
+#: .\templates\employees\contract_change.html:129
 msgid "Remove it"
 msgstr "Entfernen"
 
-#: .\templates\employees\contract_change.html:109
+#: .\templates\employees\contract_change.html:131
 #: .\templates\employees\divisions.html:43
 #: .\templates\employees\divisions.html:44
 #: .\templates\employees\divisions.html:57

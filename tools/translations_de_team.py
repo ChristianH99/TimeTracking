@@ -180,6 +180,30 @@ TEAM = {
         "Wird eine Abteilung entfernt, bleiben ihre Mitarbeitenden erhalten — sie gehören danach keiner Abteilung an. Eine Abteilung mit Dienstplan lässt sich nicht entfernen, weil der Dienstplan festhält, wofür die Personen eingeteilt waren; benennen Sie sie stattdessen um.",
     "Back to the employees":
         "Zurück zu den Mitarbeitenden",
+    "back to the previous hours from":
+        "zurück zu den bisherigen Stunden ab",
+    "Optional. For a change that ends: from this date the hours in force before it apply again, as a range of their own.":
+        "Optional. Für eine befristete Änderung: Ab diesem Datum gelten wieder die vorher gültigen Stunden, als eigener Zeitraum.",
+    "Another range already begins on that date. Edit that one instead.":
+        "An diesem Datum beginnt bereits ein anderer Zeitraum. Bearbeiten Sie stattdessen diesen.",
+    "Going back has to come after the new hours begin.":
+        "Die Rückkehr muss nach dem Beginn der neuen Stunden liegen.",
+    "There are no hours before %(date)s to go back to.":
+        "Vor dem %(date)s gibt es keine Stunden, zu denen zurückgekehrt werden könnte.",
+    "A range already begins on that date. Choose another date, or edit that range instead.":
+        "An diesem Datum beginnt bereits ein Zeitraum. Wählen Sie ein anderes Datum oder bearbeiten Sie diesen Zeitraum.",
+    "The range from %(date)s was saved. No other range was changed.":
+        "Der Zeitraum ab %(date)s wurde gespeichert. Kein anderer Zeitraum wurde geändert.",
+    "%(name)s is on the new hours from %(date)s, and back on the previous ones from %(back)s. Both are ranges of their own and can be changed separately.":
+        "%(name)s arbeitet ab %(date)s mit den neuen Stunden und ab %(back)s wieder mit den bisherigen. Beides sind eigene Zeiträume und lassen sich getrennt ändern.",
+    "Edit a range of working hours":
+        "Zeitraum der Arbeitszeit bearbeiten",
+    "Save the range":
+        "Zeitraum speichern",
+    "This changes this range only. A range that follows it — including one made to go back to the previous hours — stays exactly as it is.":
+        "Das ändert nur diesen Zeitraum. Ein folgender Zeitraum — auch einer, der zu den bisherigen Stunden zurückführt — bleibt genau so, wie er ist.",
+    "being edited":
+        "wird bearbeitet",
 }
 
 TEAM_PLURALS = {

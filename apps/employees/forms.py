@@ -240,16 +240,52 @@ class ContractChangeForm(forms.ModelForm):
             "note": forms.TextInput(attrs={"maxlength": 200}),
         }
 
+    # **Back to the previous hours from a date — asked once, when the range is
+    # made, and never again.** A temporary change (parental leave, a reduced
+    # month) is two ranges: the new hours, and the old ones again from a later
+    # date. Saying both at once is what this field is for. It writes a second,
+    # entirely ordinary range and nothing links the two afterwards: editing one
+    # leaves the other as it was, and removing one does not remove the other.
+    # So there is nothing to show on an existing range — the date it would hold
+    # is simply the next range's own `valid_from` — and the field is not offered
+    # when one is edited.
+    revert_on = forms.DateField(
+        label=_("back to the previous hours from"), required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+        help_text=_(
+            "Optional. For a change that ends: from this date the hours in force "
+            "before it apply again, as a range of their own."
+        ),
+    )
+
     def __init__(self, *args, employee=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.employee = employee
         self.fields["note"].required = False
+        editing = self.instance.pk is not None
+        if editing:
+            del self.fields["revert_on"]
         for name, field in _hour_fields().items():
             self.fields[name] = field
-            if employee is not None and not self.is_bound:
+            if self.is_bound:
+                continue
+            if editing:
+                field.initial = getattr(self.instance, name)
+            elif employee is not None:
                 contract = employee.current_contract
                 if contract is not None:
                     field.initial = getattr(contract, name)
+
+    @property
+    def is_editing(self):
+        return self.instance.pk is not None
+
+    def _starts_another_range(self, day):
+        """Whether a range other than the one being edited begins on ``day``."""
+        periods = self.employee.contract_periods.filter(valid_from=day)
+        if self.is_editing:
+            periods = periods.exclude(pk=self.instance.pk)
+        return periods.exists()
 
     def clean_valid_from(self):
         """Refuse a date before the employee existed, and warn about the past.
@@ -278,6 +314,28 @@ class ContractChangeForm(forms.ModelForm):
                 "This contract has no working hours in it. Give at least one day some "
                 "hours — a contract of nothing is not how somebody stops working here."
             ))
+        start = data.get("valid_from")
+        if self.is_editing and start and self._starts_another_range(start):
+            # Two ranges beginning on one date is a state with no reading, and
+            # moving this one onto another's date would be merging them.
+            self.add_error("valid_from", _(
+                "Another range already begins on that date. Edit that one instead."
+            ))
+        revert = data.get("revert_on")
+        if revert and start:
+            if revert <= start:
+                self.add_error("revert_on", _(
+                    "Going back has to come after the new hours begin."
+                ))
+            elif self.employee.contract_on(start - dt.timedelta(days=1)) is None:
+                self.add_error("revert_on", _(
+                    "There are no hours before %(date)s to go back to."
+                ) % {"date": start.strftime("%d.%m.%Y")})
+            elif self._starts_another_range(revert):
+                self.add_error("revert_on", _(
+                    "A range already begins on that date. Choose another date, or "
+                    "edit that range instead."
+                ))
         return data
 
     @property
@@ -299,18 +357,40 @@ class ContractChangeForm(forms.ModelForm):
         ).count()
 
     def save(self, commit=True):
+        """Write the range — and, on a new one with a revert date, the second.
+
+        The second range is a **copy of the hours in force the day before the
+        new one begins**, taken now and stored as its own row. Not a reference
+        and not a flag on the first: the two are independent from the moment
+        they exist, which is what the person setting them up asked for — a
+        correction to either must not reach into the other.
+
+        An edited range is saved where it is, date and all. `set_hours` is keyed
+        on the date, so moving a range through it would leave the old row behind
+        and add a second.
+        """
         period = super().save(commit=False)
         period.employee = self.employee
         for name in HOURS_FIELDS:
             setattr(period, name, self.cleaned_data.get(name) or Decimal("0"))
-        if commit:
-            # update_or_create rather than save, so that correcting a change
-            # made this morning replaces it instead of failing on the one
-            # contract per start date constraint — which is what a manager
-            # fixing their own typo would otherwise hit.
-            period = self.employee.set_hours(
-                [getattr(period, name) for name in HOURS_FIELDS],
-                valid_from=period.valid_from, note=period.note,
+        if not commit:
+            return period
+        if self.is_editing:
+            period.save()
+            self.employee.forget_contracts()
+            self.reverted = None
+            return period
+        before = self.employee.contract_on(period.valid_from - dt.timedelta(days=1))
+        period = self.employee.set_hours(
+            [getattr(period, name) for name in HOURS_FIELDS],
+            valid_from=period.valid_from, note=period.note,
+        )
+        revert = self.cleaned_data.get("revert_on")
+        self.reverted = None
+        if revert and before is not None:
+            self.reverted = self.employee.set_hours(
+                [getattr(before, name) for name in HOURS_FIELDS],
+                valid_from=revert, note=before.note,
             )
         return period
 

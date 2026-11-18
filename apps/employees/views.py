@@ -252,7 +252,7 @@ def divisions(request):
 
 
 @manager_required
-def contract_change(request, pk):
+def contract_change(request, pk, period_pk=None):
     """Put somebody on different hours from a date.
 
     A page of its own rather than a control on the contract form, and that is
@@ -268,12 +268,33 @@ def contract_change(request, pk):
     """
     employee = get_object_or_404(Employee, pk=pk)
     settings = OrgSettings.current()
+    # **Editing one range** is the same page with that range in it. It changes
+    # that row and nothing else — in particular not a range that was created
+    # alongside it as "back to the previous hours", which is a row of its own.
+    editing = (
+        get_object_or_404(ContractPeriod, pk=period_pk, employee=employee)
+        if period_pk is not None else None
+    )
 
     if request.method == "POST":
-        form = ContractChangeForm(request.POST, employee=employee)
+        form = ContractChangeForm(request.POST, employee=employee, instance=editing)
         if form.is_valid():
             reaches_back = form.rewrites_confirmed_days
             period = form.save()
+            if editing is not None:
+                messages.success(request, _(
+                    "The range from %(date)s was saved. No other range was changed."
+                ) % {"date": period.valid_from.strftime("%d.%m.%Y")})
+            elif form.reverted is not None:
+                messages.success(request, _(
+                    "%(name)s is on the new hours from %(date)s, and back on the "
+                    "previous ones from %(back)s. Both are ranges of their own and "
+                    "can be changed separately."
+                ) % {
+                    "name": employee.full_name,
+                    "date": period.valid_from.strftime("%d.%m.%Y"),
+                    "back": form.reverted.valid_from.strftime("%d.%m.%Y"),
+                })
             if reaches_back:
                 messages.warning(request, _(
                     "%(name)s is on the new hours from %(date)s. %(days)s day(s) they "
@@ -284,7 +305,7 @@ def contract_change(request, pk):
                     "date": period.valid_from.strftime("%d.%m.%Y"),
                     "days": reaches_back,
                 })
-            else:
+            elif editing is None and form.reverted is None:
                 messages.success(request, _(
                     "%(name)s is on the new hours from %(date)s. Everything before "
                     "that keeps the old ones."
@@ -295,7 +316,8 @@ def contract_change(request, pk):
             return redirect("employees:edit", pk=employee.pk)
     else:
         form = ContractChangeForm(
-            employee=employee, initial={"valid_from": dt.date.today()},
+            employee=employee, instance=editing,
+            initial={} if editing else {"valid_from": dt.date.today()},
         )
 
     return render(request, "employees/contract_change.html", {
@@ -304,6 +326,7 @@ def contract_change(request, pk):
         "settings": settings,
         "periods": list(employee.contract_periods.all()),
         "current": employee.current_contract,
+        "editing": editing,
         "year": dt.date.today().year,
         # The same two numbers the contract form sends, so the panel that
         # previews an entitlement while the boxes are being typed behaves
