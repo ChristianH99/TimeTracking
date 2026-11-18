@@ -2573,6 +2573,15 @@ tr.is-today > * { background: var(--ember-bg); }
 
 /* ===== THE CONTRACT ===== */
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-6); margin-bottom: var(--space-7); }
+/* **The grid's gap is the only space between its fields.** Inside a form every
+   `.field` carries its own vertical margin, and a grid item's margins do not
+   collapse into the gap — so two fields that wrapped onto two lines (the date
+   pair in the Time off dialog, at any width under two columns) stood a margin,
+   a gap and a margin apart: three times the rhythm, and it read as two
+   unrelated sections. The grid takes the margin above it instead, so it sits
+   in the form's rhythm exactly where its first field used to. */
+form .field-grid { margin-top: var(--space-6); }
+form .field-grid > .field { margin: 0; }
 .field { display: flex; flex-direction: column; gap: var(--space-3); }
 .stacked-form { display: flex; flex-direction: column; gap: var(--space-6); }
 .week-fields { display: grid; grid-template-columns: repeat(7, minmax(4.5rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-7); }
