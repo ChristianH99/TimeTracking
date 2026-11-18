@@ -56,8 +56,6 @@ TEAM = {
     # -- the team overview -------------------------------------------------
     "Where everybody stands: the days off they still have this year, and the hours they are up or down overall. Open a name for the month behind the figure.":
         "Wie alle stehen: die Urlaubstage, die ihnen dieses Jahr noch bleiben, und ihr Stundensaldo insgesamt. Ein Klick auf den Namen öffnet den Monat hinter der Zahl.",
-    "Days off still to be taken": "Noch zu nehmende Urlaubstage",
-    "Hours, everybody together": "Stunden, alle zusammen",
     "Hours balance": "Stundensaldo",
 
     # -- the people list, and what each of its columns means ---------------

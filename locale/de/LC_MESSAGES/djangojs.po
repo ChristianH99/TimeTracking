@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 22:26+0100\n"
+"POT-Creation-Date: 2026-11-18 22:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -171,28 +171,28 @@ msgstr "Es gibt ein Gehen, vor dem kein Kommen steht. Ein Tag beginnt mit einem 
 msgid "A coming and a going at the same moment is a stretch with no length."
 msgstr "Ein Kommen und ein Gehen zum selben Zeitpunkt ist ein Abschnitt ohne Länge."
 
-#: .\static\js\timesheet_month.js:732 .\static\js\timesheet_month.js:1053
-#: .\static\js\timesheet_month.js:1086
+#: .\static\js\timesheet_month.js:732 .\static\js\timesheet_month.js:1058
+#: .\static\js\timesheet_month.js:1091
 msgid "Saved."
 msgstr "Gespeichert."
 
-#: .\static\js\timesheet_month.js:839
+#: .\static\js\timesheet_month.js:843
 msgid "That is not a length this app can read. Try 30, 0:30 or -15."
 msgstr "Das ist keine Dauer, die diese App lesen kann. Zum Beispiel 30, 0:30 oder -15."
 
-#: .\static\js\timesheet_month.js:846
+#: .\static\js\timesheet_month.js:850
 msgid "Say why the day was corrected. A correction nobody can account for is the one entry on a timesheet that cannot be defended."
 msgstr "Bitte angeben, warum der Tag korrigiert wurde. Eine Korrektur, die niemand begründen kann, ist der eine Eintrag auf einem Stundenzettel, der sich nicht verteidigen lässt."
 
-#: .\static\js\timesheet_month.js:893
+#: .\static\js\timesheet_month.js:897
 #, javascript-format
 msgid "The rules give %s for this day."
 msgstr "Nach den Regeln sind es an diesem Tag %s."
 
-#: .\static\js\timesheet_month.js:917
+#: .\static\js\timesheet_month.js:922
 msgid "That is not a length this app can read. Try 45 or 0:45."
 msgstr "Diese Dauer kann die App nicht lesen. Versuchen Sie 45 oder 0:45."
 
-#: .\static\js\timesheet_month.js:921
+#: .\static\js\timesheet_month.js:926
 msgid "Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards."
 msgstr "Geben Sie an, warum die Pause von Hand eingetragen wird. Eine Pause, die ohne Begründung über die Regeln gesetzt wird, kann später niemand mehr erklären."

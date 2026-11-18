@@ -945,14 +945,6 @@ def team(request):
         "year": year,
         "rows": rows,
         "settings": settings,
-        # The two totals the page footer carries. Leave is summed because "how
-        # many days is the house still owed" is a real planning question in
-        # December; the hours balance is summed because a team that is
-        # collectively four hundred hours down is a staffing fact and not an
-        # individual one.
-        "leave_left_total": sum(row["balance"].remaining for row in rows),
-        "hours_total": sum(row["running"]["total"] for row in rows),
-        "waiting_total": sum(row["waiting"] for row in rows),
     })
 
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 22:27+0100\n"
+"POT-Creation-Date: 2026-11-18 22:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -316,7 +316,7 @@ msgstr "Der Antrag wurde zurückgezogen."
 msgid "Your manager has been asked to cancel it. It stays booked until they answer — the days are still spent and the hours still credited."
 msgstr "Ihre Leitung wurde um die Rücknahme gebeten. Bis zur Antwort bleibt der Eintrag bestehen — die Tage sind weiterhin verbraucht und die Stunden weiterhin angerechnet."
 
-#: .\apps\absences\views.py:443 .\apps\timesheets\views.py:1550
+#: .\apps\absences\views.py:443 .\apps\timesheets\views.py:1542
 msgid "You have already asked for that to be cancelled."
 msgstr "Sie haben die Rücknahme bereits beantragt."
 
@@ -1829,12 +1829,12 @@ msgid "Day"
 msgstr "Tag"
 
 #: .\apps\timesheets\export.py:148 .\apps\timesheets\export.py:345
-#: .\templates\timesheets\month.html:143 .\templates\timesheets\month.html:758
+#: .\templates\timesheets\month.html:143 .\templates\timesheets\month.html:772
 msgid "Status"
 msgstr "Status"
 
 #: .\apps\timesheets\export.py:149 .\apps\timesheets\export.py:346
-#: .\templates\timesheets\month.html:144 .\templates\timesheets\month.html:761
+#: .\templates\timesheets\month.html:144 .\templates\timesheets\month.html:775
 msgid "Bookings"
 msgstr "Buchungen"
 
@@ -1845,8 +1845,8 @@ msgstr "Anwesenheit"
 
 #: .\apps\timesheets\export.py:151 .\apps\timesheets\export.py:347
 #: .\apps\timesheets\forms.py:195 .\templates\timesheets\day.html:116
-#: .\templates\timesheets\month.html:145 .\templates\timesheets\month.html:720
-#: .\templates\timesheets\month.html:763
+#: .\templates\timesheets\month.html:145 .\templates\timesheets\month.html:733
+#: .\templates\timesheets\month.html:777
 msgid "Break"
 msgstr "Pause"
 
@@ -1856,8 +1856,8 @@ msgstr "Pause aus"
 
 #: .\apps\timesheets\export.py:153 .\apps\timesheets\export.py:348
 #: .\apps\timesheets\forms.py:202 .\templates\timesheets\day.html:141
-#: .\templates\timesheets\month.html:146 .\templates\timesheets\month.html:681
-#: .\templates\timesheets\month.html:766
+#: .\templates\timesheets\month.html:146 .\templates\timesheets\month.html:687
+#: .\templates\timesheets\month.html:780
 msgid "Correction"
 msgstr "Korrektur"
 
@@ -1890,7 +1890,7 @@ msgid "Supposed"
 msgstr "Soll"
 
 #: .\apps\timesheets\export.py:160 .\apps\timesheets\export.py:351
-#: .\templates\timesheets\month.html:149 .\templates\timesheets\month.html:772
+#: .\templates\timesheets\month.html:149 .\templates\timesheets\month.html:786
 #: .\templates\timesheets\month_end.html:53
 msgid "Saldo"
 msgstr "Saldo"
@@ -1941,20 +1941,20 @@ msgstr "Regeln"
 msgid "yes"
 msgstr "ja"
 
-#: .\apps\timesheets\export.py:303 .\apps\timesheets\views.py:2063
+#: .\apps\timesheets\export.py:303 .\apps\timesheets\views.py:2055
 #: .\templates\absences\requests.html:224
 #: .\templates\absences\team_calendar.html:57
 #: .\templates\accounts\user_list.html:24
-#: .\templates\timesheets\month_end.html:50 .\templates\timesheets\team.html:53
+#: .\templates\timesheets\month_end.html:50 .\templates\timesheets\team.html:39
 msgid "Employee"
 msgstr "Mitarbeiter/in"
 
-#: .\apps\timesheets\export.py:304 .\apps\timesheets\views.py:2060
+#: .\apps\timesheets\export.py:304 .\apps\timesheets\views.py:2052
 msgid "Period"
 msgstr "Zeitraum"
 
 #: .\apps\timesheets\export.py:305 .\apps\timesheets\export.py:488
-#: .\apps\timesheets\views.py:2061
+#: .\apps\timesheets\views.py:2053
 msgid "Exported"
 msgstr "Exportiert"
 
@@ -2169,122 +2169,122 @@ msgstr "%(holiday)s ist ein Feiertag, es gibt also nichts freizunehmen."
 msgid "You are not due to work on this day, so there is nothing to book off."
 msgstr "An diesem Tag arbeiten Sie laut Vertrag nicht, es gibt also nichts freizunehmen."
 
-#: .\apps\timesheets\views.py:994
+#: .\apps\timesheets\views.py:986
 #, python-format
 msgid "Started at %(time)s."
 msgstr "Um %(time)s begonnen."
 
-#: .\apps\timesheets\views.py:1000
+#: .\apps\timesheets\views.py:992
 #, python-format
 msgid "Stopped at %(time)s. %(hours)s recorded for %(date)s so far."
 msgstr "Um %(time)s beendet. Für den %(date)s sind bisher %(hours)s erfasst."
 
-#: .\apps\timesheets\views.py:1108
+#: .\apps\timesheets\views.py:1100
 msgid "The day was saved."
 msgstr "Der Tag wurde gespeichert."
 
-#: .\apps\timesheets\views.py:1201
+#: .\apps\timesheets\views.py:1193
 msgid "There is nothing rostered on that day, so there is nothing to confirm. Enter the hours instead."
 msgstr "An diesem Tag ist nichts eingeteilt, es gibt also nichts zu bestätigen. Tragen Sie die Stunden ein."
 
-#: .\apps\timesheets\views.py:1209
+#: .\apps\timesheets\views.py:1201
 #, python-format
 msgid "%(date)s was confirmed: %(hours)s worked."
 msgstr "%(date)s wurde bestätigt: %(hours)s gearbeitet."
 
-#: .\apps\timesheets\views.py:1253
+#: .\apps\timesheets\views.py:1245
 msgid "There is a correction with nothing saying why. A correction nobody can account for is the one entry on a timesheet that cannot be defended."
 msgstr "Es gibt eine Korrektur ohne Begründung. Eine Korrektur, die niemand begründen kann, ist der eine Eintrag auf einem Stundenzettel, der sich nicht verteidigen lässt."
 
-#: .\apps\timesheets\views.py:1285
+#: .\apps\timesheets\views.py:1277
 msgid "That is not a length this app can read. Try 45 or 0:45."
 msgstr "Diese Dauer kann die App nicht lesen. Versuchen Sie 45 oder 0:45."
 
-#: .\apps\timesheets\views.py:1288
+#: .\apps\timesheets\views.py:1280
 msgid "Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards."
 msgstr "Geben Sie an, warum die Pause von Hand eingetragen wird. Eine Pause, die ohne Begründung über die Regeln gesetzt wird, kann später niemand mehr erklären."
 
-#: .\apps\timesheets\views.py:1328
+#: .\apps\timesheets\views.py:1320
 msgid "There are no bookings on this day, so there is no break to take off them."
 msgstr "An diesem Tag gibt es keine Buchungen, von denen eine Pause abgezogen werden könnte."
 
-#: .\apps\timesheets\views.py:1517
+#: .\apps\timesheets\views.py:1509
 msgid "That day is a workplace closure, which is the employer's to declare and not something one timesheet can take back."
 msgstr "Dieser Tag ist eine Betriebsschließung. Die erklärt der Betrieb, und ein einzelner Stundenzettel kann sie nicht zurücknehmen."
 
-#: .\apps\timesheets\views.py:1523
+#: .\apps\timesheets\views.py:1515
 #, python-format
 msgid "That absence runs from %(from)s to %(to)s. Change it where it was booked — taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click."
 msgstr "Diese Abwesenheit läuft vom %(from)s bis zum %(to)s. Bitte dort ändern, wo sie eingetragen wurde — einen einzelnen Tag von hier aus herauszunehmen würde sie teilen, und eine Teilung, die niemand wollte, ist schlimmer als ein Klick mehr."
 
-#: .\apps\timesheets\views.py:1545
+#: .\apps\timesheets\views.py:1537
 #, python-format
 msgid "%(date)s is already booked and approved. Ask for that to be cancelled first — this cell cannot swap one for another."
 msgstr "Für %(date)s ist bereits etwas genehmigt eingetragen. Bitte zuerst die Rücknahme beantragen — diese Zelle kann nicht das eine gegen das andere tauschen."
 
-#: .\apps\timesheets\views.py:1555
+#: .\apps\timesheets\views.py:1547
 #, python-format
 msgid "Your manager has been asked to cancel %(date)s. It stays booked until they answer."
 msgstr "Ihre Leitung wurde um die Rücknahme für %(date)s gebeten. Bis zur Antwort bleibt der Eintrag bestehen."
 
-#: .\apps\timesheets\views.py:1572
+#: .\apps\timesheets\views.py:1564
 #, python-format
 msgid "%(date)s has no status any more."
 msgstr "%(date)s hat keinen Status mehr."
 
-#: .\apps\timesheets\views.py:1600
+#: .\apps\timesheets\views.py:1592
 #, python-format
 msgid "%(date)s could not be saved: %(why)s"
 msgstr "%(date)s konnte nicht gespeichert werden: %(why)s"
 
-#: .\apps\timesheets\views.py:1617
+#: .\apps\timesheets\views.py:1609
 #, python-format
 msgid "%(date)s was recorded as %(status)s."
 msgstr "%(date)s wurde als %(status)s eingetragen."
 
-#: .\apps\timesheets\views.py:1692
+#: .\apps\timesheets\views.py:1684
 #, python-format
 msgid "There is more than one day with a coming and no going — %(dates)s. Only one stretch can be left open at a time, or Stop has no way of knowing which one it ended."
 msgstr "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen — %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet."
 
-#: .\apps\timesheets\views.py:1815
+#: .\apps\timesheets\views.py:1807
 msgid "Nobody was ticked, so nothing was changed."
 msgstr "Es war niemand angehakt, es wurde also nichts geändert."
 
-#: .\apps\timesheets\views.py:1826
+#: .\apps\timesheets\views.py:1818
 #, python-format
 msgid "%(count)s day was unlocked."
 msgid_plural "%(count)s days were unlocked."
 msgstr[0] "%(count)s Tag wurde entsperrt."
 msgstr[1] "%(count)s Tage wurden entsperrt."
 
-#: .\apps\timesheets\views.py:1839
+#: .\apps\timesheets\views.py:1831
 #, python-format
 msgid "%(names)s still have time off waiting for a decision in that month. Decide it first — approving it afterwards would change hours the month had already been signed off on."
 msgstr "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden — eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde."
 
-#: .\apps\timesheets\views.py:1849
+#: .\apps\timesheets\views.py:1841
 #, python-format
 msgid "%(count)s day was locked."
 msgid_plural "%(count)s days were locked."
 msgstr[0] "%(count)s Tag wurde gesperrt."
 msgstr[1] "%(count)s Tage wurden gesperrt."
 
-#: .\apps\timesheets\views.py:1871
+#: .\apps\timesheets\views.py:1863
 #, python-format
 msgid "%(date)s was unlocked and can be changed again."
 msgstr "%(date)s wurde entsperrt und kann wieder geändert werden."
 
-#: .\apps\timesheets\views.py:1876
+#: .\apps\timesheets\views.py:1868
 #, python-format
 msgid "%(date)s was locked."
 msgstr "%(date)s wurde gesperrt."
 
-#: .\apps\timesheets\views.py:2029
+#: .\apps\timesheets\views.py:2021
 msgid "A printable sheet is one person at a time — it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet."
 msgstr "Ein Ausdruck umfasst immer eine Person — er ist die Kopie, die jemandem ausgehändigt wird, und elf zusammengeheftete lassen sich niemandem aushändigen. Bitte eine Person auswählen oder die Tabelle nehmen."
 
-#: .\apps\timesheets\views.py:2056 .\templates\absences\team_calendar.html:34
+#: .\apps\timesheets\views.py:2048 .\templates\absences\team_calendar.html:34
 msgid "everybody"
 msgstr "alle"
 
@@ -2418,7 +2418,7 @@ msgstr "Resturlaub"
 #: .\templates\absences\year_end.html:46
 #: .\templates\employees\employee_leave.html:32
 #: .\templates\employees\employee_leave.html:107
-#: .\templates\timesheets\team.html:55
+#: .\templates\timesheets\team.html:41
 msgid "Taken"
 msgstr "Genommen"
 
@@ -2495,7 +2495,7 @@ msgstr "Anspruch"
 #: .\templates\absences\mine.html:224 .\templates\absences\year_end.html:47
 #: .\templates\employees\employee_leave.html:36
 #: .\templates\employees\employee_leave.html:108
-#: .\templates\timesheets\team.html:56
+#: .\templates\timesheets\team.html:42
 msgid "Left"
 msgstr "Rest"
 
@@ -2587,7 +2587,7 @@ msgstr "Ihre Leitung wurde um die Rücknahme gebeten und hat noch nicht geantwor
 #: .\templates\absences\mine.html:394 .\templates\absences\mine.html:550
 #: .\templates\accounts\sso_settings.html:249
 #: .\templates\accounts\user_list.html:119 .\templates\roster\plan.html:248
-#: .\templates\timesheets\month.html:776
+#: .\templates\timesheets\month.html:790
 msgid "Close"
 msgstr "Schließen"
 
@@ -2630,8 +2630,8 @@ msgstr "Zur Genehmigung senden"
 #: .\templates\accounts\user_password.html:30 .\templates\base.html:298
 #: .\templates\base.html:315 .\templates\employees\contract_change.html:69
 #: .\templates\roster\plan.html:183 .\templates\roster\plan.html:226
-#: .\templates\timesheets\month.html:655 .\templates\timesheets\month.html:698
-#: .\templates\timesheets\month.html:731
+#: .\templates\timesheets\month.html:655 .\templates\timesheets\month.html:704
+#: .\templates\timesheets\month.html:744
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -2757,7 +2757,7 @@ msgstr "Übrig, wenn alles Wartende genehmigt wird"
 msgid "Approving everything this person has asked for would take them past their entitlement."
 msgstr "Alles zu genehmigen, was diese Person beantragt hat, überschritte ihren Anspruch."
 
-#: .\templates\absences\requests.html:106 .\templates\timesheets\team.html:46
+#: .\templates\absences\requests.html:106
 msgid "Waiting for a decision"
 msgstr "Wartet auf Entscheidung"
 
@@ -2811,7 +2811,7 @@ msgid_plural "%(counter)s requests are waiting. Open somebody to see their calen
 msgstr[0] "%(counter)s Antrag wartet. Öffnen Sie eine Person, um deren Kalender zu sehen und zu entscheiden."
 msgstr[1] "%(counter)s Anträge warten. Öffnen Sie eine Person, um deren Kalender zu sehen und zu entscheiden."
 
-#: .\templates\absences\requests.html:187 .\templates\timesheets\team.html:101
+#: .\templates\absences\requests.html:187 .\templates\timesheets\team.html:87
 #, python-format
 msgid "%(counter)s request"
 msgid_plural "%(counter)s requests"
@@ -2903,7 +2903,7 @@ msgstr "davon warten noch auf eine Entscheidung"
 
 #: .\templates\absences\team_calendar.html:113
 #: .\templates\timesheets\month_end.html:112
-#: .\templates\timesheets\team.html:115
+#: .\templates\timesheets\team.html:101
 msgid "Nobody is employed at the moment."
 msgstr "Zurzeit ist niemand beschäftigt."
 
@@ -3023,8 +3023,8 @@ msgstr "Grund der Verlängerung"
 #: .\templates\organisation\retention.html:104
 #: .\templates\organisation\settings.html:7 .\templates\roster\plan.html:8
 #: .\templates\roster\plan.html:225 .\templates\timesheets\day.html:8
-#: .\templates\timesheets\month.html:654 .\templates\timesheets\month.html:697
-#: .\templates\timesheets\month.html:730
+#: .\templates\timesheets\month.html:654 .\templates\timesheets\month.html:703
+#: .\templates\timesheets\month.html:743
 msgid "Save"
 msgstr "Speichern"
 
@@ -3703,7 +3703,7 @@ msgid "My time"
 msgstr "Meine Zeit"
 
 #: .\templates\base.html:55 .\templates\employees\employee_list.html:137
-#: .\templates\timesheets\team.html:109
+#: .\templates\timesheets\team.html:95
 msgid "Timesheet"
 msgstr "Stundenzettel"
 
@@ -3840,7 +3840,7 @@ msgstr "Stunden"
 #: .\templates\employees\contract_change.html:82
 #: .\templates\employees\employee_form.html:124
 #: .\templates\employees\employee_form.html:204
-#: .\templates\timesheets\month.html:692 .\templates\timesheets\month.html:725
+#: .\templates\timesheets\month.html:698 .\templates\timesheets\month.html:738
 msgid "Why"
 msgstr "Grund"
 
@@ -3934,7 +3934,7 @@ msgstr "Stunden ab einem Datum ändern"
 #: .\templates\employees\employee_leave.html:5
 #: .\templates\employees\employee_list.html:136
 #: .\templates\organisation\closures.html:28
-#: .\templates\timesheets\team.html:110
+#: .\templates\timesheets\team.html:96
 msgid "Leave"
 msgstr "Urlaub"
 
@@ -3995,7 +3995,7 @@ msgid "Days a year"
 msgstr "Tage pro Jahr"
 
 #: .\templates\employees\employee_leave.html:40
-#: .\templates\timesheets\team.html:58
+#: .\templates\timesheets\team.html:44
 msgid "Waiting"
 msgstr "Wartet"
 
@@ -4093,7 +4093,7 @@ msgid "Days off a full year of this contract is worth. Any extra leave they have
 msgstr "Urlaubstage, die ein volles Jahr dieses Vertrags bringt. Zusätzlich gewährter Sonderurlaub steht als Marke daneben."
 
 #: .\templates\employees\employee_list.html:50
-#: .\templates\timesheets\team.html:54
+#: .\templates\timesheets\team.html:40
 msgid "Days off a year"
 msgstr "Urlaubstage pro Jahr"
 
@@ -4102,7 +4102,7 @@ msgid "Hours worked, less hours contracted, since they started. Positive means t
 msgstr "Geleistete minus vertragliche Stunden seit Eintritt. Ein Plus bedeutet, dass der Person Zeit zusteht."
 
 #: .\templates\employees\employee_list.html:51
-#: .\templates\timesheets\team.html:57
+#: .\templates\timesheets\team.html:43
 msgid "Hours balance"
 msgstr "Stundensaldo"
 
@@ -4111,7 +4111,7 @@ msgid "Whether a sign-in has been matched to this contract yet."
 msgstr "Ob diesem Vertrag bereits eine Anmeldung zugeordnet ist."
 
 #: .\templates\employees\employee_list.html:61
-#: .\templates\timesheets\team.html:67
+#: .\templates\timesheets\team.html:53
 msgid "manager"
 msgstr "Leitung"
 
@@ -4972,71 +4972,71 @@ msgstr "Tag leeren"
 msgid "Time that was never clocked. A minus takes time off."
 msgstr "Zeit, die nie an einer Uhr erfasst wurde. Ein Minus zieht Zeit ab."
 
-#: .\templates\timesheets\month.html:699
+#: .\templates\timesheets\month.html:705
 msgid "Remove the correction"
 msgstr "Korrektur entfernen"
 
-#: .\templates\timesheets\month.html:713
+#: .\templates\timesheets\month.html:720
 msgid "A break entered here replaces the one the rules work out, and is shown in amber."
 msgstr "Eine hier eingetragene Pause ersetzt die nach den Regeln berechnete und wird in Bernstein angezeigt."
 
-#: .\templates\timesheets\month.html:732
+#: .\templates\timesheets\month.html:745
 msgid "Use the rules again"
 msgstr "Wieder nach den Regeln berechnen"
 
-#: .\templates\timesheets\month.html:749
+#: .\templates\timesheets\month.html:763
 msgid "Reading the timesheet"
 msgstr "Den Stundenzettel lesen"
 
-#: .\templates\timesheets\month.html:751
+#: .\templates\timesheets\month.html:765
 msgid "Saving"
 msgstr "Speichern"
 
-#: .\templates\timesheets\month.html:752
+#: .\templates\timesheets\month.html:766
 msgid "There is no Save button. A comment is written when you leave the box; bookings and a correction are written when you accept the pop-up. Everything the change moves — the running column and the totals — is worked out again by the server and redrawn."
 msgstr "Es gibt keine Schaltfläche „Speichern“. Eine Bemerkung wird geschrieben, sobald Sie das Feld verlassen; Buchungen und eine Korrektur werden geschrieben, sobald Sie das Fenster bestätigen. Alles, was sich dadurch ändert — die laufende Spalte und die Summen — wird vom Server neu berechnet und neu gezeichnet."
 
-#: .\templates\timesheets\month.html:759
+#: .\templates\timesheets\month.html:773
 msgid "What was true of this day. Everything here is asked for and waits for your manager to decide it — sickness too. Nothing is credited and no leave is spent until they have."
 msgstr "Was an diesem Tag war. Alles hier wird beantragt und wartet auf die Entscheidung Ihrer Leitung — Krankheit ebenso. Bis dahin wird nichts angerechnet und kein Urlaub verbraucht."
 
-#: .\templates\timesheets\month.html:760
+#: .\templates\timesheets\month.html:774
 msgid "Click the status cell and choose from the list. Every status has its half day directly under it, and each kind of special leave you have been granted is its own entry. A day still waiting for a decision is drawn with a dotted edge — so is one you have asked to have cancelled, which stays booked until your manager answers."
 msgstr "Auf die Status-Zelle klicken und aus der Liste wählen. Zu jedem Status steht der halbe Tag direkt darunter, und jede Sonderurlaubsart, die Ihnen gewährt wurde, ist ein eigener Eintrag. Ein Tag, über den noch nicht entschieden ist, wird mit gepunktetem Rand gezeichnet — ebenso einer, dessen Rücknahme Sie beantragt haben und der bis zur Antwort Ihrer Leitung bestehen bleibt."
 
-#: .\templates\timesheets\month.html:762
+#: .\templates\timesheets\month.html:776
 msgid "A day is a column of comings and goings, in the order they happened. Click the cell to enter them. The cell shows the first four and counts the rest; the pop-up has all of them. A coming with no going yet is a shift still running: it is worth nothing until it has an end, because a figure that changes on every refresh is not one anybody can sign off."
 msgstr "Ein Tag ist eine Spalte aus Kommen und Gehen, in der Reihenfolge, in der sie stattgefunden haben. Zum Eintragen auf die Zelle klicken. Die Zelle zeigt die ersten vier und zählt den Rest; im Fenster stehen alle. Ein Kommen ohne Gehen ist eine noch laufende Schicht: Sie zählt null, solange sie kein Ende hat — eine Zahl, die sich bei jedem Neuladen ändert, kann niemand abzeichnen."
 
-#: .\templates\timesheets\month.html:764
+#: .\templates\timesheets\month.html:778
 msgid "Worked out from the break rules and deducted from the bookings. A break somebody typed by hand is drawn in amber, because a break of 30 the rules produced and a break of 30 somebody entered are the same number and mean different things."
 msgstr "Wird aus den Pausenregeln berechnet und von den Buchungen abgezogen. Eine von Hand eingetragene Pause steht in Bernstein, denn eine Pause von 30 Minuten aus der Regel und eine von Hand eingetragene Pause von 30 Minuten sind dieselbe Zahl und bedeuten Verschiedenes."
 
-#: .\templates\timesheets\month.html:765
+#: .\templates\timesheets\month.html:779
 msgid "Click the cell to enter a different break. It needs a reason, like a correction, and the pop-up can hand the break back to the rules."
 msgstr "Ein Klick auf die Zelle trägt eine andere Pause ein. Wie eine Korrektur braucht sie eine Begründung, und im Fenster lässt sich die Pause wieder den Regeln überlassen."
 
-#: .\templates\timesheets\month.html:767
+#: .\templates\timesheets\month.html:781
 msgid "Time that belongs on the day and was never read off a clock. It always needs a reason, and it is added after the break — so a correction can never push a day over a break threshold and deduct a break nobody took."
 msgstr "Zeit, die zum Tag gehört und nie von einer Uhr abgelesen wurde. Sie braucht immer eine Begründung und wird nach der Pause aufgeschlagen — eine Korrektur kann einen Tag also nie über eine Pausenschwelle heben und eine Pause abziehen, die niemand genommen hat."
 
-#: .\templates\timesheets\month.html:768
+#: .\templates\timesheets\month.html:782
 msgid "Days that have not happened"
 msgstr "Tage, die noch nicht waren"
 
-#: .\templates\timesheets\month.html:769
+#: .\templates\timesheets\month.html:783
 msgid "Hours can only be entered for today and for days already past — a booking is a record of when you were demonstrably at work, and nobody has been at work tomorrow. A status is different: booking leave or naming a training day in advance is exactly what a future row is for."
 msgstr "Stunden lassen sich nur für heute und für bereits vergangene Tage eintragen — eine Buchung hält fest, wann Sie nachweislich da waren, und morgen war noch niemand da. Beim Status ist es anders: Urlaub zu beantragen oder eine Fortbildung im Voraus einzutragen ist genau das, wofür eine künftige Zeile da ist."
 
-#: .\templates\timesheets\month.html:770
+#: .\templates\timesheets\month.html:784
 msgid "Locked days"
 msgstr "Gesperrte Tage"
 
-#: .\templates\timesheets\month.html:771
+#: .\templates\timesheets\month.html:785
 msgid "A manager closes a month when its hours are agreed. Nothing in a locked day can be changed after that — not the bookings, not the status, not the correction, not the comment. If something has to be put right, a manager unlocks that one day with the padlock on its row, and locks it again afterwards."
 msgstr "Ihre Leitung schließt einen Monat ab, wenn die Stunden darin vereinbart sind. Danach kann an einem gesperrten Tag nichts mehr geändert werden — weder die Buchungen noch der Status noch die Korrektur noch die Bemerkung. Muss etwas berichtigt werden, entsperrt die Leitung genau diesen einen Tag über das Schloss in seiner Zeile und sperrt ihn danach wieder."
 
-#: .\templates\timesheets\month.html:773
+#: .\templates\timesheets\month.html:787
 msgid "Actual less supposed. Green is time over the contract, red is time under it. The running column carries on from the balance brought into the month, so the last row of the month is the balance to date."
 msgstr "Ist minus Soll. Grün ist Zeit über dem Vertrag, Rot ist Zeit darunter. Die laufende Spalte setzt den Übertrag in den Monat fort, die letzte Zeile des Monats ist also der Saldo bis heute."
 
@@ -5094,19 +5094,11 @@ msgstr "%(locked)s von %(total)s Tagen"
 msgid "open"
 msgstr "offen"
 
-#: .\templates\timesheets\team.html:28
+#: .\templates\timesheets\team.html:33
 msgid "Where everybody stands: the days off they still have this year, and the hours they are up or down overall. Open a name for the month behind the figure."
 msgstr "Wie alle stehen: die Urlaubstage, die ihnen dieses Jahr noch bleiben, und ihr Stundensaldo insgesamt. Ein Klick auf den Namen öffnet den Monat hinter der Zahl."
 
-#: .\templates\timesheets\team.html:34
-msgid "Days off still to be taken"
-msgstr "Noch zu nehmende Urlaubstage"
-
-#: .\templates\timesheets\team.html:42
-msgid "Hours, everybody together"
-msgstr "Stunden, alle zusammen"
-
-#: .\templates\timesheets\team.html:82
+#: .\templates\timesheets\team.html:68
 #, python-format
 msgid "%(days)s more asked for and not yet decided"
 msgstr "%(days)s weitere beantragt und noch nicht entschieden"
