@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from apps.employees.models import Employee
 
@@ -105,24 +106,29 @@ class AreaIcon(models.TextChoices):
     cached request for the whole page however many cells show an icon — and not
     emoji, which render differently on every device the staff own and cannot be
     coloured to match the page.
+
+    The labels carry the context ``"area icon"`` because ``"Sun"`` is also
+    Django's own abbreviation for Sunday, and a project catalogue is consulted
+    before Django's: translated without a context, every Sunday in the app
+    became "Sonne".
     """
 
-    STAR = "star", _("Star")
-    MOON = "moon", _("Moon")
-    SUN = "sun", _("Sun")
-    TREE = "tree", _("Tree")
-    PLATE = "plate", _("Lunch plate")
-    HEART = "heart", _("Heart")
-    FLOWER = "flower", _("Flower")
-    CLOUD = "cloud", _("Cloud")
-    HOUSE = "house", _("House")
-    BOOK = "book", _("Book")
-    MUSIC = "music", _("Music")
-    BALL = "ball", _("Ball")
-    LEAF = "leaf", _("Leaf")
-    FISH = "fish", _("Fish")
-    APPLE = "apple", _("Apple")
-    PALETTE = "palette", _("Palette")
+    STAR = "star", pgettext_lazy("area icon", "Star")
+    MOON = "moon", pgettext_lazy("area icon", "Moon")
+    SUN = "sun", pgettext_lazy("area icon", "Sun")
+    TREE = "tree", pgettext_lazy("area icon", "Tree")
+    PLATE = "plate", pgettext_lazy("area icon", "Lunch plate")
+    HEART = "heart", pgettext_lazy("area icon", "Heart")
+    FLOWER = "flower", pgettext_lazy("area icon", "Flower")
+    CLOUD = "cloud", pgettext_lazy("area icon", "Cloud")
+    HOUSE = "house", pgettext_lazy("area icon", "House")
+    BOOK = "book", pgettext_lazy("area icon", "Book")
+    MUSIC = "music", pgettext_lazy("area icon", "Music")
+    BALL = "ball", pgettext_lazy("area icon", "Ball")
+    LEAF = "leaf", pgettext_lazy("area icon", "Leaf")
+    FISH = "fish", pgettext_lazy("area icon", "Fish")
+    APPLE = "apple", pgettext_lazy("area icon", "Apple")
+    PALETTE = "palette", pgettext_lazy("area icon", "Palette")
 
 
 class Area(models.Model):

@@ -707,24 +707,6 @@ PAGES.update(LIMITS)
 # reads as a delivery slot), "Bereich" for an area. Both are what a Kita
 # calls them on the paper plan this page replaces.
 ROSTER_GRID = {
-    # the icons
-    "Star": "Stern",
-    "Moon": "Mond",
-    "Sun": "Sonne",
-    "Tree": "Baum",
-    "Lunch plate": "Teller",
-    "Heart": "Herz",
-    "Flower": "Blume",
-    "Cloud": "Wolke",
-    "House": "Haus",
-    "Book": "Buch",
-    "Music": "Musik",
-    "Ball": "Ball",
-    "Leaf": "Blatt",
-    "Fish": "Fisch",
-    "Apple": "Apfel",
-    "Palette": "Malpalette",
-
     # models
     "icon": "Symbol",
     "position": "Position",
@@ -1106,3 +1088,29 @@ RETENTION_PLURALS = {
 }
 
 PLURALS.update(RETENTION_PLURALS)
+
+
+# -- strings with a msgctxt ----------------------------------------------
+#
+# Keyed by ``(context, msgid)``. A context is what keeps a word this app uses
+# for one thing from translating the same word Django uses for another: the
+# area icon "Sun" without one turned every Sunday in the timesheet into
+# "Sonne", because the project catalogue is read before Django's own.
+CONTEXTUAL = {
+    ("area icon", "Star"): "Stern",
+    ("area icon", "Moon"): "Mond",
+    ("area icon", "Sun"): "Sonne",
+    ("area icon", "Tree"): "Baum",
+    ("area icon", "Lunch plate"): "Teller",
+    ("area icon", "Heart"): "Herz",
+    ("area icon", "Flower"): "Blume",
+    ("area icon", "Cloud"): "Wolke",
+    ("area icon", "House"): "Haus",
+    ("area icon", "Book"): "Buch",
+    ("area icon", "Music"): "Musik",
+    ("area icon", "Ball"): "Ball",
+    ("area icon", "Leaf"): "Blatt",
+    ("area icon", "Fish"): "Fisch",
+    ("area icon", "Apple"): "Apfel",
+    ("area icon", "Palette"): "Malpalette",
+}
