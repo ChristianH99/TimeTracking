@@ -124,3 +124,36 @@ class TestTheTwoAreNotLinked:
         theirs = ContractPeriod.objects.filter(employee=cem).first()
         response = manager_client.get(reverse("employees:contract-edit", args=[anna.pk, theirs.pk]))
         assert response.status_code == 404
+
+
+class TestDateBoxesKeepTheirValue:
+    """The employee form posted back exactly as it rendered, in German, must
+    not lose a date. It did: the date boxes were written in ``dd.mm.yyyy``,
+    which ``<input type="date">`` cannot read, so they arrived empty."""
+
+    def _rendered_value(self, html, name):
+        import re
+
+        match = re.search(rf'<input type="date" name="{name}"[^>]*>', html)
+        assert match, f"no date box named {name}"
+        value = re.search(r'value="([^"]*)"', match.group(0))
+        return value.group(1) if value else ""
+
+    def test_the_boxes_carry_iso_dates_in_german(self, manager_client, org, anna, settings):
+        from django.utils import translation
+
+        anna.started_on = dt.date(2025, 7, 15)
+        anna.save()
+        settings.LANGUAGE_CODE = "de"
+        with translation.override("de"):
+            html = manager_client.get(
+                reverse("employees:edit", args=[anna.pk]), HTTP_ACCEPT_LANGUAGE="de",
+            ).content.decode()
+        assert self._rendered_value(html, "started_on") == "2025-07-15"
+
+    def test_a_contract_range_opens_on_its_own_date(self, manager_client, org, anna):
+        period = ContractPeriod.objects.filter(employee=anna).first()
+        html = manager_client.get(
+            reverse("employees:contract-edit", args=[anna.pk, period.pk]),
+        ).content.decode()
+        assert self._rendered_value(html, "valid_from") == period.valid_from.isoformat()

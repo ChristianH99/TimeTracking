@@ -26,7 +26,7 @@ from apps.employees.models import (
     HOURS_FIELDS, WEEKDAYS, ContractPeriod, Division, Employee, SpecialLeaveGrant,
 )
 from apps.organisation.models import OrgSettings, SpecialLeaveType
-from apps.timesheets.fields import ContractHoursField, SignedDurationField
+from apps.timesheets.fields import IsoDateInput, ContractHoursField, SignedDurationField
 from apps.timesheets.zones import DEFAULT_ZONE, all_zone_names
 
 
@@ -73,9 +73,9 @@ class EmployeeForm(forms.ModelForm):
             "opening_balance_minutes", "opening_leave_days", "opening_balance_on",
         ]
         widgets = {
-            "started_on": forms.DateInput(attrs={"type": "date"}),
-            "ended_on": forms.DateInput(attrs={"type": "date"}),
-            "opening_balance_on": forms.DateInput(attrs={"type": "date"}),
+            "started_on": IsoDateInput(),
+            "ended_on": IsoDateInput(),
+            "opening_balance_on": IsoDateInput(),
             # data-username-target is what static/js/employee_form.js fills from
             # the two name boxes. A suggestion, never applied behind somebody's
             # back — see Employee.suggest_username.
@@ -236,7 +236,7 @@ class ContractChangeForm(forms.ModelForm):
         model = ContractPeriod
         fields = ["valid_from", "note"]
         widgets = {
-            "valid_from": forms.DateInput(attrs={"type": "date"}),
+            "valid_from": IsoDateInput(),
             "note": forms.TextInput(attrs={"maxlength": 200}),
         }
 
@@ -251,7 +251,7 @@ class ContractChangeForm(forms.ModelForm):
     # when one is edited.
     revert_on = forms.DateField(
         label=_("back to the previous hours from"), required=False,
-        widget=forms.DateInput(attrs={"type": "date"}),
+        widget=IsoDateInput(),
         help_text=_(
             "Optional. For a change that ends: from this date the hours in force "
             "before it apply again, as a range of their own."

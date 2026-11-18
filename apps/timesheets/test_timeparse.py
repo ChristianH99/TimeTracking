@@ -269,3 +269,21 @@ def test_no_form_still_uses_a_native_time_or_number_box_for_a_time():
                 f"{path.parent.name}/forms.py still has an hours spinner; those "
                 "are text boxes read by timeparse.py now"
             )
+
+
+def test_every_date_box_in_a_form_is_given_an_iso_value():
+    """``type="date"`` reads only ``YYYY-MM-DD`` and a plain ``DateInput``
+    writes the locale's ``15.07.2025`` into it — the box shows empty, and the
+    employee form saved its start date away. Every Python module under
+    ``apps`` is walked, not only ``forms.py``: one of these forms lives in a
+    views module."""
+    modules = sorted((Path(__file__).resolve().parents[2] / "apps").rglob("*.py"))
+    assert modules, "no modules found — this test has stopped checking anything"
+    for path in modules:
+        if path.name.startswith("test"):
+            continue
+        source = path.read_text(encoding="utf-8")
+        assert not re.search(r"(?<!Iso)DateInput\(\s*attrs", source), (
+            f"{path.relative_to(path.parents[2])} renders a native date box with a "
+            "localised value; use apps.timesheets.fields.IsoDateInput"
+        )
