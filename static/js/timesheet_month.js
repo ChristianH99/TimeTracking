@@ -770,11 +770,33 @@
     return sign * minutes;
   }
 
+  /* A length written back as hh:mm the moment the box is left — the same thing
+   * the booking boxes do with a time of day, and for the same reason: what the
+   * app read is on the screen before anything is saved, so "30" visibly becomes
+   * 00:30 and "1,5" visibly becomes 01:30. A box that cannot be read is left
+   * exactly as typed and marked, so the message about it is still talking about
+   * what is in it. `parser` is the box's own reading of bare digits. */
+  function normaliseDuration(box, parser) {
+    const minutes = parser(box.value);
+    const unreadable = minutes === null;
+    box.classList.toggle("is-unreadable", unreadable);
+    if (!unreadable && box.value.trim()) box.value = hours.hhmm(minutes);
+  }
+
+  function asDuration(raw) {
+    const minutes = parseInt(raw || "", 10);
+    return minutes ? hours.hhmm(minutes) : "";
+  }
+
+  amountBox.addEventListener("focusout", () => normaliseDuration(amountBox, parseCorrection));
+  amountBox.addEventListener("input", () => amountBox.classList.remove("is-unreadable"));
+
   function openCorrection(row) {
     correcting = row;
     correctionTitle.textContent = row.dataset.label || "";
     const cell = correctionCellOf(row);
-    amountBox.value = cell.dataset.correction || "";
+    amountBox.value = asDuration(cell.dataset.correction);
+    amountBox.classList.remove("is-unreadable");
     whyBox.value = cell.dataset.reason || "";
     correctionError.hidden = true;
     correctionController.open();
@@ -789,6 +811,7 @@
   }
 
   correctionModal.querySelector("[data-correction-accept]").addEventListener("click", () => {
+    normaliseDuration(amountBox, parseCorrection);
     const minutes = parseCorrection(amountBox.value);
     if (minutes === null) {
       correctionError.textContent = gettext(
