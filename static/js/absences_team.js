@@ -23,6 +23,12 @@
 
   const everybody = filter.querySelector("[data-filter-all]");
   const ticks = Array.from(filter.querySelectorAll("[data-filter-person]"));
+  /* A tick per division, each governing the people whose own tick carries its
+     key — the same relationship "everybody" has with all of them. */
+  const groups = Array.from(filter.querySelectorAll("[data-filter-division]"));
+  const membersOf = (group) => ticks.filter(
+    (tick) => tick.dataset.division === group.dataset.filterDivision
+  );
 
   const counts = Array.from(table.querySelectorAll("[data-count]"));
 
@@ -78,6 +84,14 @@
     const on = ticks.filter((tick) => tick.checked).length;
     everybody.checked = on === ticks.length;
     everybody.indeterminate = on > 0 && on < ticks.length;
+    /* Each division box reports the same way: ticked when all of its people
+       are showing, clear when none are, and the third state in between. */
+    groups.forEach((group) => {
+      const members = membersOf(group);
+      const shown = members.filter((tick) => tick.checked).length;
+      group.checked = members.length > 0 && shown === members.length;
+      group.indeterminate = shown > 0 && shown < members.length;
+    });
     recount();
   }
 
@@ -89,6 +103,13 @@
   });
 
   ticks.forEach((tick) => tick.addEventListener("change", draw));
+
+  groups.forEach((group) => group.addEventListener("change", () => {
+    membersOf(group).forEach((tick) => {
+      tick.checked = group.checked;
+    });
+    draw();
+  }));
 
   draw();
 })();

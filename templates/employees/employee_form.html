@@ -31,6 +31,18 @@
       {% endfor %}
     </div>
 
+    {% comment %}Only where the house has divisions at all — a select with one
+    entry reading "none" is a question about something that does not exist.
+    Divisions are made on their own page, linked from the Employees list.{% endcomment %}
+    {% if has_divisions %}
+      <div class="field">
+        <label for="{{ form.division.id_for_label }}">{{ form.division.label }}</label>
+        {{ form.division }}
+        <span class="help">{{ form.division.help_text }}</span>
+        {% for error in form.division.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endif %}
+
     <div class="field-grid">
       <div class="field">
         <label class="checkbox-row">{{ form.is_manager }}<span>{{ form.is_manager.label }}</span></label>

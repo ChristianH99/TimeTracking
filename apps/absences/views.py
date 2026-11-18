@@ -504,7 +504,8 @@ def team_calendar(request):
         .values_list("date", "name")
     )
     people = list(
-        Employee.objects.filter(is_active=True).prefetch_related("contract_periods")
+        Employee.objects.filter(is_active=True)
+        .select_related("division").prefetch_related("contract_periods")
     )
     # One query for the whole page rather than one per person, grouped in Python
     # afterwards: eleven dictionary lookups against eleven round trips.
@@ -552,6 +553,13 @@ def team_calendar(request):
             for index in range(len(days))
         ],
         "people_count": len(people),
+        # One tick per division in the filter, each switching its own people
+        # on and off — only the divisions somebody shown here belongs to, so a
+        # tick never governs an empty set.
+        "divisions": sorted(
+            {person.division for person in people if person.division is not None},
+            key=lambda division: division.name,
+        ),
         "undecided_total": sum(row["undecided_days"] for row in rows),
     })
 

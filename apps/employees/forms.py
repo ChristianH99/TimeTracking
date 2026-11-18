@@ -23,7 +23,7 @@ from django.forms import inlineformset_factory
 from django.utils.translation import gettext_lazy as _
 
 from apps.employees.models import (
-    HOURS_FIELDS, WEEKDAYS, ContractPeriod, Employee, SpecialLeaveGrant,
+    HOURS_FIELDS, WEEKDAYS, ContractPeriod, Division, Employee, SpecialLeaveGrant,
 )
 from apps.organisation.models import OrgSettings, SpecialLeaveType
 from apps.timesheets.fields import ContractHoursField, SignedDurationField
@@ -67,7 +67,7 @@ class EmployeeForm(forms.ModelForm):
     class Meta:
         model = Employee
         fields = [
-            "first_name", "last_name", "username", "time_zone",
+            "first_name", "last_name", "username", "time_zone", "division",
             "is_manager", "is_active", "started_on", "ended_on",
             "leave_days_override",
             "opening_balance_minutes", "opening_leave_days", "opening_balance_on",
@@ -106,6 +106,10 @@ class EmployeeForm(forms.ModelForm):
         )
         self.fields["opening_leave_days"].required = False
         self.fields["opening_balance_on"].required = False
+
+        # "None" in words, because an empty select reads as "not loaded yet".
+        self.fields["division"].empty_label = _("none")
+        self.fields["division"].required = False
 
         self.fields["time_zone"] = forms.ChoiceField(
             label=_("time zone"), required=False,
@@ -309,6 +313,18 @@ class ContractChangeForm(forms.ModelForm):
                 valid_from=period.valid_from, note=period.note,
             )
         return period
+
+
+class DivisionForm(forms.ModelForm):
+    class Meta:
+        model = Division
+        fields = ["name"]
+        widgets = {"name": forms.TextInput(attrs={"maxlength": 80, "autocomplete": "off"})}
+
+
+DivisionFormSet = forms.modelformset_factory(
+    Division, form=DivisionForm, extra=0, can_delete=True,
+)
 
 
 class SpecialLeaveGrantForm(forms.ModelForm):

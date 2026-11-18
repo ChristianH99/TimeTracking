@@ -154,6 +154,32 @@ TEAM = {
         "Durch eine Abwesenheit verringert — laut Vertrag sind es an diesem Tag %(contract)s.",
     "A public holiday, a day of leave or a sick day lowers the supposed hours by what the contract gives for that day, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and lowers nothing — that shortfall is the overtime being taken back.":
         "Ein Feiertag, ein Urlaubstag oder ein Krankheitstag verringert die Soll-Stunden um das, was der Vertrag für diesen Tag vorsieht. So geht der Monat auf, und der Grund steht in der Zeile. Freizeitausgleich ist die Ausnahme und verringert nichts — dieses Minus ist der Abbau der Überstunden.",
+    "none":
+        "keine",
+    "division":
+        "Abteilung",
+    "divisions":
+        "Abteilungen",
+    "Division":
+        "Abteilung",
+    "Divisions":
+        "Abteilungen",
+    "Which roster they are planned on. Leave empty if the house has no divisions.":
+        "In welchem Dienstplan die Person eingeteilt wird. Leer lassen, wenn es im Haus keine Abteilungen gibt.",
+    "%(names)s already has a roster and was kept. Rename it instead, or leave it with nobody in it.":
+        "%(names)s hat bereits einen Dienstplan und wurde behalten. Benennen Sie die Abteilung stattdessen um oder lassen Sie sie leer.",
+    "The divisions were saved.":
+        "Die Abteilungen wurden gespeichert.",
+    "Without a division":
+        "Ohne Abteilung",
+    "Parts of the house that are planned on their own — a group, a branch, a site. Each division has its own roster, and the absence calendar can show one at a time. Who belongs to which is set on their contract.":
+        "Teile des Hauses, die für sich geplant werden — eine Gruppe, eine Zweigstelle, ein Standort. Jede Abteilung hat ihren eigenen Dienstplan, und der Abwesenheitskalender kann einzelne Abteilungen zeigen. Wer zu welcher gehört, wird im Vertrag der Person festgelegt.",
+    "Another division":
+        "Weitere Abteilung",
+    "Removing a division keeps its people — they belong to no division afterwards. A division that already has a roster cannot be removed, because the roster is the record of what people were asked to work; rename it instead.":
+        "Wird eine Abteilung entfernt, bleiben ihre Mitarbeitenden erhalten — sie gehören danach keiner Abteilung an. Eine Abteilung mit Dienstplan lässt sich nicht entfernen, weil der Dienstplan festhält, wofür die Personen eingeteilt waren; benennen Sie sie stattdessen um.",
+    "Back to the employees":
+        "Zurück zu den Mitarbeitenden",
 }
 
 TEAM_PLURALS = {

@@ -43,6 +43,9 @@ BY_SIGNAL = {
     "employees.Employee",
     "employees.ContractPeriod",
     "employees.SpecialLeaveGrant",
+    # Which roster somebody is planned on. Small, and renaming one renames a
+    # whole grid.
+    "employees.Division",
 
     # The rules every figure in the app is computed against. A month that added
     # up last year and does not now has usually had one of these edited, and

@@ -174,6 +174,14 @@ class TimeSlot(models.Model):
     """
 
     week = models.DateField(_("week"), help_text=_("The Monday of the week."))
+    # **Whose grid this row is on.** Each division plans its own week; null is
+    # the grid of a house with no divisions, and of anybody not in one. PROTECT,
+    # because deleting a division must not take its past rosters with it — the
+    # plan is half of "what were you asked to work".
+    division = models.ForeignKey(
+        "employees.Division", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="slots", verbose_name=_("division"),
+    )
     start = models.TimeField(_("from"))
     end = models.TimeField(_("to"))
     areas = models.ManyToManyField(Area, blank=True, related_name="slots",
@@ -198,14 +206,15 @@ class TimeSlot(models.Model):
             raise ValidationError({"end": _("A time range needs a length.")})
 
     @classmethod
-    def last_planned_before(cls, monday):
+    def last_planned_before(cls, monday, division=None):
         """The most recent week before ``monday`` that has a grid, or ``None``.
 
         Not simply the week before: the week before may be the summer closure,
-        and copying an empty grid forward would be copying nothing.
+        and copying an empty grid forward would be copying nothing. Asked per
+        division, because another division's week is not this one's to copy.
         """
         return (
-            cls.objects.filter(week__lt=monday)
+            cls.objects.filter(week__lt=monday, division=division)
             .order_by("-week").values_list("week", flat=True).first()
         )
 
@@ -219,7 +228,14 @@ class PlannedWeek(models.Model):
     without this row the next visit would helpfully fill it in again.
     """
 
-    week = models.DateField(_("week"), unique=True)
+    week = models.DateField(_("week"))
+    # Per division, like the grid it marks. Not a unique constraint with the
+    # week, because SQLite treats every null as distinct; `WeekGrid.save` keeps
+    # it to one row with `update_or_create`.
+    division = models.ForeignKey(
+        "employees.Division", null=True, blank=True, on_delete=models.CASCADE,
+        related_name="planned_weeks", verbose_name=_("division"),
+    )
     saved_at = models.DateTimeField(_("saved"), auto_now=True)
 
     class Meta:
