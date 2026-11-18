@@ -982,6 +982,15 @@ body.modal-open { overflow: hidden; }
   display: flex;
   flex-direction: column;
   max-height: 100%;
+  /* **And the panel scrolls when what does not fit is not prose.** Only a
+     `.modal-body` may shrink (see below), so a dialog whose height is a *form*
+     — the Time off page's booking pop-up, at a short window — had nothing that
+     could give, and spilled off the top and bottom of the screen with half its
+     fields and its Save button out of reach. A `.modal-body` still shrinks
+     first, because its `min-height: 0` lets it; this is what happens when
+     there is nothing left that can. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* **One rhythm for the whole panel.** Every block inside a modal used to carry
    its own bottom margin — the title one step, the prose another, the fields
