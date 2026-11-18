@@ -434,8 +434,6 @@ PAGES = {
 
     # -- my timesheet ------------------------------------------------------
     "My timesheet": "Mein Stundenzettel",
-    "Entered by hand. The rules would give %(computed)s minutes.":
-        "Von Hand eingetragen. Die Regeln ergäben %(computed)s Minuten.",
     "The hours entered are not the hours rostered.":
         "Die eingetragenen Stunden sind nicht die eingeteilten.",
 

@@ -267,6 +267,15 @@ class DayRecord(models.Model):
     break_is_override = models.BooleanField(
         _("break entered by hand"), default=False, editable=False,
     )
+    # Why the break was typed over, when it was typed over from the month's
+    # pop-up — the same rule `correction_reason` makes, and for the same reason:
+    # a break somebody entered and a break the rules produced are the same number
+    # and mean different things, and only one of them explains itself. Blank on
+    # overrides made before the pop-up asked, which is why it is not enforced in
+    # `clean`; `views.save_day` requires it on every new one.
+    break_reason = models.CharField(
+        _("why the break was entered by hand"), max_length=200, blank=True,
+    )
 
     # **A correction is not a booking, and it is stored apart from one.**
     #

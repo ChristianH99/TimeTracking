@@ -1138,3 +1138,54 @@ class TestTheDropdownOffersOnlyWhatWillBeAccepted:
         )
         response = manager_client.get(f"/team/{anna.pk}/?month={september:%Y-%m}")
         assert response.context["rows"][0]["status_offer"] == "all"
+
+
+class TestTheBreakCanBeTypedOver:
+    """The break cell is a pop-up like the correction: an amount, a reason, and
+    a way back to the rules. **Absent is not empty** — the other pop-ups post
+    the day without a break, and that must leave a typed break alone."""
+
+    def _post(self, client, day, **extra):
+        key = day.isoformat()
+        data = {
+            "month": day.strftime("%Y-%m"),
+            f"time-{key}": ["08:00", "17:00"], f"kind-{key}": ["in", "out"],
+            f"correction-{key}": "", f"why-{key}": "", f"note-{key}": "",
+        }
+        data.update({name.replace("KEY", key): value for name, value in extra.items()})
+        return client.post(f"/timesheet/save/{key}/", data)
+
+    def test_a_typed_break_is_kept_with_its_reason(self, org, anna, september, client):
+        self._post(client, september)
+        response = self._post(client, september, **{"break-KEY": "60", "break-why-KEY": "doctor"})
+        assert response.status_code == 200, response.content
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.break_is_override is True
+        assert record.break_minutes == 60
+        assert record.break_reason == "doctor"
+        row = response.json()["month"]["rows"][0]
+        assert row["break_display"] == "01:00"
+        assert row["break_is_override"] is True
+
+    def test_a_typed_break_needs_a_reason(self, org, anna, september, client):
+        self._post(client, september)
+        response = self._post(client, september, **{"break-KEY": "0:45"})
+        assert response.status_code == 400
+        assert DayRecord.objects.get(employee=anna, date=september).break_is_override is False
+
+    def test_another_pop_up_saving_the_day_leaves_the_typed_break_alone(
+        self, org, anna, september, client,
+    ):
+        self._post(client, september, **{"break-KEY": "60", "break-why-KEY": "doctor"})
+        self._post(client, september, **{"note-KEY": "a comment"})
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.break_is_override is True and record.break_minutes == 60
+
+    def test_an_empty_break_gives_it_back_to_the_rules(self, org, anna, september, client):
+        self._post(client, september, **{"break-KEY": "60", "break-why-KEY": "doctor"})
+        self._post(client, september, **{"break-KEY": "", "break-why-KEY": ""})
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.break_is_override is False
+        assert record.break_reason == ""
+        # Nine hours at work owes the second tier.
+        assert record.break_minutes == record.required_break()

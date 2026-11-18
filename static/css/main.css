@@ -2235,6 +2235,11 @@ tr.is-today > * { background: var(--ember-bg); }
   transition: background var(--dur-3), border-color var(--dur-3);
 }
 .correction-open:hover { background: var(--pine-bg); border-color: var(--border); }
+/* The break shares this box and is disabled on a day with no bookings, which
+   can be on an otherwise editable row — so the "nothing to press" look is keyed
+   off the button itself as well as off the row. */
+.correction-open:disabled { cursor: default; }
+.correction-open:disabled:hover { background: none; border-color: transparent; }
 
 /* No form around it and no Save beside it: written when it is left. The box
    fills its cell exactly, so the column's width is the cell's and not the

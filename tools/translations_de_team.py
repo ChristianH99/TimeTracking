@@ -134,6 +134,24 @@ TEAM = {
         "%(holiday)s ist ein Feiertag, es gibt also nichts freizunehmen.",
     "You are not due to work on this day, so there is nothing to book off.":
         "An diesem Tag arbeiten Sie laut Vertrag nicht, es gibt also nichts freizunehmen.",
+    "why the break was entered by hand":
+        "Begründung für die von Hand eingetragene Pause",
+    "That is not a length this app can read. Try 45 or 0:45.":
+        "Diese Dauer kann die App nicht lesen. Versuchen Sie 45 oder 0:45.",
+    "Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards.":
+        "Geben Sie an, warum die Pause von Hand eingetragen wird. Eine Pause, die ohne Begründung über die Regeln gesetzt wird, kann später niemand mehr erklären.",
+    "There are no bookings on this day, so there is no break to take off them.":
+        "An diesem Tag gibt es keine Buchungen, von denen eine Pause abgezogen werden könnte.",
+    "Break for %(date)s":
+        "Pause am %(date)s",
+    "Entered by hand. The rules would give %(computed)s.":
+        "Von Hand eingetragen. Nach den Regeln wären es %(computed)s.",
+    "A break entered here replaces the one the rules work out, and is shown in amber.":
+        "Eine hier eingetragene Pause ersetzt die nach den Regeln berechnete und wird in Bernstein angezeigt.",
+    "Use the rules again":
+        "Wieder nach den Regeln berechnen",
+    "Click the cell to enter a different break. It needs a reason, like a correction, and the pop-up can hand the break back to the rules.":
+        "Ein Klick auf die Zelle trägt eine andere Pause ein. Wie eine Korrektur braucht sie eine Begründung, und im Fenster lässt sich die Pause wieder den Regeln überlassen.",
 }
 
 TEAM_PLURALS = {

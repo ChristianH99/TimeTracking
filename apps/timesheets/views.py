@@ -318,6 +318,7 @@ def _day_row(employee, day, facts, settings, rules, today=None):
             and not record.matches_roster(planned)
         ),
         "break_is_override": bool(record and record.break_is_override),
+        "break_reason": record.break_reason if record else "",
         # What §3 and §5 make of the day, and how badly. Two keys rather than
         # one because the template needs the severity without looping: it
         # colours a cell, and a `{% for %}` that exists only to find out whether
@@ -1243,6 +1244,41 @@ def _wanted_correction(request, raw):
     return minutes, (reason if minutes else "")
 
 
+def _wanted_break(request, raw):
+    """``None`` to leave the break alone, ``""`` to give it back to the rules, or
+    ``(minutes, reason)`` for a break typed over them. Raises ``_DayRejected``.
+
+    **Absent is not empty.** The pop-ups for the bookings, the correction and
+    the comment post the whole day but never touch the break, and reading their
+    silence as "clear the override" would quietly undo somebody's typed break
+    every time they wrote a comment.
+
+    Bare digits are minutes, the way the break box has always read them — the
+    label says break and nobody means forty-five hours by 45.
+    """
+    from apps.timesheets.fields import BreakMinutesField
+
+    name = f"break-{raw}"
+    if name not in request.POST:
+        return None
+    raw_value = (request.POST.get(name) or "").strip()
+    if not raw_value:
+        return ""
+    reason = (request.POST.get(f"break-why-{raw}") or "").strip()[:200]
+    try:
+        minutes = BreakMinutesField().clean(raw_value)
+    except ValidationError as error:
+        raise _DayRejected(raw, error.messages[0]) from error
+    if minutes is None or minutes < 0:
+        raise _DayRejected(raw, _("That is not a length this app can read. Try 45 or 0:45."))
+    if not reason:
+        raise _DayRejected(raw, _(
+            "Say why the break was entered by hand. A break typed over the rules "
+            "with nothing beside it is a figure nobody can account for afterwards."
+        ))
+    return minutes, reason
+
+
 def _apply_day(request, employee, date, raw, record, settings, rules, tz):
     """Write one date, or leave it exactly as it was. Returns what happened.
 
@@ -1259,6 +1295,7 @@ def _apply_day(request, employee, date, raw, record, settings, rules, tz):
     kinds = request.POST.getlist(f"kind-{raw}")
     note = (request.POST.get(f"note-{raw}") or "").strip()[:200]
     correction, why = _wanted_correction(request, raw)
+    wanted_break = _wanted_break(request, raw)
 
     try:
         pairs = bookings.clean(date, list(zip(kinds, times)), tz)
@@ -1271,6 +1308,22 @@ def _apply_day(request, employee, date, raw, record, settings, rules, tz):
     hours_changed = pairs != stored or (record.correction_minutes if record else 0) != correction
     note_changed = (record.note if record else "") != note
     why_changed = (record.correction_reason if record else "") != why
+
+    break_changed = False
+    if wanted_break is not None:
+        if wanted_break and not pairs:
+            raise _DayRejected(raw, _(
+                "There are no bookings on this day, so there is no break to take off them."
+            ))
+        if wanted_break == "":
+            break_changed = bool(record and record.break_is_override)
+        else:
+            break_changed = (
+                record is None or not record.break_is_override
+                or record.break_minutes != wanted_break[0]
+                or record.break_reason != wanted_break[1]
+            )
+        hours_changed = hours_changed or break_changed
 
     if not (hours_changed or note_changed or why_changed):
         return "kept"
@@ -1293,6 +1346,17 @@ def _apply_day(request, employee, date, raw, record, settings, rules, tz):
         # agreement that is not what is on the row.
         record.source = EntrySource.MANUAL
         record.apply_break_rules(settings=settings, rules=rules)
+
+    if break_changed:
+        if wanted_break == "":
+            # Back to the rules — and worked out again at once, so the cell does
+            # not go on showing the typed figure without its amber.
+            record.break_is_override = False
+            record.break_reason = ""
+            record.apply_break_rules(settings=settings, rules=rules)
+        else:
+            record.break_is_override = True
+            record.break_minutes, record.break_reason = wanted_break
 
     record.correction_minutes = correction
     record.correction_reason = why
@@ -1338,6 +1402,11 @@ def _month_payload(employee, first, settings=None):
                 # of nought.
                 "break_display": hhmm(row["break_minutes"]) if row["record"] else None,
                 "break_is_override": row["break_is_override"],
+                "break_minutes": row["break_minutes"],
+                "break_reason": row["break_reason"],
+                "required_break": (
+                    hhmm(row["required_break"]) if row["required_break"] is not None else None
+                ),
                 "correction_minutes": row["correction_minutes"],
                 "correction": hhmm_signed(row["correction_minutes"]),
                 "correction_reason": row["correction_reason"],

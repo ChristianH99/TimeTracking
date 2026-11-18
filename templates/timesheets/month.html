@@ -397,11 +397,23 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
             two are the same number and mean entirely different things to whoever
             signs this off, which is the whole reason the column exists — see
             DayRecord.break_is_override.{% endcomment %}
-            <td class="numeric month-break">
-              <span data-break-display class="{% if row.break_is_override %}is-override{% endif %}"
-                    {% if row.break_is_override %}title="{% blocktranslate with computed=row.required_break %}Entered by hand. The rules would give {{ computed }} minutes.{% endblocktranslate %}"{% endif %}>
-                {% if row.record %}{{ row.break_minutes|hhmm }}{% else %}<span class="hint">—</span>{% endif %}
-              </span>
+            {% comment %}**A button, like the correction beside it**: clicking it
+            types a break over the rules, with a reason, and the pop-up can give
+            it back to them. Disabled where the bookings are — a locked day and a
+            day that has not happened have no break to change — and on a day with
+            no bookings at all, which has nothing to take a break off.{% endcomment %}
+            <td class="numeric month-break"
+                data-break="{% if row.break_is_override %}{{ row.break_minutes }}{% endif %}"
+                data-break-reason="{{ row.break_reason }}"
+                data-required="{% if row.required_break is not None %}{{ row.required_break|hhmm }}{% endif %}">
+              <button type="button" class="correction-open" data-break-open
+                      {% if not row.can_edit_hours or not row.bookings %}disabled{% endif %}
+                      aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Break for {{ date }}{% endblocktranslate %}">
+                <span data-break-display class="{% if row.break_is_override %}is-override{% endif %}"
+                      {% if row.break_is_override %}title="{% blocktranslate with computed=row.required_break|hhmm %}Entered by hand. The rules would give {{ computed }}.{% endblocktranslate %}{% if row.break_reason %} — {{ row.break_reason }}{% endif %}"{% endif %}>
+                  {% if row.record %}{{ row.break_minutes|hhmm }}{% else %}<span class="hint">—</span>{% endif %}
+                </span>
+              </button>
             </td>
 
             {% comment %}What the pop-up opens with, on the cell rather than in
@@ -641,6 +653,38 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
     </div>
   </div>
 
+  {% comment %}The break pop-up, shaped like the correction's: an amount and a
+  reason, and a way back to the rules. A break typed over the rules is drawn in
+  amber everywhere, and the reason is what lets whoever signs the month off tell
+  a deliberate figure from a slip.{% endcomment %}
+  <div class="modal-overlay" id="break-modal" hidden data-break-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="break-title">
+      <h2 class="modal-title" id="break-title" data-break-title></h2>
+      <p class="modal-body">
+        {% translate "A break entered here replaces the one the rules work out, and is shown in amber." %}
+        <span data-break-rules></span>
+      </p>
+
+      <p class="notice notice--error" data-break-error hidden></p>
+
+      <div class="field">
+        <label for="break-amount">{% translate "Break" %}</label>
+        <input type="text" id="break-amount" autocomplete="off" spellcheck="false"
+               placeholder="00:45" data-duration-input data-break-amount>
+      </div>
+      <div class="field">
+        <label for="break-why">{% translate "Why" %}</label>
+        <input type="text" id="break-why" maxlength="200" autocomplete="off" data-break-why>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="button" data-break-accept>{% translate "Save" %}</button>
+        <button type="button" class="button button--secondary" data-break-cancel>{% translate "Cancel" %}</button>
+        <button type="button" class="link-button" data-break-clear>{% translate "Use the rules again" %}</button>
+      </div>
+    </div>
+  </div>
+
   {% comment %}The break table as plain data, so the pop-up can answer while
   somebody is typing rather than only on save. The browser gets the *rules*, not
   a computed answer, and applies the same formula — which is the only version
@@ -667,6 +711,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
         <p>{% translate "A day is a column of comings and goings, in the order they happened. Click the cell to enter them. The cell shows the first four and counts the rest; the pop-up has all of them. A coming with no going yet is a shift still running: it is worth nothing until it has an end, because a figure that changes on every refresh is not one anybody can sign off." %}</p>
         <h3>{% translate "Break" %}</h3>
         <p>{% translate "Worked out from the break rules and deducted from the bookings. A break somebody typed by hand is drawn in amber, because a break of 30 the rules produced and a break of 30 somebody entered are the same number and mean different things." %}</p>
+        <p>{% translate "Click the cell to enter a different break. It needs a reason, like a correction, and the pop-up can hand the break back to the rules." %}</p>
         <h3>{% translate "Correction" %}</h3>
         <p>{% translate "Time that belongs on the day and was never read off a clock. It always needs a reason, and it is added after the break — so a correction can never push a day over a break threshold and deduct a break nobody took." %}</p>
         <h3>{% translate "Days that have not happened" %}</h3>
