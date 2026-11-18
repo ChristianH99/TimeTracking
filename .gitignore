@@ -12,6 +12,7 @@ db.sqlite3-shm
 db.sqlite3-wal
 /media/
 /logs/
+/backups/
 .secret_key
 
 # collectstatic output. Build artefact, regenerated on every release.
