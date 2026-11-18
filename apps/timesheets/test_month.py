@@ -1189,3 +1189,41 @@ class TestTheBreakCanBeTypedOver:
         assert record.break_reason == ""
         # Nine hours at work owes the second tier.
         assert record.break_minutes == record.required_break()
+
+
+class TestAnAbsenceLowersWhatIsOwed:
+    """A credited absence reduces the Supposed column and leaves Actual as what
+    was worked. The saldo — and so the balance — is unchanged by the move."""
+
+    def test_a_day_of_leave_is_owed_nothing_and_worked_nothing(self, org, anna, september):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        row = build_month(anna, september)["rows"][0]
+        assert row["credited_minutes"] == row["contract_minutes"] > 0
+        assert row["contracted_minutes"] == 0
+        assert row["counted_minutes"] == 0
+        assert row["worked_minutes"] is None
+        assert row["saldo"] == 0
+
+    def test_a_half_day_owes_half(self, org, anna, september):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY, is_half_day=True,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        _record(anna, september, [((8, 0), (12, 0))])
+        row = build_month(anna, september)["rows"][0]
+        assert row["contracted_minutes"] == row["contract_minutes"] - row["credited_minutes"]
+        assert row["counted_minutes"] == 240
+        assert row["saldo"] == 240 - row["contracted_minutes"]
+
+    def test_the_totals_still_add_up_to_the_balance(self, org, anna, september):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SICK,
+            start_date=september, end_date=september + dt.timedelta(days=2),
+            status=RequestStatus.APPROVED,
+        )
+        month = build_month(anna, september)
+        assert month["difference"] == month["counted_total"] - month["contracted_total"]
+        assert month["balance_to_date"] == hours_balance(anna, until=month["month_end"])["total"]

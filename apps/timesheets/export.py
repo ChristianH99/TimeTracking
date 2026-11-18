@@ -213,12 +213,13 @@ def rows_for(employee, first, last):
                 "correction_reason": row["correction_reason"],
                 "worked": hhmm(row["worked_minutes"]) if row["worked_minutes"] is not None else "",
                 "credited": hhmm(row["credited_minutes"]) if row["credited_minutes"] else "",
-                "counted": hhmm(row["counted_minutes"]) if (
-                    row["worked_minutes"] is not None or row["credited_minutes"]
-                ) else "",
-                "counted_decimal": _decimal_hours(row["counted_minutes"]) if (
-                    row["worked_minutes"] is not None or row["credited_minutes"]
-                ) else "",
+                "counted": (
+                    hhmm(row["counted_minutes"]) if row["worked_minutes"] is not None else ""
+                ),
+                "counted_decimal": (
+                    _decimal_hours(row["counted_minutes"])
+                    if row["worked_minutes"] is not None else ""
+                ),
                 "contracted": hhmm(row["contracted_minutes"]),
                 "saldo": hhmm(row["saldo"]) if row["saldo"] is not None else "",
                 "running": hhmm(row["running_saldo"]) if row["running_saldo"] is not None else "",

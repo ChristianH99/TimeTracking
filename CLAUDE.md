@@ -1167,6 +1167,12 @@ Each of these is here because breaking it produces a page that still renders.
   A half day credits half, through the same `portion_of` the balance uses, so
   the hours and the days cannot disagree. **An absence credits nothing until it
   is approved** — that is `IN_FORCE` and it is one rule for every kind.
+  **The credit lowers the Supposed column; it is never drawn as Actual.**
+  `_day_row`'s `contracted_minutes` is the contract less what was credited
+  (`contract_minutes` keeps the contract's own figure) and `counted_minutes` is
+  what was worked. The saldo is identical either way, so `hours_balance` did
+  not change — what changed is that Actual no longer shows eight hours on a
+  day nobody was there.
 - **Sickness is asked for and decided like every other absence, and the only
   thing left that is different about it is that it costs no leave.** This
   **reverses** the rule that used to sit here, under which a sick day was

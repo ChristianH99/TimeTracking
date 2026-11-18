@@ -450,13 +450,17 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
             refusal.{% endcomment %}
             <td class="numeric month-actual" data-actual data-limit="{{ row.limit_level }}"
                 {% if row.limit_note %}title="{{ row.limit_note }}"{% endif %}>
-              {% if row.worked_minutes is not None or row.credited_minutes %}
-                {{ row.counted_minutes|hhmm }}{% if row.credited_minutes %}<span class="hint" title="{% translate 'Credited, not worked — an absence the hours are paid for.' %}">*</span>{% endif %}
+              {% if row.worked_minutes is not None %}
+                {{ row.counted_minutes|hhmm }}
               {% else %}<span class="hint">—</span>{% endif %}{% if row.limit_level %}<span class="limit-mark" data-limit-mark aria-label="{% translate 'Working time limit' %}">!</span>{% endif %}
             </td>
 
+            {% comment %}**An absence lowers this column, it does not add to
+            Actual.** A day of leave is a day nobody owed, not a day somebody
+            worked; the star says the figure was reduced and the title says from
+            what. The saldo is the same either way.{% endcomment %}
             <td class="numeric month-due">
-              {% if row.contracted_minutes %}{{ row.contracted_minutes|hhmm }}
+              {% if row.contracted_minutes or row.credited_minutes %}{{ row.contracted_minutes|hhmm }}{% if row.credited_minutes %}<span class="hint" title="{% blocktranslate with contract=row.contract_minutes|hhmm %}Reduced by an absence — the contract gives {{ contract }} for this day.{% endblocktranslate %}">*</span>{% endif %}
               {% else %}<span class="hint">—</span>{% endif %}
             </td>
 
@@ -569,7 +573,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
   </div>
 
   <p class="help">
-    {% translate "A holiday, a day of leave or a sick day is credited at the contracted hours, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and is credited nothing — that shortfall is the overtime being taken back." %}
+    {% translate "A public holiday, a day of leave or a sick day lowers the supposed hours by what the contract gives for that day, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and lowers nothing — that shortfall is the overtime being taken back." %}
   </p>
 
   {% comment %}The bookings pop-up. One dialog for the whole page rather than one

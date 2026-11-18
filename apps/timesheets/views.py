@@ -217,7 +217,14 @@ def _day_row(employee, day, facts, settings, rules, today=None):
     elif day in holidays and is_working_day:
         credited = due
 
-    counted = (worked or 0) + credited
+    # **An absence lowers what is owed; it does not pose as work.** The Actual
+    # column is what was worked and nothing else, and a day of leave reduces the
+    # Supposed column by what it credits. The saldo comes out exactly as before —
+    # worked − (due − credited) is (worked + credited) − due — so the balance,
+    # the running column and `hours_balance` do not move. What changes is that
+    # the Actual column no longer claims eight hours on a day nobody was there.
+    counted = worked or 0
+    owed = due - credited
 
     # Whether this day's status is a question one cell can answer. A closure
     # belongs to everybody at once and a range is not one date; both are
@@ -264,7 +271,11 @@ def _day_row(employee, day, facts, settings, rules, today=None):
         "shifts": planned,
         "planned_minutes": sum(shift.minutes for shift in planned),
         "worked_minutes": worked,
-        "contracted_minutes": due,
+        # What the day is supposed to be worth *after* any absence: the
+        # contract less what was credited. `contract_minutes` keeps the
+        # contract's own figure for the day, for anything that needs it.
+        "contracted_minutes": owed,
+        "contract_minutes": due,
         # Hours the day is worth without anybody having worked them, and what
         # the row names as the reason. Kept beside the worked figure rather than
         # folded into it, because "you were ill" and "you worked eight hours"
@@ -306,7 +317,7 @@ def _day_row(employee, day, facts, settings, rules, today=None):
         # on the first of the month it made an ordinary employee look 176 hours
         # short. The same clamp `hours_balance` makes, for the same reason.
         "saldo": (
-            (counted - due) if (has_hours or credited or due) and day <= today else None
+            (counted - owed) if (has_hours or credited or due) and day <= today else None
         ),
         # Only meaningful when both exist *and the day is finished*. A day with a
         # record and no roster is not "different from what was asked" — nothing
@@ -607,7 +618,7 @@ def build_month(employee, first, settings=None):
         "opening_on": carried["opening_on"],
         "worked_total": worked_total,
         "credited_total": credited_total,
-        "counted_total": worked_total + credited_total,
+        "counted_total": worked_total,
         "contracted_total": contracted_total,
         "correction_total": sum(row["correction_minutes"] for row in done),
         "break_total": sum(row["break_minutes"] or 0 for row in done),
@@ -625,7 +636,7 @@ def build_month(employee, first, settings=None):
         # So the template's "show the first four" and `hidden_bookings` cannot
         # disagree about how many four is.
         "bookings_shown": BOOKINGS_SHOWN,
-        "difference": worked_total + credited_total - contracted_total,
+        "difference": worked_total - contracted_total,
         "balance_to_date": running,
         "awaiting": sum(1 for row in rows if row["awaiting"]),
         # **How many days the month breaks a working time limit on, counted
@@ -1412,9 +1423,9 @@ def _month_payload(employee, first, settings=None):
                 "correction": hhmm_signed(row["correction_minutes"]),
                 "correction_reason": row["correction_reason"],
                 "note": row["note"],
-                "counted": hhmm(row["counted_minutes"]) if (
-                    row["worked_minutes"] is not None or row["credited_minutes"]
-                ) else None,
+                "counted": (
+                    hhmm(row["counted_minutes"]) if row["worked_minutes"] is not None else None
+                ),
                 "credited": bool(row["credited_minutes"]),
                 "saldo": hhmm_signed(row["saldo"]) if row["saldo"] is not None else None,
                 "saldo_minutes": row["saldo"],
@@ -1722,15 +1733,14 @@ def _month_summary(employee, first, settings=None):
     done = [row for row in rows if row["date"] <= today]
 
     worked = sum(row["worked_minutes"] or 0 for row in done)
-    credited = sum(row["credited_minutes"] for row in done)
     contracted = sum(row["contracted_minutes"] for row in done)
     locked = sum(1 for row in rows if row["is_locked"])
 
     return {
         "employee": employee,
-        "counted": worked + credited,
+        "counted": worked,
         "contracted": contracted,
-        "difference": worked + credited - contracted,
+        "difference": worked - contracted,
         # Days somebody was rostered for and has not answered. A month with any
         # of these is one nobody should be signing off yet.
         "awaiting": sum(1 for row in done if row["awaiting"]),

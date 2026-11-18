@@ -152,6 +152,10 @@ TEAM = {
         "Wieder nach den Regeln berechnen",
     "Click the cell to enter a different break. It needs a reason, like a correction, and the pop-up can hand the break back to the rules.":
         "Ein Klick auf die Zelle trägt eine andere Pause ein. Wie eine Korrektur braucht sie eine Begründung, und im Fenster lässt sich die Pause wieder den Regeln überlassen.",
+    "Reduced by an absence — the contract gives %(contract)s for this day.":
+        "Durch eine Abwesenheit verringert — laut Vertrag sind es an diesem Tag %(contract)s.",
+    "A public holiday, a day of leave or a sick day lowers the supposed hours by what the contract gives for that day, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and lowers nothing — that shortfall is the overtime being taken back.":
+        "Ein Feiertag, ein Urlaubstag oder ein Krankheitstag verringert die Soll-Stunden um das, was der Vertrag für diesen Tag vorsieht. So geht der Monat auf, und der Grund steht in der Zeile. Freizeitausgleich ist die Ausnahme und verringert nichts — dieses Minus ist der Abbau der Überstunden.",
 }
 
 TEAM_PLURALS = {

@@ -189,8 +189,6 @@ YEAR_END = {
 
     # -- credited hours on the timesheet -----------------------------------
 
-    "Credited, not worked — an absence the hours are paid for.":
-        "Gutgeschrieben, nicht geleistet — eine Abwesenheit, für die die Stunden bezahlt werden.",
 
     # -- the year-end page -------------------------------------------------
     "Year end": "Jahresabschluss",

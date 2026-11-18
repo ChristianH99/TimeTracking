@@ -300,14 +300,10 @@
     if (data.counted === null) {
       dash(actual);
     } else {
+      /* What was worked and nothing else. A credited absence is not drawn
+         here any more: it lowers the Supposed column instead, which a save of
+         the bookings never changes, so there is nothing of it to repaint. */
       actual.textContent = data.counted;
-      if (data.credited) {
-        const star = document.createElement("span");
-        star.className = "hint";
-        star.title = gettext("Credited, not worked — an absence the hours are paid for.");
-        star.textContent = "*";
-        actual.appendChild(star);
-      }
     }
     /* §3 and §5 ArbZG, repainted for **every** row and not only the edited one:
        a day's hours decide the *next* day's rest period, so shortening Tuesday

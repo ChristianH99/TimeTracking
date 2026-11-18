@@ -76,9 +76,11 @@ class TestTheRowsAreTheScreen:
         from apps.timesheets.hours import hhmm
 
         for row, built in zip(rows, month["rows"]):
+            # What was worked, and only that: a credited absence lowers the
+            # Supposed column on screen rather than appearing here.
             expected = (
                 hhmm(built["counted_minutes"])
-                if (built["worked_minutes"] is not None or built["credited_minutes"])
+                if built["worked_minutes"] is not None
                 else ""
             )
             assert row["counted"] == expected

@@ -480,8 +480,6 @@ PAGES = {
     "Remove the correction": "Korrektur entfernen",
     "Includes %(amount)s brought from a previous contract, as at %(date)s.":
         "Enthält %(amount)s aus einem früheren Vertrag, Stand %(date)s.",
-    "A holiday, a day of leave or a sick day is credited at the contracted hours, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and is credited nothing — that shortfall is the overtime being taken back.":
-        "Ein Feiertag, ein Urlaubstag oder ein Krankheitstag wird mit den vertraglichen Stunden gutgeschrieben; der Monat geht damit auf und der Grund steht in der Zeile. Der Freizeitausgleich ist die Ausnahme und wird nicht gutgeschrieben — genau dieses Minus ist die Überstunde, die zurückgenommen wird.",
 
     # The letters in this sentence are the keyboard shortcut, and they come from
     # the first letter of „Kommen“ und „Gehen“ — see the JAVASCRIPT table below.
@@ -856,8 +854,6 @@ JAVASCRIPT = {
     "differs": "weicht ab",
     "The hours entered are not the hours rostered.":
         "Die eingetragenen Zeiten sind nicht die geplanten Zeiten.",
-    "Credited, not worked — an absence the hours are paid for.":
-        "Gutgeschrieben, nicht gearbeitet — eine Abwesenheit, die bezahlt wird.",
     "Every booking has to say whether it is a coming or a going.":
         "Bei jeder Buchung muss angegeben sein, ob sie ein Kommen oder ein Gehen ist.",
     "There is a booking with no time on it.": "Es gibt eine Buchung ohne Uhrzeit.",
