@@ -140,10 +140,16 @@ def _employee_log(request, employee, own):
 
 @login_required
 def mine(request):
-    """Your own history. Its own route so the sidebar marks "My time"."""
+    """Your own history. Its own route so the sidebar marks "My time".
+
+    **An account with no employee gets the same page the timesheet and Time off
+    give it**, not a 404. The sidebar offers "My history" to everybody, as it
+    does the other two, and an administrator who clicks it has not asked for
+    something that does not exist — they have no records yet, which is a state.
+    """
     employee = Employee.for_user(request.user)
     if employee is None:
-        raise Http404
+        return render(request, "absences/no_contract.html")
     return _employee_log(request, employee, own=True)
 
 
