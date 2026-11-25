@@ -975,6 +975,7 @@ AUDIT = {
     # those two use rather than the words the screen uses where the two differ.
     "Break from": "Pause aus",
     "Why corrected": "Grund der Korrektur",
+    "Why the break was entered": "Grund für die Pause von Hand",
     "Credited": "Gutgeschrieben",
     "Actual (hours)": "Ist (Stunden)",
     "Working time note": "Hinweis zur Arbeitszeit",

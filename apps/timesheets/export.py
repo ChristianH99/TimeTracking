@@ -150,6 +150,7 @@ COLUMNS = [
     ("gross", _("Time here")),
     ("break", _("Break")),
     ("break_source", _("Break from")),
+    ("break_reason", _("Why the break was entered")),
     ("correction", _("Correction")),
     ("correction_reason", _("Why corrected")),
     ("worked", _("Worked")),
@@ -209,6 +210,12 @@ def rows_for(employee, first, last):
                     str(_("by hand")) if row["break_is_override"]
                     else (str(_("rules")) if record else "")
                 ),
+                # **And why, when it was typed.** The month's pop-up asks for a
+                # reason exactly as it does for a correction, and a reason that
+                # stayed on the screen would explain the figure to everybody but
+                # the auditor the file is written for. Blank on overrides made
+                # before the pop-up asked; those still say "by hand" beside it.
+                "break_reason": row["break_reason"] if row["break_is_override"] else "",
                 "correction": hhmm(row["correction_minutes"]) if row["correction_minutes"] else "",
                 "correction_reason": row["correction_reason"],
                 "worked": hhmm(row["worked_minutes"]) if row["worked_minutes"] is not None else "",
@@ -330,8 +337,8 @@ def csv_filename(employee, first, last):
 # --------------------------------------------------------------------------
 #
 # **A different document from the CSV, not the same one in another wrapper.**
-# The spreadsheet is for a machine and carries twenty-three columns because an
-# auditor filters on them. A sheet of A4 does not have twenty-three columns, and
+# The spreadsheet is for a machine and carries twenty-four columns because an
+# auditor filters on them. A sheet of A4 does not have twenty-four columns, and
 # a table squeezed to fit is one nobody can read — so this prints the ten the
 # timesheet itself prints, which are the ten somebody signs off. Anything
 # dropped here is in the CSV, and the footer says so.
