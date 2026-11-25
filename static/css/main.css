@@ -2320,6 +2320,16 @@ tr.is-today > * { background: var(--ember-bg); }
 .segment-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .segment-length { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; color: var(--text-light); font-size: var(--text-sm); min-width: var(--space-9); }
 .row-delete { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* **Where a Remove link sits beside it, the box is the link's and not a second
+   control.** The formset still needs a ticked DELETE in the POST — the row is
+   never taken out of the DOM — so the box stays in the form and the script
+   ticks it; only the page stops showing an unlabelled checkbox that does what
+   the link beside it does. `display: none` rather than `.sr-only`: the link is
+   the accessible control, and an invisible box still in the tab order is a
+   stop with nothing on screen. A DELETE is never `required`, so a hidden one
+   cannot strand a validation error. The day form's stretches have no link, so
+   their box is the control and stays. */
+.row-delete:has(~ [data-row-remove]) { display: none; }
 .break-block { display: flex; flex-direction: column; gap: var(--space-5); }
 .break-manual { display: flex; flex-direction: column; gap: var(--space-3); max-width: 14rem; }
 .break-manual.is-automatic { opacity: 0.6; }
