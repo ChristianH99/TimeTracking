@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.timesheets.fields import IsoDateInput
 from apps.absences.models import BankHoliday, CompanyClosure
 from apps.accounts.permissions import staff_required
 from apps.organisation.forms import (
@@ -345,8 +346,8 @@ class ClosureForm(django_forms.ModelForm):
         model = CompanyClosure
         fields = ["name", "start_date", "end_date", "deducts_leave"]
         widgets = {
-            "start_date": django_forms.DateInput(attrs={"type": "date"}),
-            "end_date": django_forms.DateInput(attrs={"type": "date"}),
+            "start_date": IsoDateInput(),
+            "end_date": IsoDateInput(),
         }
 
 

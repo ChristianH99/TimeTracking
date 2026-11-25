@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from apps.employees.models import Employee
 
@@ -105,24 +106,29 @@ class AreaIcon(models.TextChoices):
     cached request for the whole page however many cells show an icon — and not
     emoji, which render differently on every device the staff own and cannot be
     coloured to match the page.
+
+    The labels carry the context ``"area icon"`` because ``"Sun"`` is also
+    Django's own abbreviation for Sunday, and a project catalogue is consulted
+    before Django's: translated without a context, every Sunday in the app
+    became "Sonne".
     """
 
-    STAR = "star", _("Star")
-    MOON = "moon", _("Moon")
-    SUN = "sun", _("Sun")
-    TREE = "tree", _("Tree")
-    PLATE = "plate", _("Lunch plate")
-    HEART = "heart", _("Heart")
-    FLOWER = "flower", _("Flower")
-    CLOUD = "cloud", _("Cloud")
-    HOUSE = "house", _("House")
-    BOOK = "book", _("Book")
-    MUSIC = "music", _("Music")
-    BALL = "ball", _("Ball")
-    LEAF = "leaf", _("Leaf")
-    FISH = "fish", _("Fish")
-    APPLE = "apple", _("Apple")
-    PALETTE = "palette", _("Palette")
+    STAR = "star", pgettext_lazy("area icon", "Star")
+    MOON = "moon", pgettext_lazy("area icon", "Moon")
+    SUN = "sun", pgettext_lazy("area icon", "Sun")
+    TREE = "tree", pgettext_lazy("area icon", "Tree")
+    PLATE = "plate", pgettext_lazy("area icon", "Lunch plate")
+    HEART = "heart", pgettext_lazy("area icon", "Heart")
+    FLOWER = "flower", pgettext_lazy("area icon", "Flower")
+    CLOUD = "cloud", pgettext_lazy("area icon", "Cloud")
+    HOUSE = "house", pgettext_lazy("area icon", "House")
+    BOOK = "book", pgettext_lazy("area icon", "Book")
+    MUSIC = "music", pgettext_lazy("area icon", "Music")
+    BALL = "ball", pgettext_lazy("area icon", "Ball")
+    LEAF = "leaf", pgettext_lazy("area icon", "Leaf")
+    FISH = "fish", pgettext_lazy("area icon", "Fish")
+    APPLE = "apple", pgettext_lazy("area icon", "Apple")
+    PALETTE = "palette", pgettext_lazy("area icon", "Palette")
 
 
 class Area(models.Model):
@@ -168,6 +174,14 @@ class TimeSlot(models.Model):
     """
 
     week = models.DateField(_("week"), help_text=_("The Monday of the week."))
+    # **Whose grid this row is on.** Each division plans its own week; null is
+    # the grid of a house with no divisions, and of anybody not in one. PROTECT,
+    # because deleting a division must not take its past rosters with it — the
+    # plan is half of "what were you asked to work".
+    division = models.ForeignKey(
+        "employees.Division", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="slots", verbose_name=_("division"),
+    )
     start = models.TimeField(_("from"))
     end = models.TimeField(_("to"))
     areas = models.ManyToManyField(Area, blank=True, related_name="slots",
@@ -192,14 +206,15 @@ class TimeSlot(models.Model):
             raise ValidationError({"end": _("A time range needs a length.")})
 
     @classmethod
-    def last_planned_before(cls, monday):
+    def last_planned_before(cls, monday, division=None):
         """The most recent week before ``monday`` that has a grid, or ``None``.
 
         Not simply the week before: the week before may be the summer closure,
-        and copying an empty grid forward would be copying nothing.
+        and copying an empty grid forward would be copying nothing. Asked per
+        division, because another division's week is not this one's to copy.
         """
         return (
-            cls.objects.filter(week__lt=monday)
+            cls.objects.filter(week__lt=monday, division=division)
             .order_by("-week").values_list("week", flat=True).first()
         )
 
@@ -213,7 +228,14 @@ class PlannedWeek(models.Model):
     without this row the next visit would helpfully fill it in again.
     """
 
-    week = models.DateField(_("week"), unique=True)
+    week = models.DateField(_("week"))
+    # Per division, like the grid it marks. Not a unique constraint with the
+    # week, because SQLite treats every null as distinct; `WeekGrid.save` keeps
+    # it to one row with `update_or_create`.
+    division = models.ForeignKey(
+        "employees.Division", null=True, blank=True, on_delete=models.CASCADE,
+        related_name="planned_weeks", verbose_name=_("division"),
+    )
     saved_at = models.DateTimeField(_("saved"), auto_now=True)
 
     class Meta:

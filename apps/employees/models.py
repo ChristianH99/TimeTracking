@@ -62,6 +62,32 @@ HOURS_FIELDS = ("hours_mon", "hours_tue", "hours_wed", "hours_thu",
                 "hours_fri", "hours_sat", "hours_sun")
 
 
+class Division(models.Model):
+    """A part of the house that is planned on its own — a group, a branch, a site.
+
+    **What a division is for is the roster.** Each one has its own week grid
+    (``roster.TimeSlot.division``), because a kindergarten's crèche and its
+    after-school club are staffed by different people in different rooms on
+    different times, and planning them on one grid is planning two weeks at
+    once. The absence calendar can be narrowed to one, because "who is off in
+    the crèche on Thursday" is the cover question somebody actually asks.
+
+    Nothing else knows about it, deliberately. A division does not change a
+    contract, a balance or a leave entitlement, and an installation with none
+    behaves exactly as it did before there were any.
+    """
+
+    name = models.CharField(_("name"), max_length=80, unique=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = _("division")
+        verbose_name_plural = _("divisions")
+
+    def __str__(self):
+        return self.name
+
+
 class Employee(models.Model):
     """One person's contract: which days they work and how long each one is.
 
@@ -107,6 +133,14 @@ class Employee(models.Model):
             "The name from the directory — usually firstname.surname. This is what "
             "recognises them the first time they sign in."
         ),
+    )
+
+    # One division or none. SET_NULL: removing a division must not take anybody
+    # with it, and nobody is less employed for not belonging to one.
+    division = models.ForeignKey(
+        Division, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="employees", verbose_name=_("division"),
+        help_text=_("Which roster they are planned on. Leave empty if the house has no divisions."),
     )
 
     is_manager = models.BooleanField(
@@ -236,6 +270,26 @@ class Employee(models.Model):
     # could not tell them apart rewrote the past every time somebody's hours
     # changed. See `ContractPeriod` for the whole argument.
 
+    def load_contracts(self):
+        """Fetch every contract period once, so each date after it costs nothing.
+
+        **The month and the balance ask `contract_on` once per date** — twice,
+        through `works_on` — and without this each ask was a query: nine hundred
+        of them for somebody a year and a half in, which is what made a reload
+        of the timesheet take seconds on the NAS. The periods are a handful of
+        rows, so they are read once and walked in memory.
+
+        Returns ``self`` so it can sit in an expression. ``set_hours`` drops the
+        cache again, because a period added after this would otherwise be
+        invisible to the instance that added it.
+        """
+        if "contract_periods" not in getattr(self, "_prefetched_objects_cache", {}):
+            models.prefetch_related_objects([self], "contract_periods")
+        return self
+
+    def forget_contracts(self):
+        getattr(self, "_prefetched_objects_cache", {}).pop("contract_periods", None)
+
     def contract_on(self, day=None):
         """The contract in force on that date, or ``None`` before the first one.
 
@@ -323,6 +377,7 @@ class Employee(models.Model):
         reading, and the constraint refuses it anyway.
         """
         valid_from = valid_from or self.started_on or dt.date.today()
+        self.forget_contracts()
         values = {name: Decimal(value or 0) for name, value in zip(HOURS_FIELDS, hours)}
         period, _created = ContractPeriod.objects.update_or_create(
             employee=self, valid_from=valid_from,

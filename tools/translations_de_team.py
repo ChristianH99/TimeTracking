@@ -56,8 +56,6 @@ TEAM = {
     # -- the team overview -------------------------------------------------
     "Where everybody stands: the days off they still have this year, and the hours they are up or down overall. Open a name for the month behind the figure.":
         "Wie alle stehen: die Urlaubstage, die ihnen dieses Jahr noch bleiben, und ihr Stundensaldo insgesamt. Ein Klick auf den Namen öffnet den Monat hinter der Zahl.",
-    "Days off still to be taken": "Noch zu nehmende Urlaubstage",
-    "Hours, everybody together": "Stunden, alle zusammen",
     "Hours balance": "Stundensaldo",
 
     # -- the people list, and what each of its columns means ---------------
@@ -126,6 +124,86 @@ TEAM = {
         "z. B. ein Tag bereits beim vorherigen Arbeitgeber genommen",
     "Say why this is set by hand — “two days already taken at a previous employer”, for instance. A figure typed over the rule with no reason beside it is one nobody can account for later.":
         "Geben Sie an, warum hier von Hand eingetragen wird — etwa „zwei Tage bereits beim vorherigen Arbeitgeber genommen“. Eine Zahl, die ohne Begründung über die Regel gesetzt wird, kann später niemand mehr erklären.",
+    "Ask for this to be cancelled":
+        "Stornierung beantragen",
+    "You have asked for this to be cancelled. It stays booked until a manager answers.":
+        "Sie haben die Stornierung beantragt. Der Tag bleibt gebucht, bis die Leitung antwortet.",
+    "%(holiday)s is a public holiday, so there is nothing to book off.":
+        "%(holiday)s ist ein Feiertag, es gibt also nichts freizunehmen.",
+    "You are not due to work on this day, so there is nothing to book off.":
+        "An diesem Tag arbeiten Sie laut Vertrag nicht, es gibt also nichts freizunehmen.",
+    "why the break was entered by hand":
+        "Begründung für die von Hand eingetragene Pause",
+    "That is not a length this app can read. Try 45 or 0:45.":
+        "Diese Dauer kann die App nicht lesen. Versuchen Sie 45 oder 0:45.",
+    "Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards.":
+        "Geben Sie an, warum die Pause von Hand eingetragen wird. Eine Pause, die ohne Begründung über die Regeln gesetzt wird, kann später niemand mehr erklären.",
+    "There are no bookings on this day, so there is no break to take off them.":
+        "An diesem Tag gibt es keine Buchungen, von denen eine Pause abgezogen werden könnte.",
+    "Break for %(date)s":
+        "Pause am %(date)s",
+    "Entered by hand. The rules would give %(computed)s.":
+        "Von Hand eingetragen. Nach den Regeln wären es %(computed)s.",
+    "A break entered here replaces the one the rules work out, and is shown in amber.":
+        "Eine hier eingetragene Pause ersetzt die nach den Regeln berechnete und wird in Bernstein angezeigt.",
+    "Use the rules again":
+        "Wieder nach den Regeln berechnen",
+    "Click the cell to enter a different break. It needs a reason, like a correction, and the pop-up can hand the break back to the rules.":
+        "Ein Klick auf die Zelle trägt eine andere Pause ein. Wie eine Korrektur braucht sie eine Begründung, und im Fenster lässt sich die Pause wieder den Regeln überlassen.",
+    "Reduced by an absence — the contract gives %(contract)s for this day.":
+        "Durch eine Abwesenheit verringert — laut Vertrag sind es an diesem Tag %(contract)s.",
+    "A public holiday, a day of leave or a sick day lowers the supposed hours by what the contract gives for that day, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and lowers nothing — that shortfall is the overtime being taken back.":
+        "Ein Feiertag, ein Urlaubstag oder ein Krankheitstag verringert die Soll-Stunden um das, was der Vertrag für diesen Tag vorsieht. So geht der Monat auf, und der Grund steht in der Zeile. Freizeitausgleich ist die Ausnahme und verringert nichts — dieses Minus ist der Abbau der Überstunden.",
+    "none":
+        "keine",
+    "division":
+        "Abteilung",
+    "divisions":
+        "Abteilungen",
+    "Division":
+        "Abteilung",
+    "Divisions":
+        "Abteilungen",
+    "Which roster they are planned on. Leave empty if the house has no divisions.":
+        "In welchem Dienstplan die Person eingeteilt wird. Leer lassen, wenn es im Haus keine Abteilungen gibt.",
+    "%(names)s already has a roster and was kept. Rename it instead, or leave it with nobody in it.":
+        "%(names)s hat bereits einen Dienstplan und wurde behalten. Benennen Sie die Abteilung stattdessen um oder lassen Sie sie leer.",
+    "The divisions were saved.":
+        "Die Abteilungen wurden gespeichert.",
+    "Without a division":
+        "Ohne Abteilung",
+    "Parts of the house that are planned on their own — a group, a branch, a site. Each division has its own roster, and the absence calendar can show one at a time. Who belongs to which is set on their contract.":
+        "Teile des Hauses, die für sich geplant werden — eine Gruppe, eine Zweigstelle, ein Standort. Jede Abteilung hat ihren eigenen Dienstplan, und der Abwesenheitskalender kann einzelne Abteilungen zeigen. Wer zu welcher gehört, wird im Vertrag der Person festgelegt.",
+    "Another division":
+        "Weitere Abteilung",
+    "Removing a division keeps its people — they belong to no division afterwards. A division that already has a roster cannot be removed, because the roster is the record of what people were asked to work; rename it instead.":
+        "Wird eine Abteilung entfernt, bleiben ihre Mitarbeitenden erhalten — sie gehören danach keiner Abteilung an. Eine Abteilung mit Dienstplan lässt sich nicht entfernen, weil der Dienstplan festhält, wofür die Personen eingeteilt waren; benennen Sie sie stattdessen um.",
+    "Back to the employees":
+        "Zurück zu den Mitarbeitenden",
+    "back to the previous hours from":
+        "zurück zu den bisherigen Stunden ab",
+    "Optional. For a change that ends: from this date the hours in force before it apply again, as a range of their own.":
+        "Optional. Für eine befristete Änderung: Ab diesem Datum gelten wieder die vorher gültigen Stunden, als eigener Zeitraum.",
+    "Another range already begins on that date. Edit that one instead.":
+        "An diesem Datum beginnt bereits ein anderer Zeitraum. Bearbeiten Sie stattdessen diesen.",
+    "Going back has to come after the new hours begin.":
+        "Die Rückkehr muss nach dem Beginn der neuen Stunden liegen.",
+    "There are no hours before %(date)s to go back to.":
+        "Vor dem %(date)s gibt es keine Stunden, zu denen zurückgekehrt werden könnte.",
+    "A range already begins on that date. Choose another date, or edit that range instead.":
+        "An diesem Datum beginnt bereits ein Zeitraum. Wählen Sie ein anderes Datum oder bearbeiten Sie diesen Zeitraum.",
+    "The range from %(date)s was saved. No other range was changed.":
+        "Der Zeitraum ab %(date)s wurde gespeichert. Kein anderer Zeitraum wurde geändert.",
+    "%(name)s is on the new hours from %(date)s, and back on the previous ones from %(back)s. Both are ranges of their own and can be changed separately.":
+        "%(name)s arbeitet ab %(date)s mit den neuen Stunden und ab %(back)s wieder mit den bisherigen. Beides sind eigene Zeiträume und lassen sich getrennt ändern.",
+    "Edit a range of working hours":
+        "Zeitraum der Arbeitszeit bearbeiten",
+    "Save the range":
+        "Zeitraum speichern",
+    "This changes this range only. A range that follows it — including one made to go back to the previous hours — stays exactly as it is.":
+        "Das ändert nur diesen Zeitraum. Ein folgender Zeitraum — auch einer, der zu den bisherigen Stunden zurückführt — bleibt genau so, wie er ist.",
+    "being edited":
+        "wird bearbeitet",
 }
 
 TEAM_PLURALS = {

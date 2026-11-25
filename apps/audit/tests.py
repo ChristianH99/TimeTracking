@@ -339,6 +339,14 @@ class TestThePages:
         assert response.status_code == 200
         assert list(response.context["page"])
 
+    def test_an_account_with_no_employee_is_told_so(self, db, org, staff_client):
+        """The sidebar offers "My history" to an administrator too, and the
+        answer is the no-contract page the other two "My time" entries give —
+        never a 404 for a link the app itself put there."""
+        response = staff_client.get(reverse("audit:mine"))
+        assert response.status_code == 200
+        assert "absences/no_contract.html" in [t.name for t in response.templates]
+
     def test_an_employee_cannot_see_somebody_elses(self, db, org, anna, client):
         other = anna.__class__.objects.create(first_name="Other", username="other.person")
         assert client.get(reverse("audit:employee", args=[other.pk])).status_code == 404

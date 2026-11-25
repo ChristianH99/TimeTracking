@@ -208,18 +208,21 @@ class WeekGrid:
     initial would save nothing at all.
     """
 
-    def __init__(self, monday, data=None, draft=None):
+    def __init__(self, monday, data=None, draft=None, division=None):
         self.monday = monday
+        # Whose grid this is. Every query below is narrowed to it, so saving one
+        # division's week can neither see nor delete another's rows.
+        self.division = division
         self.days = [monday + dt.timedelta(days=offset) for offset in range(GRID_DAYS)]
         self.errors = []
         self.placement_errors = {}
 
-        slots = TimeSlot.objects.filter(week=monday).prefetch_related("areas")
+        slots = TimeSlot.objects.filter(week=monday, division=division).prefetch_related("areas")
         shifts = (
-            Shift.objects.filter(slot__week=monday, date__in=self.days)
+            Shift.objects.filter(slot__week=monday, slot__division=division, date__in=self.days)
             .select_related("slot", "employee", "area")
         )
-        notes = CellNote.objects.filter(slot__week=monday)
+        notes = CellNote.objects.filter(slot__week=monday, slot__division=division)
 
         if data is not None:
             self.slots = SlotFormSet(data, queryset=slots, prefix="slot")
@@ -401,6 +404,7 @@ class WeekGrid:
         for key, form in self.slot_forms.items():
             slot = form.save(commit=False)
             slot.week = self.monday
+            slot.division = self.division
             slot.save()
             form.save_m2m()
             saved[key] = slot
@@ -429,14 +433,14 @@ class WeekGrid:
             note.text = text
             note.save()
 
-        PlannedWeek.objects.update_or_create(week=self.monday)
+        PlannedWeek.objects.update_or_create(week=self.monday, division=self.division)
 
 
 # --------------------------------------------------------------------------
 # A new week, drafted from the last one
 # --------------------------------------------------------------------------
 
-def draft_from(source_monday, target_monday, unavailable):
+def draft_from(source_monday, target_monday, unavailable, division=None):
     """The ``(slots, placements, notes)`` initial lists for a copied week.
 
     ``unavailable(employee, day)`` says whether somebody cannot be placed on a
@@ -452,7 +456,8 @@ def draft_from(source_monday, target_monday, unavailable):
     keys = {}
     slot_rows = []
     for index, slot in enumerate(
-        TimeSlot.objects.filter(week=source_monday).prefetch_related("areas"), start=1,
+        TimeSlot.objects.filter(week=source_monday, division=division)
+        .prefetch_related("areas"), start=1,
     ):
         key = f"{NEW_SLOT_PREFIX}{index}"
         keys[slot.pk] = key
@@ -464,7 +469,9 @@ def draft_from(source_monday, target_monday, unavailable):
     place_rows = []
     left_out = 0
     for shift in (
-        Shift.objects.filter(slot__week=source_monday, slot__isnull=False)
+        Shift.objects.filter(
+            slot__week=source_monday, slot__isnull=False, slot__division=division,
+        )
         .select_related("employee", "slot").order_by("date", "slot__start")
     ):
         if shift.date.weekday() >= GRID_DAYS:
@@ -483,7 +490,7 @@ def draft_from(source_monday, target_monday, unavailable):
 
     note_rows = [
         {"cell": cell_key(keys[note.slot_id], note.date + offset, note.area_id), "text": note.text}
-        for note in CellNote.objects.filter(slot__week=source_monday)
+        for note in CellNote.objects.filter(slot__week=source_monday, slot__division=division)
     ]
     return (slot_rows, place_rows, note_rows), left_out
 

@@ -249,10 +249,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
               emptiness already said, and in German it was wider than the column.
               The stylesheet draws it only where there is a dropdown, so a locked
               day and a day nobody may answer from here stay plain.{% endcomment %}
-              <div class="status-cell{% if row.can_set_status %} status-cell--editable{% endif %}{% if not row.absence and not row.holiday and not row.is_running and not row.differs_from_roster %} is-empty{% endif %}"
+              <div class="status-cell{% if row.status_offer != 'none' %} status-cell--editable{% endif %}{% if not row.absence and not row.holiday and not row.is_running and not row.differs_from_roster %} is-empty{% endif %}"
                    data-status-cell
                    {% if row.is_locked %}title="{% translate 'This day is locked. Ask a manager to unlock it.' %}"
-                   {% elif not row.status_editable %}title="{% translate 'This day is part of something that was booked elsewhere — a workplace closure, or an absence covering several days. Change it on the Time off page.' %}"{% endif %}>
+                   {% elif not row.status_editable %}title="{% translate 'This day is part of something that was booked elsewhere — a workplace closure, or an absence covering several days. Change it on the Time off page.' %}"
+                   {% elif row.status_refusal %}title="{{ row.status_refusal }}"{% endif %}>
               <span class="cell-clip">
               {% if row.holiday %}
                 <span class="pill pill--gold pill--small" title="{{ row.holiday }}">{{ row.holiday }}</span>
@@ -297,7 +298,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
                 {% endif %}
               </span>
               </span>
-              {% if row.can_set_status %}
+              {% if row.status_offer != 'none' %}
                 {% comment %}A label rather than an aria-label, because the
                 control is invisible and its name is the only thing announcing
                 which row the dropdown belongs to.{% endcomment %}
@@ -320,8 +321,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
                 differently.{% endcomment %}
                 <select id="status-{{ row.date|date:'Y-m-d' }}" class="status-select" data-status-select
                         data-saved="{{ row.status_value }}">
-                  <option value=""{% if not row.status_value %} selected{% endif %}>{% translate "Nothing — an ordinary working day" %}</option>
-                  {% for option in status_options %}
+                  {% comment %}Only the entries `set_status` will accept for this
+                  row — `views._offer_statuses` decides which. A list that offered
+                  everything and refused afterwards was a list that lied.{% endcomment %}
+                  <option value=""{% if not row.status_value %} selected{% endif %}>{{ row.status_clear_label }}</option>
+                  {% for option in row.status_choices %}
                     <option value="{{ option.value }}"
                             data-kind="{{ option.kind }}" data-special="{{ option.special }}" data-half="{{ option.half }}"
                             {% if row.status_value == option.value %}selected{% endif %}>{{ option.label }}</option>
@@ -332,9 +336,9 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
                   it produces a request a manager has to decline and then
                   explain. Grouped, so a list of leave names still says what kind
                   of leave they are.{% endcomment %}
-                  {% if status_special_options %}
+                  {% if row.status_special_choices %}
                     <optgroup label="{% translate 'Special leave' %}">
-                      {% for option in status_special_options %}
+                      {% for option in row.status_special_choices %}
                         <option value="{{ option.value }}"
                                 data-kind="{{ option.kind }}" data-special="{{ option.special }}" data-half="{{ option.half }}"
                                 {% if row.status_value == option.value %}selected{% endif %}>{{ option.label }}</option>
@@ -393,11 +397,23 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
             two are the same number and mean entirely different things to whoever
             signs this off, which is the whole reason the column exists — see
             DayRecord.break_is_override.{% endcomment %}
-            <td class="numeric month-break">
-              <span data-break-display class="{% if row.break_is_override %}is-override{% endif %}"
-                    {% if row.break_is_override %}title="{% blocktranslate with computed=row.required_break %}Entered by hand. The rules would give {{ computed }} minutes.{% endblocktranslate %}"{% endif %}>
-                {% if row.record %}{{ row.break_minutes|hhmm }}{% else %}<span class="hint">—</span>{% endif %}
-              </span>
+            {% comment %}**A button, like the correction beside it**: clicking it
+            types a break over the rules, with a reason, and the pop-up can give
+            it back to them. Disabled where the bookings are — a locked day and a
+            day that has not happened have no break to change — and on a day with
+            no bookings at all, which has nothing to take a break off.{% endcomment %}
+            <td class="numeric month-break"
+                data-break="{% if row.break_is_override %}{{ row.break_minutes }}{% endif %}"
+                data-break-reason="{{ row.break_reason }}"
+                data-required="{% if row.required_break is not None %}{{ row.required_break|hhmm }}{% endif %}">
+              <button type="button" class="correction-open" data-break-open
+                      {% if not row.can_edit_hours or not row.bookings %}disabled{% endif %}
+                      aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Break for {{ date }}{% endblocktranslate %}">
+                <span data-break-display class="{% if row.break_is_override %}is-override{% endif %}"
+                      {% if row.break_is_override %}title="{% blocktranslate with computed=row.required_break|hhmm %}Entered by hand. The rules would give {{ computed }}.{% endblocktranslate %}{% if row.break_reason %} — {{ row.break_reason }}{% endif %}"{% endif %}>
+                  {% if row.record %}{{ row.break_minutes|hhmm }}{% else %}<span class="hint">—</span>{% endif %}
+                </span>
+              </button>
             </td>
 
             {% comment %}What the pop-up opens with, on the cell rather than in
@@ -434,13 +450,17 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
             refusal.{% endcomment %}
             <td class="numeric month-actual" data-actual data-limit="{{ row.limit_level }}"
                 {% if row.limit_note %}title="{{ row.limit_note }}"{% endif %}>
-              {% if row.worked_minutes is not None or row.credited_minutes %}
-                {{ row.counted_minutes|hhmm }}{% if row.credited_minutes %}<span class="hint" title="{% translate 'Credited, not worked — an absence the hours are paid for.' %}">*</span>{% endif %}
+              {% if row.worked_minutes is not None %}
+                {{ row.counted_minutes|hhmm }}
               {% else %}<span class="hint">—</span>{% endif %}{% if row.limit_level %}<span class="limit-mark" data-limit-mark aria-label="{% translate 'Working time limit' %}">!</span>{% endif %}
             </td>
 
+            {% comment %}**An absence lowers this column, it does not add to
+            Actual.** A day of leave is a day nobody owed, not a day somebody
+            worked; the star says the figure was reduced and the title says from
+            what. The saldo is the same either way.{% endcomment %}
             <td class="numeric month-due">
-              {% if row.contracted_minutes %}{{ row.contracted_minutes|hhmm }}
+              {% if row.contracted_minutes or row.credited_minutes %}{{ row.contracted_minutes|hhmm }}{% if row.credited_minutes %}<span class="hint" title="{% blocktranslate with contract=row.contract_minutes|hhmm %}Reduced by an absence — the contract gives {{ contract }} for this day.{% endblocktranslate %}">*</span>{% endif %}
               {% else %}<span class="hint">—</span>{% endif %}
             </td>
 
@@ -553,7 +573,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
   </div>
 
   <p class="help">
-    {% translate "A holiday, a day of leave or a sick day is credited at the contracted hours, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and is credited nothing — that shortfall is the overtime being taken back." %}
+    {% translate "A public holiday, a day of leave or a sick day lowers the supposed hours by what the contract gives for that day, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and lowers nothing — that shortfall is the overtime being taken back." %}
   </p>
 
   {% comment %}The bookings pop-up. One dialog for the whole page rather than one
@@ -612,6 +632,11 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
         {% translate "Time that was never clocked. A minus takes time off." %}
       </p>
 
+      {% comment %}A form so that it looks like every other form in the app —
+      the field styles are keyed on `form` — and so Enter saves. It is never
+      submitted to the server: timesheet_month.js takes the submit and posts
+      the day through fetch like the other pop-ups.{% endcomment %}
+      <form data-correction-form novalidate>
       <p class="notice notice--error" data-correction-error hidden></p>
 
       <div class="field">
@@ -622,7 +647,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
         page is hh:mm. "30" beside a column of 0:30 reads as thirty of
         something the column never shows.{% endcomment %}
         <input type="text" id="correction-amount" autocomplete="off" spellcheck="false"
-               placeholder="0:30" data-correction-amount>
+               placeholder="00:30" data-duration-input data-correction-amount>
       </div>
       <div class="field">
         <label for="correction-why">{% translate "Why" %}</label>
@@ -630,10 +655,49 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="button" data-correction-accept>{% translate "Save" %}</button>
+        <button type="submit" class="button" data-correction-accept>{% translate "Save" %}</button>
         <button type="button" class="button button--secondary" data-correction-cancel>{% translate "Cancel" %}</button>
         <button type="button" class="link-button" data-correction-clear>{% translate "Remove the correction" %}</button>
       </div>
+      </form>
+    </div>
+  </div>
+
+  {% comment %}The break pop-up, shaped like the correction's: an amount and a
+  reason, and a way back to the rules. A break typed over the rules is drawn in
+  amber everywhere, and the reason is what lets whoever signs the month off tell
+  a deliberate figure from a slip.{% endcomment %}
+  <div class="modal-overlay" id="break-modal" hidden data-break-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="break-title">
+      <h2 class="modal-title" id="break-title" data-break-title></h2>
+      <p class="modal-body">
+        {% translate "A break entered here replaces the one the rules work out, and is shown in amber." %}
+        <span data-break-rules></span>
+      </p>
+
+      {% comment %}A form so that it looks like every other form in the app —
+      the field styles are keyed on `form` — and so Enter saves. It is never
+      submitted to the server: timesheet_month.js takes the submit and posts
+      the day through fetch like the other pop-ups.{% endcomment %}
+      <form data-break-form novalidate>
+      <p class="notice notice--error" data-break-error hidden></p>
+
+      <div class="field">
+        <label for="break-amount">{% translate "Break" %}</label>
+        <input type="text" id="break-amount" autocomplete="off" spellcheck="false"
+               placeholder="00:45" data-duration-input data-break-amount>
+      </div>
+      <div class="field">
+        <label for="break-why">{% translate "Why" %}</label>
+        <input type="text" id="break-why" maxlength="200" autocomplete="off" data-break-why>
+      </div>
+
+      <div class="modal-actions">
+        <button type="submit" class="button" data-break-accept>{% translate "Save" %}</button>
+        <button type="button" class="button button--secondary" data-break-cancel>{% translate "Cancel" %}</button>
+        <button type="button" class="link-button" data-break-clear>{% translate "Use the rules again" %}</button>
+      </div>
+      </form>
     </div>
   </div>
 
@@ -663,6 +727,7 @@ app, so they sit at the top of it in the toolbar below.{% endcomment %}
         <p>{% translate "A day is a column of comings and goings, in the order they happened. Click the cell to enter them. The cell shows the first four and counts the rest; the pop-up has all of them. A coming with no going yet is a shift still running: it is worth nothing until it has an end, because a figure that changes on every refresh is not one anybody can sign off." %}</p>
         <h3>{% translate "Break" %}</h3>
         <p>{% translate "Worked out from the break rules and deducted from the bookings. A break somebody typed by hand is drawn in amber, because a break of 30 the rules produced and a break of 30 somebody entered are the same number and mean different things." %}</p>
+        <p>{% translate "Click the cell to enter a different break. It needs a reason, like a correction, and the pop-up can hand the break back to the rules." %}</p>
         <h3>{% translate "Correction" %}</h3>
         <p>{% translate "Time that belongs on the day and was never read off a clock. It always needs a reason, and it is added after the break — so a correction can never push a day over a break threshold and deduct a break nobody took." %}</p>
         <h3>{% translate "Days that have not happened" %}</h3>

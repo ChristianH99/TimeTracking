@@ -32,10 +32,25 @@ thirty-one days is wider than the reading measure and must be allowed to be.
       <input type="checkbox" checked data-filter-all>
       <span>{% translate "everybody" %}</span>
     </label>
+    {% comment %}**A division is a tick that governs its people**, the way
+    "everybody" governs all of them: ticking it shows that division and unticking
+    it hides it, and it reports half-ticked when only some of its people are on.
+    So "who is off in the crèche" is one press, and adding one colleague from
+    elsewhere is a second.{% endcomment %}
+    {% if divisions %}
+      <span class="people-filter-rule" aria-hidden="true"></span>
+      {% for division in divisions %}
+        <label class="people-filter-tick people-filter-tick--group">
+          <input type="checkbox" checked data-filter-division="{{ division.pk }}">
+          <span>{{ division.name }}</span>
+        </label>
+      {% endfor %}
+    {% endif %}
     <span class="people-filter-rule" aria-hidden="true"></span>
     {% for row in rows %}
       <label class="people-filter-tick">
-        <input type="checkbox" checked data-filter-person="{{ row.employee.pk }}">
+        <input type="checkbox" checked data-filter-person="{{ row.employee.pk }}"
+               data-division="{{ row.employee.division_id|default_if_none:'' }}">
         <span>{{ row.employee.full_name }}</span>
       </label>
     {% endfor %}

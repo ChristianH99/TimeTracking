@@ -793,6 +793,16 @@ Each of these is here because breaking it produces a page that still renders.
   a typed break that happens to equal the computed one needs no highlight, and a
   break the rules produced under an older table does need one once the table
   changes.
+- **A break typed over from its cell has to say why**, the way a correction
+  does. `DayRecord.break_reason`, asked for by the month's break pop-up and
+  required by `save_day` on every new override. **It is not refused in
+  `clean`**, which is the one place this differs from `correction_reason`:
+  overrides made before the pop-up asked have no reason and must stay saveable.
+  Handing the break back to the rules clears the reason with the flag, and the
+  CSV writes it only beside "by hand", because a reason left over from an
+  override that has gone would explain a computed figure as somebody's choice.
+  A break field *absent* from a POST means "unchanged" and an *empty* one means
+  "use the rules" — saving the comment must not quietly undo a typed break.
 - **Leave is pro rata by days, never by hours.** A day of leave buys a day off;
   how long that day is does not change how many of them a year holds. Somebody
   on three ten-hour days has the same number of days off as somebody on three
@@ -924,6 +934,13 @@ Each of these is here because breaking it produces a page that still renders.
   longer reproduces — with every page still rendering. `Employee` has no
   `hours_*` fields any more; anything that reads them without a date is asking
   about *today*.
+- **A page that walks dates calls `employee.load_contracts()` first.** Each
+  `contract_on` was a query and `works_on` asks it twice per date, so a month
+  for somebody sixteen months in ran nine hundred of them and a reload took
+  seconds on the NAS. The periods are prefetched once and walked in memory;
+  `set_hours` and an edited range call `forget_contracts()`, because an
+  instance that cached its periods and then added one would otherwise not see
+  its own change.
 - **`annual_leave_days` and `leave_days_in_year` are different questions and
   both are on the page.** The first is what a full year of the current contract
   is worth — the figure on the contract page. The second is what this person is
@@ -940,6 +957,16 @@ Each of these is here because breaking it produces a page that still renders.
   spelling must not be able to rewrite somebody's working week as a side effect,
   and a manager who means to change the hours has to answer the one question the
   contract page cannot ask: from when.
+- **A change that ends is two ordinary ranges, and nothing links them.**
+  `ContractChangeForm.revert_on` — "back to the previous hours from" — is asked
+  only when a range is made, and writes a second range holding a *copy* of the
+  hours in force the day before the first began. Not a reference and not an end
+  date on the first: a correction to either must not reach into the other, and
+  the date it would show on an existing range is simply the next range's own
+  `valid_from`, so the field is not offered on an edit. An edited range is saved
+  in place, date included, and refused if it would land on another range's
+  start — `set_hours` is keyed on the date, so moving a range through it would
+  leave the old row behind and add a second.
 - **An employee is not an account.** `Employee.user` is nullable, because on day
   one a manager rosters eleven people and not one of them has signed in yet —
   identities arrive from the provider at the moment of a first token and not a
@@ -999,6 +1026,20 @@ Each of these is here because breaking it produces a page that still renders.
   `PlannedWeek` records that a week was saved, so a week cleared on purpose is
   not filled in again. Absent, non-employed and holiday placements are left out
   of the copy.
+- **A division is a roster, and nothing else knows about it.**
+  `employees.Division` is a name; an employee is in one or none. `TimeSlot` and
+  `PlannedWeek` carry it, so each division plans its own week, is offered only
+  its own people, and drafts a new week from *its own* last one. The planner
+  carries `?division=` through the week arrows and Save, because landing on
+  another division's week after a save looks exactly like the save was lost.
+  People in no division keep a grid of their own; **a house with no divisions
+  sees the app exactly as it was before there were any**. It does not touch a
+  contract, a balance or an entitlement, and the absence calendar's tick per
+  division is a filter like the others. `TimeSlot.division` is `PROTECT` — a
+  division with a roster behind it cannot be deleted, because the plan is half
+  of "what were you asked to work" — and the page says to rename it instead.
+  `PlannedWeek` is unique per week *and division* by `update_or_create` rather
+  than by a constraint, because SQLite treats every null as distinct.
 - **Editing a day's hours withdraws its confirmation.** Otherwise the record
   says somebody agreed to figures they have never seen, which is exactly the
   claim a timesheet exists to be able to make honestly.
@@ -1128,6 +1169,12 @@ Each of these is here because breaking it produces a page that still renders.
   rejects `830` by *emptying itself*, so the page cannot say what was typed —
   which is the one thing a validation message needs. `type="number"` is the same
   trap wearing a different name. A test walks every `forms.py` for it.
+- **A date box is `IsoDateInput`, never a bare `DateInput`.** `<input
+  type="date">` reads exactly one notation, `YYYY-MM-DD`, whatever the page's
+  language, and Django writes the value in the active locale — `15.07.2025` in
+  German — so the box showed *empty*. Saving the employee form then wiped the
+  start date of whoever was edited, and a required date silently stopped its
+  form submitting at all. `config/tests.py` refuses the bare widget.
 - **A break in minutes is the one field where bare digits are not hours.** The
   label says minutes, and nobody has ever meant forty-five hours by typing 45
   into a box marked "break". Anything with a separator is still read as a
@@ -1167,6 +1214,12 @@ Each of these is here because breaking it produces a page that still renders.
   A half day credits half, through the same `portion_of` the balance uses, so
   the hours and the days cannot disagree. **An absence credits nothing until it
   is approved** — that is `IN_FORCE` and it is one rule for every kind.
+  **The credit lowers the Supposed column; it is never drawn as Actual.**
+  `_day_row`'s `contracted_minutes` is the contract less what was credited
+  (`contract_minutes` keeps the contract's own figure) and `counted_minutes` is
+  what was worked. The saldo is identical either way, so `hours_balance` did
+  not change — what changed is that Actual no longer shows eight hours on a
+  day nobody was there.
 - **Sickness is asked for and decided like every other absence, and the only
   thing left that is different about it is that it costs no leave.** This
   **reverses** the rule that used to sit here, under which a sick day was
@@ -1350,6 +1403,12 @@ targets**, so a page added next month is covered the day it lands:
   day a contract changed — including that the `Soll` column really does step
   across it, without which the note would be explaining something that did not
   happen — and the manager's person picker, whose arrows must not wrap.
+- `apps/roster/test_divisions.py` holds the divisions: one grid each, a draft
+  copied only from the same division, the people offered, and the delete that
+  is refused once a roster exists. `apps/employees/test_contract_ranges.py`
+  holds the range that goes back to the previous hours, that the two are not
+  linked in either direction, the edit that may not land on another range's
+  date, and the date boxes that must arrive filled in under German.
 - `apps/organisation/test_regeneration.py` holds the TVöD table, every step of
   it, and the one that matters most: the steps must not move when the house's
   `leave_rounding` changes, which is what says the type is a step function and

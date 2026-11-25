@@ -379,7 +379,9 @@ say what was decided and why.
   six hours worked consecutively that most implementations miss, and the
   resolution is pinned from three sides by tests.
 - **An overridden break is never recomputed and is always drawn in amber**, so a
-  typed figure and a computed one are visibly different to whoever signs off.
+  typed figure and a computed one are visibly different to whoever signs off —
+  and a new override carries a written reason, which the CSV export writes
+  beside it, so the auditor holding the file can see *why* as well as *that*.
 - **A correction is stored apart from the bookings and always carries a reason**,
   refused in `clean` as well as in both forms — so no figure on a timesheet is
   unaccounted for.

@@ -83,8 +83,8 @@ PAGES = {
     "Off days is what this year is worth to you, including anything carried over from last year. Extra off days are the separate entitlements — a funeral, a move — and they are not part of the first figure. Unused off days is what is left once the approved days have come off; days still waiting are not taken off, because a request that is declined was never spent.":
         "Urlaubstage ist das, was Ihnen dieses Jahr zusteht, einschließlich allem, was aus dem Vorjahr übertragen wurde. Sonderurlaubstage sind eigene Ansprüche — eine Beerdigung, ein Umzug — und in der ersten Zahl nicht enthalten. Resturlaub ist das, was nach Abzug der genehmigten Tage bleibt; Tage, über die noch nicht entschieden ist, werden nicht abgezogen, denn ein abgelehnter Antrag hat nie etwas verbraucht.",
     "The calendar": "Der Kalender",
-    "A solid square is approved. A dotted one is still with your manager and counts for nothing yet. A square filled diagonally is half a day. A pale square is a day you were not due to work anyway — a weekend, a public holiday, or a day your contract gives no hours — and booking one would cost you nothing, so it cannot be clicked.":
-        "Ein ausgefülltes Feld ist genehmigt. Ein gepunktetes liegt noch bei Ihrer Leitung und zählt noch nichts. Ein diagonal gefülltes Feld ist ein halber Tag. Ein blasses Feld ist ein Tag, an dem Sie ohnehin nicht eingeteilt waren — ein Wochenende, ein Feiertag oder ein Tag ohne vertragliche Stunden — und ihn zu buchen würde Sie nichts kosten, deshalb lässt er sich nicht anklicken.",
+    "A solid square is approved. A dotted one is still with your manager and counts for nothing yet. A square with a band of colour along its bottom edge is half a day. A pale square is a day you were not due to work anyway — a weekend, a public holiday, or a day your contract gives no hours — and booking one would cost you nothing, so it cannot be clicked.":
+        "Ein ausgefülltes Feld ist genehmigt. Ein gepunktetes liegt noch bei Ihrer Leitung und zählt noch nichts. Ein Feld mit einem farbigen Streifen am unteren Rand ist ein halber Tag. Ein blasses Feld ist ein Tag, an dem Sie ohnehin nicht eingeteilt waren — ein Wochenende, ein Feiertag oder ein Tag ohne vertragliche Stunden — und ihn zu buchen würde Sie nichts kosten, deshalb lässt er sich nicht anklicken.",
     "Click any other day to ask for it off or to say you were ill. The pop-up opens on that date at both ends; change the second one to ask for a run of days.":
         "Klicken Sie auf jeden anderen Tag, um ihn freizunehmen oder eine Krankmeldung einzutragen. Das Fenster öffnet sich mit diesem Datum an beiden Enden; ändern Sie das zweite, um mehrere Tage am Stück zu beantragen.",
     "Taking something back": "Etwas zurücknehmen",
@@ -434,8 +434,6 @@ PAGES = {
 
     # -- my timesheet ------------------------------------------------------
     "My timesheet": "Mein Stundenzettel",
-    "Entered by hand. The rules would give %(computed)s minutes.":
-        "Von Hand eingetragen. Die Regeln ergäben %(computed)s Minuten.",
     "The hours entered are not the hours rostered.":
         "Die eingetragenen Stunden sind nicht die eingeteilten.",
 
@@ -482,8 +480,6 @@ PAGES = {
     "Remove the correction": "Korrektur entfernen",
     "Includes %(amount)s brought from a previous contract, as at %(date)s.":
         "Enthält %(amount)s aus einem früheren Vertrag, Stand %(date)s.",
-    "A holiday, a day of leave or a sick day is credited at the contracted hours, so the month comes out level and the reason is named on the row. Time off in lieu is the exception and is credited nothing — that shortfall is the overtime being taken back.":
-        "Ein Feiertag, ein Urlaubstag oder ein Krankheitstag wird mit den vertraglichen Stunden gutgeschrieben; der Monat geht damit auf und der Grund steht in der Zeile. Der Freizeitausgleich ist die Ausnahme und wird nicht gutgeschrieben — genau dieses Minus ist die Überstunde, die zurückgenommen wird.",
 
     # The letters in this sentence are the keyboard shortcut, and they come from
     # the first letter of „Kommen“ und „Gehen“ — see the JAVASCRIPT table below.
@@ -707,24 +703,6 @@ PAGES.update(LIMITS)
 # reads as a delivery slot), "Bereich" for an area. Both are what a Kita
 # calls them on the paper plan this page replaces.
 ROSTER_GRID = {
-    # the icons
-    "Star": "Stern",
-    "Moon": "Mond",
-    "Sun": "Sonne",
-    "Tree": "Baum",
-    "Lunch plate": "Teller",
-    "Heart": "Herz",
-    "Flower": "Blume",
-    "Cloud": "Wolke",
-    "House": "Haus",
-    "Book": "Buch",
-    "Music": "Musik",
-    "Ball": "Ball",
-    "Leaf": "Blatt",
-    "Fish": "Fisch",
-    "Apple": "Apfel",
-    "Palette": "Malpalette",
-
     # models
     "icon": "Symbol",
     "position": "Position",
@@ -876,8 +854,6 @@ JAVASCRIPT = {
     "differs": "weicht ab",
     "The hours entered are not the hours rostered.":
         "Die eingetragenen Zeiten sind nicht die geplanten Zeiten.",
-    "Credited, not worked — an absence the hours are paid for.":
-        "Gutgeschrieben, nicht gearbeitet — eine Abwesenheit, die bezahlt wird.",
     "Every booking has to say whether it is a coming or a going.":
         "Bei jeder Buchung muss angegeben sein, ob sie ein Kommen oder ein Gehen ist.",
     "There is a booking with no time on it.": "Es gibt eine Buchung ohne Uhrzeit.",
@@ -999,6 +975,7 @@ AUDIT = {
     # those two use rather than the words the screen uses where the two differ.
     "Break from": "Pause aus",
     "Why corrected": "Grund der Korrektur",
+    "Why the break was entered": "Grund für die Pause von Hand",
     "Credited": "Gutgeschrieben",
     "Actual (hours)": "Ist (Stunden)",
     "Working time note": "Hinweis zur Arbeitszeit",
@@ -1106,3 +1083,29 @@ RETENTION_PLURALS = {
 }
 
 PLURALS.update(RETENTION_PLURALS)
+
+
+# -- strings with a msgctxt ----------------------------------------------
+#
+# Keyed by ``(context, msgid)``. A context is what keeps a word this app uses
+# for one thing from translating the same word Django uses for another: the
+# area icon "Sun" without one turned every Sunday in the timesheet into
+# "Sonne", because the project catalogue is read before Django's own.
+CONTEXTUAL = {
+    ("area icon", "Star"): "Stern",
+    ("area icon", "Moon"): "Mond",
+    ("area icon", "Sun"): "Sonne",
+    ("area icon", "Tree"): "Baum",
+    ("area icon", "Lunch plate"): "Teller",
+    ("area icon", "Heart"): "Herz",
+    ("area icon", "Flower"): "Blume",
+    ("area icon", "Cloud"): "Wolke",
+    ("area icon", "House"): "Haus",
+    ("area icon", "Book"): "Buch",
+    ("area icon", "Music"): "Musik",
+    ("area icon", "Ball"): "Ball",
+    ("area icon", "Leaf"): "Blatt",
+    ("area icon", "Fish"): "Fisch",
+    ("area icon", "Apple"): "Apfel",
+    ("area icon", "Palette"): "Malpalette",
+}

@@ -76,9 +76,11 @@ class TestTheRowsAreTheScreen:
         from apps.timesheets.hours import hhmm
 
         for row, built in zip(rows, month["rows"]):
+            # What was worked, and only that: a credited absence lowers the
+            # Supposed column on screen rather than appearing here.
             expected = (
                 hhmm(built["counted_minutes"])
-                if (built["worked_minutes"] is not None or built["credited_minutes"])
+                if built["worked_minutes"] is not None
                 else ""
             )
             assert row["counted"] == expected
@@ -129,11 +131,24 @@ class TestTheRowsAreTheScreen:
         record = _record(anna, dt.date(2025, 9, 1), [((8, 0), (16, 30))])
         record.break_minutes = 45
         record.break_is_override = True
+        record.break_reason = "lunch with the parents' council"
         record.save()
 
         rows = export.rows_for(anna, dt.date(2025, 9, 1), dt.date(2025, 9, 1))
         assert rows[0]["break"] == "00:45"
         assert str(rows[0]["break_source"]) == "by hand"
+        assert rows[0]["break_reason"] == "lunch with the parents' council"
+
+    def test_a_computed_break_carries_no_reason(self, anna, org):
+        """A reason left over from an override that has since gone back to the
+        rules would explain a figure the rules produced as somebody's choice."""
+        record = _record(anna, dt.date(2025, 9, 1), [((8, 0), (16, 30))])
+        record.break_reason = "left over"
+        record.save()
+
+        rows = export.rows_for(anna, dt.date(2025, 9, 1), dt.date(2025, 9, 1))
+        assert str(rows[0]["break_source"]) == "rules"
+        assert rows[0]["break_reason"] == ""
 
     def test_an_absence_says_which_and_whether_it_was_decided(self, anna, september):
         """An approved day and one still waiting are worth different numbers of

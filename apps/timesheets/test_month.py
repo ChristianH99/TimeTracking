@@ -1073,3 +1073,157 @@ class TestSettingAStatusFromTheCell:
         # one a leaking template variable would have got wrong.
         assert rows[1]["status_pending_note"] == ""
         assert rows[10]["status_pending_note"] == ""
+
+
+class TestTheDropdownOffersOnlyWhatWillBeAccepted:
+    """**A list that offers a choice and refuses it afterwards is worse than no
+    list.** Each row's dropdown holds the entries ``set_status`` will accept for
+    it, and a row where none would be has no dropdown at all."""
+
+    def _row(self, client, month, index):
+        response = client.get(f"/timesheet/?month={month:%Y-%m}")
+        return response.context["rows"][index]
+
+    def test_an_ordinary_working_day_offers_everything(self, org, anna, september, client):
+        row = self._row(client, september, 0)
+        assert row["status_offer"] == "all"
+        assert row["status_choices"]
+
+    def test_an_approved_day_of_your_own_can_only_be_asked_off(
+        self, org, anna, september, client,
+    ):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        row = self._row(client, september, 0)
+        assert row["status_offer"] == "clear"
+        # The current entry, so the select opens on what the day is — and nothing
+        # it could be swapped for.
+        assert [option["value"] for option in row["status_choices"]] == [
+            status_value(AbsenceKind.HOLIDAY),
+        ]
+        assert row["status_special_choices"] == []
+
+    def test_a_cancellation_already_asked_for_has_no_dropdown(
+        self, org, anna, september, client,
+    ):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.CANCELLING,
+        )
+        row = self._row(client, september, 0)
+        assert row["status_offer"] == "none"
+        assert row["status_refusal"]
+
+    def test_a_weekend_and_a_public_holiday_have_nothing_to_book_off(
+        self, org, anna, september, client,
+    ):
+        from apps.absences.models import BankHoliday
+
+        BankHoliday.objects.create(date=september + dt.timedelta(days=1), name="Testtag")
+        saturday = self._row(client, september, 5)
+        assert saturday["date"].weekday() == 5
+        assert saturday["status_offer"] == "none"
+        holiday = self._row(client, september, 1)
+        assert holiday["status_offer"] == "none"
+        assert "Testtag" in holiday["status_refusal"]
+
+    def test_a_manager_on_somebody_elses_approved_day_is_offered_everything(
+        self, org, anna, september, manager_client,
+    ):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        response = manager_client.get(f"/team/{anna.pk}/?month={september:%Y-%m}")
+        assert response.context["rows"][0]["status_offer"] == "all"
+
+
+class TestTheBreakCanBeTypedOver:
+    """The break cell is a pop-up like the correction: an amount, a reason, and
+    a way back to the rules. **Absent is not empty** — the other pop-ups post
+    the day without a break, and that must leave a typed break alone."""
+
+    def _post(self, client, day, **extra):
+        key = day.isoformat()
+        data = {
+            "month": day.strftime("%Y-%m"),
+            f"time-{key}": ["08:00", "17:00"], f"kind-{key}": ["in", "out"],
+            f"correction-{key}": "", f"why-{key}": "", f"note-{key}": "",
+        }
+        data.update({name.replace("KEY", key): value for name, value in extra.items()})
+        return client.post(f"/timesheet/save/{key}/", data)
+
+    def test_a_typed_break_is_kept_with_its_reason(self, org, anna, september, client):
+        self._post(client, september)
+        response = self._post(client, september, **{"break-KEY": "60", "break-why-KEY": "doctor"})
+        assert response.status_code == 200, response.content
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.break_is_override is True
+        assert record.break_minutes == 60
+        assert record.break_reason == "doctor"
+        row = response.json()["month"]["rows"][0]
+        assert row["break_display"] == "01:00"
+        assert row["break_is_override"] is True
+
+    def test_a_typed_break_needs_a_reason(self, org, anna, september, client):
+        self._post(client, september)
+        response = self._post(client, september, **{"break-KEY": "0:45"})
+        assert response.status_code == 400
+        assert DayRecord.objects.get(employee=anna, date=september).break_is_override is False
+
+    def test_another_pop_up_saving_the_day_leaves_the_typed_break_alone(
+        self, org, anna, september, client,
+    ):
+        self._post(client, september, **{"break-KEY": "60", "break-why-KEY": "doctor"})
+        self._post(client, september, **{"note-KEY": "a comment"})
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.break_is_override is True and record.break_minutes == 60
+
+    def test_an_empty_break_gives_it_back_to_the_rules(self, org, anna, september, client):
+        self._post(client, september, **{"break-KEY": "60", "break-why-KEY": "doctor"})
+        self._post(client, september, **{"break-KEY": "", "break-why-KEY": ""})
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.break_is_override is False
+        assert record.break_reason == ""
+        # Nine hours at work owes the second tier.
+        assert record.break_minutes == record.required_break()
+
+
+class TestAnAbsenceLowersWhatIsOwed:
+    """A credited absence reduces the Supposed column and leaves Actual as what
+    was worked. The saldo — and so the balance — is unchanged by the move."""
+
+    def test_a_day_of_leave_is_owed_nothing_and_worked_nothing(self, org, anna, september):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        row = build_month(anna, september)["rows"][0]
+        assert row["credited_minutes"] == row["contract_minutes"] > 0
+        assert row["contracted_minutes"] == 0
+        assert row["counted_minutes"] == 0
+        assert row["worked_minutes"] is None
+        assert row["saldo"] == 0
+
+    def test_a_half_day_owes_half(self, org, anna, september):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY, is_half_day=True,
+            start_date=september, end_date=september, status=RequestStatus.APPROVED,
+        )
+        _record(anna, september, [((8, 0), (12, 0))])
+        row = build_month(anna, september)["rows"][0]
+        assert row["contracted_minutes"] == row["contract_minutes"] - row["credited_minutes"]
+        assert row["counted_minutes"] == 240
+        assert row["saldo"] == 240 - row["contracted_minutes"]
+
+    def test_the_totals_still_add_up_to_the_balance(self, org, anna, september):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SICK,
+            start_date=september, end_date=september + dt.timedelta(days=2),
+            status=RequestStatus.APPROVED,
+        )
+        month = build_month(anna, september)
+        assert month["difference"] == month["counted_total"] - month["contracted_total"]
+        assert month["balance_to_date"] == hours_balance(anna, until=month["month_end"])["total"]

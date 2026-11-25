@@ -27,6 +27,30 @@ from apps.timesheets.timeparse import (
 )
 
 
+class IsoDateInput(forms.DateInput):
+    """A native date box that is given a value it can read.
+
+    **`<input type="date">` accepts exactly one notation, `YYYY-MM-DD`,
+    whatever the page's language** — and a plain ``DateInput`` renders its
+    value in the active locale's format, which in German is ``15.07.2025``. The
+    browser cannot parse that, so the box shows *empty*; and because an empty
+    optional date posts as nothing, saving the employee form wiped the start
+    date of whoever was being edited, while a required one (a contract range's
+    start) silently refused to submit at all. Every date box in a Django form
+    goes through this widget for that reason, and ``config/tests.py`` refuses
+    the bare one.
+
+    Only the *value written into the box* is ISO. What the person sees is still
+    the browser's own date picker in their own notation, and what comes back is
+    ISO too, which every ``DATE_INPUT_FORMATS`` list reads.
+    """
+
+    input_type = "date"
+
+    def __init__(self, attrs=None):
+        super().__init__(attrs=attrs, format="%Y-%m-%d")
+
+
 class _TextTimeWidget(forms.TextInput):
     """A plain text box that says what it will accept.
 

@@ -217,7 +217,14 @@ def _day_row(employee, day, facts, settings, rules, today=None):
     elif day in holidays and is_working_day:
         credited = due
 
-    counted = (worked or 0) + credited
+    # **An absence lowers what is owed; it does not pose as work.** The Actual
+    # column is what was worked and nothing else, and a day of leave reduces the
+    # Supposed column by what it credits. The saldo comes out exactly as before —
+    # worked − (due − credited) is (worked + credited) − due — so the balance,
+    # the running column and `hours_balance` do not move. What changes is that
+    # the Actual column no longer claims eight hours on a day nobody was there.
+    counted = worked or 0
+    owed = due - credited
 
     # Whether this day's status is a question one cell can answer. A closure
     # belongs to everybody at once and a range is not one date; both are
@@ -264,7 +271,11 @@ def _day_row(employee, day, facts, settings, rules, today=None):
         "shifts": planned,
         "planned_minutes": sum(shift.minutes for shift in planned),
         "worked_minutes": worked,
-        "contracted_minutes": due,
+        # What the day is supposed to be worth *after* any absence: the
+        # contract less what was credited. `contract_minutes` keeps the
+        # contract's own figure for the day, for anything that needs it.
+        "contracted_minutes": owed,
+        "contract_minutes": due,
         # Hours the day is worth without anybody having worked them, and what
         # the row names as the reason. Kept beside the worked figure rather than
         # folded into it, because "you were ill" and "you worked eight hours"
@@ -306,7 +317,7 @@ def _day_row(employee, day, facts, settings, rules, today=None):
         # on the first of the month it made an ordinary employee look 176 hours
         # short. The same clamp `hours_balance` makes, for the same reason.
         "saldo": (
-            (counted - due) if (has_hours or credited or due) and day <= today else None
+            (counted - owed) if (has_hours or credited or due) and day <= today else None
         ),
         # Only meaningful when both exist *and the day is finished*. A day with a
         # record and no roster is not "different from what was asked" — nothing
@@ -318,6 +329,7 @@ def _day_row(employee, day, facts, settings, rules, today=None):
             and not record.matches_roster(planned)
         ),
         "break_is_override": bool(record and record.break_is_override),
+        "break_reason": record.break_reason if record else "",
         # What §3 and §5 make of the day, and how badly. Two keys rather than
         # one because the template needs the severity without looping: it
         # colours a cell, and a `{% for %}` that exists only to find out whether
@@ -401,6 +413,7 @@ def _rows_for(employee, days, settings=None, rules=None):
     settings = settings or OrgSettings.current()
     if rules is None and settings.is_stored:
         rules = list(settings.break_rules.all())
+    employee.load_contracts()
     facts = _facts_for(employee, days[0], days[-1])
     today = dt.date.today()
     return settings, rules, [
@@ -605,7 +618,7 @@ def build_month(employee, first, settings=None):
         "opening_on": carried["opening_on"],
         "worked_total": worked_total,
         "credited_total": credited_total,
-        "counted_total": worked_total + credited_total,
+        "counted_total": worked_total,
         "contracted_total": contracted_total,
         "correction_total": sum(row["correction_minutes"] for row in done),
         "break_total": sum(row["break_minutes"] or 0 for row in done),
@@ -623,7 +636,7 @@ def build_month(employee, first, settings=None):
         # So the template's "show the first four" and `hidden_bookings` cannot
         # disagree about how many four is.
         "bookings_shown": BOOKINGS_SHOWN,
-        "difference": worked_total + credited_total - contracted_total,
+        "difference": worked_total - contracted_total,
         "balance_to_date": running,
         "awaiting": sum(1 for row in rows if row["awaiting"]),
         # **How many days the month breaks a working time limit on, counted
@@ -725,6 +738,70 @@ def _employee_picker(employee):
     }
 
 
+def _offer_statuses(rows, options, special_options, acts_as_manager):
+    """Which entries each row's status dropdown holds — only the ones that work.
+
+    **A list that offers a choice `set_status` will refuse is worse than no
+    list.** It used to open on every editable row and answer "not allowed" only
+    after somebody had picked something. So each row is given exactly the
+    entries that will be accepted, and a row where none would be gets no
+    dropdown at all and a `title` saying why:
+
+    * an employee on an **approved** absence may only ask for it to be taken
+      off again — "this cell cannot swap one for another" is `set_status`'s own
+      rule, and a manager on somebody else's row is not bound by it;
+    * one already **waiting to be cancelled** has nothing left to ask;
+    * a day that is **not a working day** — a public holiday, a weekend, a day
+      the contract gives no hours — has nothing to book off, which is what
+      `AbsenceRequestForm` says when it refuses one. An absence already on such
+      a day may still be cleared.
+
+    Decided here and not in `_day_row`, because the first rule depends on who
+    is looking, and `_day_row` is deliberately the same for everybody.
+    """
+    for row in rows:
+        absence = row["absence"]
+        row["status_choices"] = options
+        row["status_special_choices"] = special_options
+        row["status_clear_label"] = _("Nothing — an ordinary working day")
+        row["status_refusal"] = ""
+        offer = "all"
+        if not row["can_set_status"]:
+            offer = "none"
+        elif absence is not None and absence.status in IN_FORCE and not acts_as_manager:
+            if absence.status == RequestStatus.CANCELLING:
+                offer = "none"
+                row["status_refusal"] = _(
+                    "You have asked for this to be cancelled. It stays booked until a "
+                    "manager answers."
+                )
+            else:
+                offer = "clear"
+                row["status_clear_label"] = _("Ask for this to be cancelled")
+        elif not row["is_working_day"] or row["holiday"]:
+            if absence is None:
+                offer = "none"
+                row["status_refusal"] = (
+                    _("%(holiday)s is a public holiday, so there is nothing to book off.")
+                    % {"holiday": row["holiday"]}
+                    if row["holiday"] else
+                    _("You are not due to work on this day, so there is nothing to book off.")
+                )
+            else:
+                offer = "clear"
+        if offer == "clear":
+            # The entry the day is on now, and nothing else beside "clear it":
+            # the select has to open on the current status, or it would be
+            # showing somebody a day that is not theirs.
+            current = [
+                option for option in [*options, *special_options]
+                if option["value"] == row["status_value"]
+            ]
+            row["status_choices"] = current
+            row["status_special_choices"] = []
+        row["status_offer"] = offer
+
+
 def _month_context(request, employee):
     """The month page's context. One function, two doors, for the usual reason."""
     from apps.organisation.models import SpecialLeaveType
@@ -768,6 +845,10 @@ def _month_context(request, employee):
     ]
     context["is_own"] = (
         employee.user_id is not None and employee.user_id == request.user.id
+    )
+    _offer_statuses(
+        context["rows"], context["status_options"], context["status_special_options"],
+        acts_as_manager=is_manager(request.user) and not context["is_own"],
     )
     # Who else a manager could be looking at, and who is either side of this
     # person in the list. Only on somebody else's page: on your own there is
@@ -864,14 +945,6 @@ def team(request):
         "year": year,
         "rows": rows,
         "settings": settings,
-        # The two totals the page footer carries. Leave is summed because "how
-        # many days is the house still owed" is a real planning question in
-        # December; the hours balance is summed because a team that is
-        # collectively four hundred hours down is a staffing fact and not an
-        # individual one.
-        "leave_left_total": sum(row["balance"].remaining for row in rows),
-        "hours_total": sum(row["running"]["total"] for row in rows),
-        "waiting_total": sum(row["waiting"] for row in rows),
     })
 
 
@@ -1175,6 +1248,41 @@ def _wanted_correction(request, raw):
     return minutes, (reason if minutes else "")
 
 
+def _wanted_break(request, raw):
+    """``None`` to leave the break alone, ``""`` to give it back to the rules, or
+    ``(minutes, reason)`` for a break typed over them. Raises ``_DayRejected``.
+
+    **Absent is not empty.** The pop-ups for the bookings, the correction and
+    the comment post the whole day but never touch the break, and reading their
+    silence as "clear the override" would quietly undo somebody's typed break
+    every time they wrote a comment.
+
+    Bare digits are minutes, the way the break box has always read them — the
+    label says break and nobody means forty-five hours by 45.
+    """
+    from apps.timesheets.fields import BreakMinutesField
+
+    name = f"break-{raw}"
+    if name not in request.POST:
+        return None
+    raw_value = (request.POST.get(name) or "").strip()
+    if not raw_value:
+        return ""
+    reason = (request.POST.get(f"break-why-{raw}") or "").strip()[:200]
+    try:
+        minutes = BreakMinutesField().clean(raw_value)
+    except ValidationError as error:
+        raise _DayRejected(raw, error.messages[0]) from error
+    if minutes is None or minutes < 0:
+        raise _DayRejected(raw, _("That is not a length this app can read. Try 45 or 0:45."))
+    if not reason:
+        raise _DayRejected(raw, _(
+            "Say why the break was entered by hand. A break typed over the rules "
+            "with nothing beside it is a figure nobody can account for afterwards."
+        ))
+    return minutes, reason
+
+
 def _apply_day(request, employee, date, raw, record, settings, rules, tz):
     """Write one date, or leave it exactly as it was. Returns what happened.
 
@@ -1191,6 +1299,7 @@ def _apply_day(request, employee, date, raw, record, settings, rules, tz):
     kinds = request.POST.getlist(f"kind-{raw}")
     note = (request.POST.get(f"note-{raw}") or "").strip()[:200]
     correction, why = _wanted_correction(request, raw)
+    wanted_break = _wanted_break(request, raw)
 
     try:
         pairs = bookings.clean(date, list(zip(kinds, times)), tz)
@@ -1203,6 +1312,22 @@ def _apply_day(request, employee, date, raw, record, settings, rules, tz):
     hours_changed = pairs != stored or (record.correction_minutes if record else 0) != correction
     note_changed = (record.note if record else "") != note
     why_changed = (record.correction_reason if record else "") != why
+
+    break_changed = False
+    if wanted_break is not None:
+        if wanted_break and not pairs:
+            raise _DayRejected(raw, _(
+                "There are no bookings on this day, so there is no break to take off them."
+            ))
+        if wanted_break == "":
+            break_changed = bool(record and record.break_is_override)
+        else:
+            break_changed = (
+                record is None or not record.break_is_override
+                or record.break_minutes != wanted_break[0]
+                or record.break_reason != wanted_break[1]
+            )
+        hours_changed = hours_changed or break_changed
 
     if not (hours_changed or note_changed or why_changed):
         return "kept"
@@ -1225,6 +1350,17 @@ def _apply_day(request, employee, date, raw, record, settings, rules, tz):
         # agreement that is not what is on the row.
         record.source = EntrySource.MANUAL
         record.apply_break_rules(settings=settings, rules=rules)
+
+    if break_changed:
+        if wanted_break == "":
+            # Back to the rules — and worked out again at once, so the cell does
+            # not go on showing the typed figure without its amber.
+            record.break_is_override = False
+            record.break_reason = ""
+            record.apply_break_rules(settings=settings, rules=rules)
+        else:
+            record.break_is_override = True
+            record.break_minutes, record.break_reason = wanted_break
 
     record.correction_minutes = correction
     record.correction_reason = why
@@ -1270,13 +1406,18 @@ def _month_payload(employee, first, settings=None):
                 # of nought.
                 "break_display": hhmm(row["break_minutes"]) if row["record"] else None,
                 "break_is_override": row["break_is_override"],
+                "break_minutes": row["break_minutes"],
+                "break_reason": row["break_reason"],
+                "required_break": (
+                    hhmm(row["required_break"]) if row["required_break"] is not None else None
+                ),
                 "correction_minutes": row["correction_minutes"],
                 "correction": hhmm_signed(row["correction_minutes"]),
                 "correction_reason": row["correction_reason"],
                 "note": row["note"],
-                "counted": hhmm(row["counted_minutes"]) if (
-                    row["worked_minutes"] is not None or row["credited_minutes"]
-                ) else None,
+                "counted": (
+                    hhmm(row["counted_minutes"]) if row["worked_minutes"] is not None else None
+                ),
                 "credited": bool(row["credited_minutes"]),
                 "saldo": hhmm_signed(row["saldo"]) if row["saldo"] is not None else None,
                 "saldo_minutes": row["saldo"],
@@ -1584,15 +1725,14 @@ def _month_summary(employee, first, settings=None):
     done = [row for row in rows if row["date"] <= today]
 
     worked = sum(row["worked_minutes"] or 0 for row in done)
-    credited = sum(row["credited_minutes"] for row in done)
     contracted = sum(row["contracted_minutes"] for row in done)
     locked = sum(1 for row in rows if row["is_locked"])
 
     return {
         "employee": employee,
-        "counted": worked + credited,
+        "counted": worked,
         "contracted": contracted,
-        "difference": worked + credited - contracted,
+        "difference": worked - contracted,
         # Days somebody was rostered for and has not answered. A month with any
         # of these is one nobody should be signing off yet.
         "awaiting": sum(1 for row in done if row["awaiting"]),

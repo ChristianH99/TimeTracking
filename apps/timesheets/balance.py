@@ -75,6 +75,9 @@ def hours_balance(employee, until=None, settings=None):
     if first is None or first > until:
         return empty
 
+    # One query for the contract history rather than two per date walked —
+    # see `Employee.load_contracts`.
+    employee.load_contracts()
     records = {
         record.date: record
         for record in DayRecord.objects

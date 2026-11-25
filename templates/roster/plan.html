@@ -16,10 +16,25 @@
       surrounding family has for them — three weights and two lengths across
       Inter, the system fallbacks and a phone. The same icon the month picker
       uses, so the two navigations look like one thing.{% endcomment %}
-      <a class="button button--secondary button--small" href="?week={{ previous_week|date:'Y-m-d' }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>{% translate "Previous" %}</a>
-      <a class="button button--secondary button--small" href="?week={{ this_week|date:'Y-m-d' }}">{% translate "This week" %}</a>
-      <a class="button button--secondary button--small" href="?week={{ next_week|date:'Y-m-d' }}">{% translate "Next" %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></a>
+      <a class="button button--secondary button--small" href="?week={{ previous_week|date:'Y-m-d' }}{{ division_query }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>{% translate "Previous" %}</a>
+      <a class="button button--secondary button--small" href="?week={{ this_week|date:'Y-m-d' }}{{ division_query }}">{% translate "This week" %}</a>
+      <a class="button button--secondary button--small" href="?week={{ next_week|date:'Y-m-d' }}{{ division_query }}">{% translate "Next" %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></a>
     </div>
+
+    {% comment %}**One grid per division, chosen here.** Links rather than a
+    select, for the reason the month picker is links: choosing is navigation,
+    and every grid is one press away. Absent altogether for a house with no
+    divisions. A switch with unsaved changes on the page is caught by the
+    unsaved-changes guard like any other link.{% endcomment %}
+    {% if division_choices %}
+      <nav class="subnav roster-divisions" aria-label="{% translate 'Division' %}">
+        {% for choice in division_choices %}
+          <a class="subnav-item{% if choice.is_current %} is-current{% endif %}"
+             href="?week={{ monday|date:'Y-m-d' }}&amp;division={{ choice.key }}"
+             {% if choice.is_current %}aria-current="page"{% endif %}>{{ choice.label }}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
   </div>
 
   {% if draft_source %}
@@ -32,7 +47,7 @@
       {% if left_out %}
         <p>{% blocktranslate count count=left_out %}One placement was left out because the person is away, not employed or it is a public holiday.{% plural %}{{ count }} placements were left out because the person is away, not employed or it is a public holiday.{% endblocktranslate %}</p>
       {% endif %}
-      <p><a href="?week={{ monday|date:'Y-m-d' }}&amp;empty=1">{% translate "Start with an empty week instead" %}</a></p>
+      <p><a href="?week={{ monday|date:'Y-m-d' }}{{ division_query }}&amp;empty=1">{% translate "Start with an empty week instead" %}</a></p>
     </div>
   {% endif %}
 
@@ -51,6 +66,7 @@
         data-unsaved-guard data-roster{% if draft_source %} data-roster-draft{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}">
+    {% if division_choices %}<input type="hidden" name="division" value="{% if division %}{{ division.pk }}{% else %}none{% endif %}">{% endif %}
     {{ grid.slots.management_form }}
     {{ grid.places.management_form }}
     {{ grid.notes.management_form }}

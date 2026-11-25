@@ -85,8 +85,8 @@ ITEMS = {
     },
     "team.employees": {
         ("employees", name)
-        for name in ("list", "add", "edit", "delete", "leave",
-                     "contract-change", "contract-delete")
+        for name in ("list", "add", "edit", "delete", "leave", "divisions",
+                     "contract-change", "contract-edit", "contract-delete")
     },
 
     # "My settings" is for everybody; the rest are staff- and superuser-only and

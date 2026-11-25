@@ -4,16 +4,17 @@ import datetime as dt
 
 from django.contrib import messages
 from django.contrib.auth.models import User
-from django.db.models import Prefetch
+from django.db import transaction
+from django.db.models import Count, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.absences.models import Balance
 from apps.employees.forms import (
-    ContractChangeForm, EmployeeForm, SpecialLeaveGrantFormSet, leave_preview,
+    ContractChangeForm, DivisionFormSet, EmployeeForm, SpecialLeaveGrantFormSet, leave_preview,
 )
-from apps.employees.models import ContractPeriod, Employee, SpecialLeaveGrant
+from apps.employees.models import Division, ContractPeriod, Employee, SpecialLeaveGrant
 from apps.employees.permissions import manager_required
 from apps.organisation.models import OrgSettings, SpecialLeaveType
 from apps.timesheets.balance import hours_balance
@@ -32,7 +33,7 @@ def employee_list(request):
     settings = OrgSettings.current()
     this_year = dt.date.today().year
     people = list(
-        Employee.objects.select_related("user")
+        Employee.objects.select_related("user", "division")
         .prefetch_related(
             Prefetch("special_leave",
                      queryset=SpecialLeaveGrant.objects.select_related("leave_type")),
@@ -59,8 +60,16 @@ def employee_list(request):
         }
         for person in people
     ]
+    has_divisions = Division.objects.exists()
+    if has_divisions:
+        # By division, people in none last; within each, the order they had.
+        rows.sort(key=lambda row: (
+            row["employee"].division is None,
+            row["employee"].division.name if row["employee"].division else "",
+        ))
     return render(request, "employees/employee_list.html", {
         "rows": rows,
+        "has_divisions": has_divisions,
         "settings": settings,
         "active_count": sum(1 for p in people if p.is_active),
         "unlinked_count": sum(1 for p in people if p.is_active and p.user_id is None),
@@ -108,6 +117,7 @@ def employee_form(request, pk=None):
         "formset": formset,
         "employee": instance if instance.pk else None,
         "preview": leave_preview(instance, settings) if instance.pk else None,
+        "has_divisions": Division.objects.exists(),
         # The running balance the summary beside the hours prints. It was the
         # one key the panel asked for and this context did not supply, and the
         # page did not render a blank — `hhmm_signed` was handed the empty
@@ -185,7 +195,64 @@ def _apply_account_choice(request, employee):
 
 
 @manager_required
-def contract_change(request, pk):
+def divisions(request):
+    """The divisions the house plans in: a name each, added, renamed, removed.
+
+    A page of its own rather than a section of somebody's contract, because a
+    division is the house's and not a person's — people are put into one on
+    their contract page once it exists.
+
+    **Removing one keeps everything it touched.** Its people simply belong to
+    no division afterwards; and a division that already has a roster behind it
+    is refused, because the plan is half of "what were you asked to work" and
+    deleting it with the division would destroy it. Renaming is the answer to
+    "we call it something else now".
+    """
+    from django.db.models import ProtectedError
+
+    if request.method == "POST":
+        formset = DivisionFormSet(request.POST, queryset=Division.objects.all(), prefix="division")
+        if formset.is_valid():
+            refused = []
+            with transaction.atomic():
+                formset.save(commit=False)
+                for division in formset.deleted_objects:
+                    try:
+                        with transaction.atomic():
+                            division.delete()
+                    except ProtectedError:
+                        refused.append(division.name)
+                for form in formset.forms:
+                    if form in formset.deleted_forms or not form.has_changed():
+                        continue
+                    if (form.cleaned_data.get("name") or "").strip():
+                        form.save()
+            if refused:
+                messages.error(request, _(
+                    "%(names)s already has a roster and was kept. Rename it instead, "
+                    "or leave it with nobody in it."
+                ) % {"names": ", ".join(refused)})
+            else:
+                messages.success(request, _("The divisions were saved."))
+            return redirect("employees:divisions")
+    else:
+        formset = DivisionFormSet(queryset=Division.objects.all(), prefix="division")
+
+    counts = dict(
+        Employee.objects.filter(is_active=True, division__isnull=False)
+        .values_list("division").annotate(n=Count("pk"))
+    )
+    return render(request, "employees/divisions.html", {
+        "formset": formset,
+        "rows": [
+            (form, counts.get(form.instance.pk, 0) if form.instance.pk else None)
+            for form in formset.forms
+        ],
+    })
+
+
+@manager_required
+def contract_change(request, pk, period_pk=None):
     """Put somebody on different hours from a date.
 
     A page of its own rather than a control on the contract form, and that is
@@ -201,12 +268,33 @@ def contract_change(request, pk):
     """
     employee = get_object_or_404(Employee, pk=pk)
     settings = OrgSettings.current()
+    # **Editing one range** is the same page with that range in it. It changes
+    # that row and nothing else — in particular not a range that was created
+    # alongside it as "back to the previous hours", which is a row of its own.
+    editing = (
+        get_object_or_404(ContractPeriod, pk=period_pk, employee=employee)
+        if period_pk is not None else None
+    )
 
     if request.method == "POST":
-        form = ContractChangeForm(request.POST, employee=employee)
+        form = ContractChangeForm(request.POST, employee=employee, instance=editing)
         if form.is_valid():
             reaches_back = form.rewrites_confirmed_days
             period = form.save()
+            if editing is not None:
+                messages.success(request, _(
+                    "The range from %(date)s was saved. No other range was changed."
+                ) % {"date": period.valid_from.strftime("%d.%m.%Y")})
+            elif form.reverted is not None:
+                messages.success(request, _(
+                    "%(name)s is on the new hours from %(date)s, and back on the "
+                    "previous ones from %(back)s. Both are ranges of their own and "
+                    "can be changed separately."
+                ) % {
+                    "name": employee.full_name,
+                    "date": period.valid_from.strftime("%d.%m.%Y"),
+                    "back": form.reverted.valid_from.strftime("%d.%m.%Y"),
+                })
             if reaches_back:
                 messages.warning(request, _(
                     "%(name)s is on the new hours from %(date)s. %(days)s day(s) they "
@@ -217,7 +305,7 @@ def contract_change(request, pk):
                     "date": period.valid_from.strftime("%d.%m.%Y"),
                     "days": reaches_back,
                 })
-            else:
+            elif editing is None and form.reverted is None:
                 messages.success(request, _(
                     "%(name)s is on the new hours from %(date)s. Everything before "
                     "that keeps the old ones."
@@ -228,7 +316,8 @@ def contract_change(request, pk):
             return redirect("employees:edit", pk=employee.pk)
     else:
         form = ContractChangeForm(
-            employee=employee, initial={"valid_from": dt.date.today()},
+            employee=employee, instance=editing,
+            initial={} if editing else {"valid_from": dt.date.today()},
         )
 
     return render(request, "employees/contract_change.html", {
@@ -237,6 +326,7 @@ def contract_change(request, pk):
         "settings": settings,
         "periods": list(employee.contract_periods.all()),
         "current": employee.current_contract,
+        "editing": editing,
         "year": dt.date.today().year,
         # The same two numbers the contract form sends, so the panel that
         # previews an entitlement while the boxes are being typed behaves

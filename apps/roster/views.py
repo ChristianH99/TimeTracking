@@ -26,7 +26,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.absences.models import Absence, AbsenceKind, BankHoliday, RequestStatus
-from apps.employees.models import Employee
+from apps.employees.models import Division, Employee
 from apps.employees.permissions import manager_required
 from apps.roster.forms import AreaForm, WeekGrid, draft_from, employed_on
 from apps.roster.models import (
@@ -51,8 +51,57 @@ def _monday_from(request):
     return week_monday(day)
 
 
-def _plan_url(monday):
-    return f"{reverse('roster:plan')}?week={monday.isoformat()}"
+NO_DIVISION = "none"
+
+
+def _division_key(division):
+    return str(division.pk) if division is not None else NO_DIVISION
+
+
+def _divisions(request, monday):
+    """``(division, choices)``: whose grid is on the page, and the others.
+
+    **Each division plans its own week**, so the page is always one division's
+    grid and the choice is carried in ``?division=`` — through the week arrows,
+    the form and the redirect after a save, because a Save that landed on a
+    different division's week would look exactly like the save had been lost.
+
+    A house with no divisions has one grid, ``None``, and no choice to make:
+    the page is exactly what it was before divisions existed. Once there are
+    some, ``None`` is still offered while anybody employed belongs to none, or
+    while the week already has rows on that grid — otherwise those people, or
+    that plan, would be on no page at all.
+    """
+    divisions = list(Division.objects.all())
+    if not divisions:
+        return None, []
+    unassigned = (
+        Employee.objects.filter(is_active=True, division__isnull=True).exists()
+        or TimeSlot.objects.filter(week=monday, division__isnull=True).exists()
+    )
+    raw = request.GET.get("division") or request.POST.get("division") or ""
+    by_key = {_division_key(division): division for division in divisions}
+    if raw == NO_DIVISION and unassigned:
+        current = None
+    else:
+        current = by_key.get(raw, divisions[0])
+    choices = [
+        {"key": key, "label": division.name, "is_current": division == current}
+        for key, division in by_key.items()
+    ]
+    if unassigned:
+        choices.append({
+            "key": NO_DIVISION, "label": _("Without a division"),
+            "is_current": current is None,
+        })
+    return current, choices
+
+
+def _plan_url(monday, division=None, has_divisions=False):
+    url = f"{reverse('roster:plan')}?week={monday.isoformat()}"
+    if has_divisions:
+        url += f"&division={_division_key(division)}"
+    return url
 
 
 def _absences(days):
@@ -115,7 +164,7 @@ def _display_names(people):
     return names
 
 
-def _people_data(days, grid):
+def _people_data(days, grid, division=None):
     """Everybody the grid may show, and what each day is for them.
 
     Anybody employed on at least one of the days, plus anybody already placed
@@ -127,10 +176,15 @@ def _people_data(days, grid):
     placed = {
         form.instance.employee_id for form in grid.places.forms if form.instance.pk
     }
+    # Only this division's people are offered — the grid is theirs. Anybody
+    # already placed stays, whichever division they are in now, so a chip
+    # always has a name to show.
+    division_id = division.pk if division is not None else None
     people = [
         person for person in Employee.objects.order_by("first_name", "last_name")
         if person.pk in placed
-        or (person.is_active and any(employed_on(person, day) for day in days))
+        or (person.is_active and person.division_id == division_id
+            and any(employed_on(person, day) for day in days))
     ]
     names = _display_names(people)
     away = _absences(days)
@@ -180,28 +234,31 @@ def _unavailable(days):
 @manager_required
 def plan(request):
     monday = _monday_from(request)
+    division, division_choices = _divisions(request, monday)
     days = [monday + dt.timedelta(days=offset) for offset in range(GRID_DAYS)]
     draft_source = None
     left_out = 0
 
     if request.method == "POST":
-        grid = WeekGrid(monday, data=request.POST)
+        grid = WeekGrid(monday, data=request.POST, division=division)
         if grid.is_valid():
             grid.save()
             messages.success(request, _("The roster was saved."))
-            return redirect(_plan_url(monday))
+            return redirect(_plan_url(monday, division, bool(division_choices)))
         messages.error(request, _("The roster was not saved — see the entries marked below."))
     else:
         draft = None
         is_planned = (
-            PlannedWeek.objects.filter(week=monday).exists()
-            or TimeSlot.objects.filter(week=monday).exists()
+            PlannedWeek.objects.filter(week=monday, division=division).exists()
+            or TimeSlot.objects.filter(week=monday, division=division).exists()
         )
         if not is_planned and not request.GET.get("empty"):
-            draft_source = TimeSlot.last_planned_before(monday)
+            draft_source = TimeSlot.last_planned_before(monday, division)
             if draft_source:
-                draft, left_out = draft_from(draft_source, monday, _unavailable(days))
-        grid = WeekGrid(monday, draft=draft)
+                draft, left_out = draft_from(
+                    draft_source, monday, _unavailable(days), division,
+                )
+        grid = WeekGrid(monday, draft=draft, division=division)
 
     holidays = {
         row.date: row.name
@@ -212,13 +269,14 @@ def plan(request):
     # still reads them, so the page says they are there.
     outside = Shift.objects.filter(
         date__gte=monday, date__lte=monday + dt.timedelta(days=6),
+        employee__division=division,
     ).exclude(slot__week=monday, date__in=days).select_related("employee")
 
     areas = list(Area.objects.all())
     page_data = {
         "days": [day.isoformat() for day in days],
         "holidays": [day.isoformat() for day in holidays],
-        "people": _people_data(days, grid),
+        "people": _people_data(days, grid, division),
         "areas": {
             str(area.pk): {"name": area.name, "icon": area.icon, "active": area.is_active}
             for area in areas
@@ -245,6 +303,13 @@ def plan(request):
         "previous_week": monday - dt.timedelta(days=7),
         "next_week": monday + dt.timedelta(days=7),
         "this_week": week_monday(dt.date.today()),
+        "division": division,
+        "division_choices": division_choices,
+        # Appended to every link that moves the week, so the arrows stay on
+        # this division's grid. Empty for a house with no divisions.
+        "division_query": (
+            f"&division={_division_key(division)}" if division_choices else ""
+        ),
     })
 
 

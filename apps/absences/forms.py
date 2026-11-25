@@ -5,6 +5,7 @@ import datetime as dt
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from apps.timesheets.fields import IsoDateInput
 from apps.absences.models import Absence, AbsenceKind, BankHoliday, RequestStatus
 from apps.organisation.models import SpecialLeaveType
 
@@ -22,8 +23,8 @@ class AbsenceRequestForm(forms.ModelForm):
         model = Absence
         fields = ["kind", "special_type", "start_date", "end_date", "is_half_day", "reason"]
         widgets = {
-            "start_date": forms.DateInput(attrs={"type": "date"}),
-            "end_date": forms.DateInput(attrs={"type": "date"}),
+            "start_date": IsoDateInput(),
+            "end_date": IsoDateInput(),
             "reason": forms.TextInput(attrs={"maxlength": 200}),
         }
 
@@ -170,8 +171,8 @@ class SickForm(forms.ModelForm):
         model = Absence
         fields = ["start_date", "end_date", "is_half_day"]
         widgets = {
-            "start_date": forms.DateInput(attrs={"type": "date"}),
-            "end_date": forms.DateInput(attrs={"type": "date"}),
+            "start_date": IsoDateInput(),
+            "end_date": IsoDateInput(),
         }
 
     def __init__(self, *args, employee=None, **kwargs):

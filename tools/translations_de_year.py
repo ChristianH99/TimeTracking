@@ -189,8 +189,6 @@ YEAR_END = {
 
     # -- credited hours on the timesheet -----------------------------------
 
-    "Credited, not worked — an absence the hours are paid for.":
-        "Gutgeschrieben, nicht geleistet — eine Abwesenheit, für die die Stunden bezahlt werden.",
 
     # -- the year-end page -------------------------------------------------
     "Year end": "Jahresabschluss",
@@ -291,4 +289,12 @@ JAVASCRIPT_YEAR = {
     # stopped. A duration, not a time, and deliberately not a number.
     "running": "läuft",
 
+    "Entered by hand. The rules would give %s.":
+        "Von Hand eingetragen. Nach den Regeln wären es %s.",
+    "The rules give %s for this day.":
+        "Nach den Regeln sind es an diesem Tag %s.",
+    "That is not a length this app can read. Try 45 or 0:45.":
+        "Diese Dauer kann die App nicht lesen. Versuchen Sie 45 oder 0:45.",
+    "Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards.":
+        "Geben Sie an, warum die Pause von Hand eingetragen wird. Eine Pause, die ohne Begründung über die Regeln gesetzt wird, kann später niemand mehr erklären.",
 }

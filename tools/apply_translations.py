@@ -48,7 +48,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from tools.translations_de import SINGULAR  # noqa: E402
-from tools.translations_de_pages import JAVASCRIPT, PAGES, PLURALS  # noqa: E402
+from tools.translations_de_pages import CONTEXTUAL, JAVASCRIPT, PAGES, PLURALS  # noqa: E402
 from tools.translations_de_year import JAVASCRIPT_YEAR, YEAR_END  # noqa: E402
 from tools.translations_de_team import TEAM, TEAM_PLURALS  # noqa: E402
 
@@ -66,7 +66,8 @@ def _merge():
     tables = {"translations_de.SINGULAR": SINGULAR,
               "translations_de_pages.PAGES": PAGES,
               "translations_de_year.YEAR_END": YEAR_END,
-              "translations_de_team.TEAM": TEAM}
+              "translations_de_team.TEAM": TEAM,
+              "translations_de_pages.CONTEXTUAL": CONTEXTUAL}
     merged = {}
     seen = {}
     for name, table in tables.items():
@@ -147,13 +148,20 @@ def _apply(path, table, plurals):
             continue
         lines = block.splitlines()
 
-        comments, msgid_lines, plural_lines, section = [], [], [], None
+        comments, ctxt_lines, msgid_lines, plural_lines, section = [], [], [], [], None
         for line in lines:
             if line.startswith("#"):
                 # Each reference on its own `#:` line — see the module docstring.
                 if line.startswith("#:") or line.startswith("#,") or line.startswith("#."):
                     comments.append(line)
                 section = None
+            elif line.startswith("msgctxt "):
+                # Kept, and part of the key: an entry with a context is a
+                # different entry from the same msgid without one. Dropping the
+                # line would merge the two and bring back the collision the
+                # context was written to avoid.
+                section = "ctxt"
+                ctxt_lines.append(line[len("msgctxt "):])
             elif line.startswith("msgid_plural "):
                 section = "plural"
                 plural_lines.append(line[len("msgid_plural "):])
@@ -163,12 +171,18 @@ def _apply(path, table, plurals):
             elif line.startswith("msgstr"):
                 section = "str"
             elif line.startswith('"'):
-                if section == "id":
+                if section == "ctxt":
+                    ctxt_lines.append(line)
+                elif section == "id":
                     msgid_lines.append(line)
                 elif section == "plural":
                     plural_lines.append(line)
 
         msgid = _unquote(msgid_lines)
+        context = _unquote(ctxt_lines) if ctxt_lines else None
+        # Tables key a contextual entry as `(context, msgid)` and a plain one
+        # as the msgid alone.
+        key = (context, msgid) if context is not None else msgid
         if not msgid:
             out_blocks.append(block)
             continue
@@ -190,16 +204,18 @@ def _apply(path, table, plurals):
         comments = [c for c in comments if c]
 
         rebuilt = list(comments)
+        if context is not None:
+            rebuilt.append(f"msgctxt {_quote(context)}")
         if plural_lines:
             plural = _unquote(plural_lines)
-            pair = plurals.get(msgid)
+            pair = plurals.get(key)
             rebuilt.append(f"msgid {_quote(msgid)}")
             rebuilt.append(f"msgid_plural {_quote(plural)}")
             if pair:
                 rebuilt.append(f"msgstr[0] {_quote(pair[0])}")
                 rebuilt.append(f"msgstr[1] {_quote(pair[1])}")
                 written += 1
-                unused.discard(msgid)
+                unused.discard(key)
             else:
                 rebuilt.append('msgstr[0] ""')
                 rebuilt.append('msgstr[1] ""')
@@ -207,11 +223,11 @@ def _apply(path, table, plurals):
                 _say(f"  no plural translation: {msgid[:70]}")
         else:
             rebuilt.append(f"msgid {_quote(msgid)}")
-            translation = table.get(msgid)
+            translation = table.get(key)
             if translation is not None:
                 rebuilt.append(f"msgstr {_quote(translation)}")
                 written += 1
-                unused.discard(msgid)
+                unused.discard(key)
             else:
                 rebuilt.append('msgstr ""')
                 missing += 1
@@ -231,8 +247,8 @@ def _apply(path, table, plurals):
         # changed, which means the string it was written for is now untranslated
         # somewhere else in this run.
         _say(f"{len(unused)} table entries matched nothing in the catalogue:")
-        for key in sorted(unused)[:20]:
-            _say(f"  {key[:70]}")
+        for key in sorted(unused, key=str)[:20]:
+            _say(f"  {str(key)[:70]}")
     return missing
 
 

@@ -21,30 +21,17 @@ they started. Both come from the same `Balance` and `hours_balance` the employee
 sees on their own pages — one implementation, because a figure that reads
 differently depending on who is looking at it is the worst bug this app could
 have.
+
+**No tiles above the list.** Three team-wide totals sat over the table — days
+off still owed, everybody's hours added together, requests waiting — and the
+list is the page: each total was a sum nobody acts on until they know whose it
+is, and the waiting requests have their own column per person.
 {% endcomment %}
 
 {% block content %}
   <p class="page-lead">
     {% blocktranslate %}Where everybody stands: the days off they still have this year, and the hours they are up or down overall. Open a name for the month behind the figure.{% endblocktranslate %}
   </p>
-
-  <div class="stat-row">
-    <div class="stat">
-      <span class="stat-value">{{ leave_left_total|floatformat:"-1" }}</span>
-      <span class="stat-label">{% translate "Days off still to be taken" %}</span>
-    </div>
-    <div class="stat">
-      {% comment %}Signed, because the sign is the message: a team four hundred
-      hours down and one four hundred hours up are opposite facts and the
-      column heading cannot carry which.{% endcomment %}
-      <span class="stat-value{% if hours_total < 0 %} is-short{% elif hours_total > 0 %} is-over{% endif %}">{{ hours_total|hhmm_signed }}</span>
-      <span class="stat-label">{% translate "Hours, everybody together" %}</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ waiting_total }}</span>
-      <span class="stat-label">{% translate "Waiting for a decision" %}</span>
-    </div>
-  </div>
 
   <table class="data-table team-overview">
     <thead>

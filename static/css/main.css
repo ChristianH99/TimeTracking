@@ -823,6 +823,9 @@ tbody tr:hover td { background: rgba(43,37,33,0.015); }
 .list-toolbar { display: flex; align-items: center; gap: var(--space-5); margin-bottom: var(--space-6); flex-wrap: wrap; }
 .list-toolbar .search-form { margin-bottom: 0; flex: 1 1 16rem; }
 .list-toolbar > .button { margin-left: auto; flex-shrink: 0; }
+/* The roster's division switch sits in the toolbar beside the week arrows, so
+   it drops the rule-line's own spacing and takes the toolbar's gap instead. */
+.list-toolbar .subnav { margin-bottom: 0; }
 
 .search-form { display: flex; gap: var(--space-4); margin-bottom: var(--space-6); }
 .search-input-wrap { position: relative; display: flex; flex: 1 1 auto; }
@@ -982,6 +985,15 @@ body.modal-open { overflow: hidden; }
   display: flex;
   flex-direction: column;
   max-height: 100%;
+  /* **And the panel scrolls when what does not fit is not prose.** Only a
+     `.modal-body` may shrink (see below), so a dialog whose height is a *form*
+     — the Time off page's booking pop-up, at a short window — had nothing that
+     could give, and spilled off the top and bottom of the screen with half its
+     fields and its Save button out of reach. A `.modal-body` still shrinks
+     first, because its `min-height: 0` lets it; this is what happens when
+     there is nothing left that can. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* **One rhythm for the whole panel.** Every block inside a modal used to carry
    its own bottom margin — the title one step, the prose another, the fields
@@ -1144,6 +1156,17 @@ select[data-unit-select] { max-width: 11rem; }
   letter-spacing: normal;
   font-size: var(--text-base);
   background: transparent;
+}
+/* A heading row inside a table — a division on the People list. Not a column
+   heading and not a person, so neither of the two rules above: the name of a
+   group, set like a section heading and ruled off from the rows it leads. */
+.data-table .group-row th {
+  padding-top: var(--space-8);
+  font-family: 'Manrope', sans-serif;
+  font-size: var(--text-sm); font-weight: 800;
+  color: var(--pine);
+  text-transform: none; letter-spacing: normal;
+  border-bottom: 1px solid var(--border);
 }
 .catalogue-aliases { display: block; font-size: var(--text-2xs); color: var(--text-light); font-weight: 400; }
 .plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
@@ -2235,6 +2258,11 @@ tr.is-today > * { background: var(--ember-bg); }
   transition: background var(--dur-3), border-color var(--dur-3);
 }
 .correction-open:hover { background: var(--pine-bg); border-color: var(--border); }
+/* The break shares this box and is disabled on a day with no bookings, which
+   can be on an otherwise editable row — so the "nothing to press" look is keyed
+   off the button itself as well as off the row. */
+.correction-open:disabled { cursor: default; }
+.correction-open:disabled:hover { background: none; border-color: transparent; }
 
 /* No form around it and no Save beside it: written when it is left. The box
    fills its cell exactly, so the column's width is the cell's and not the
@@ -2292,6 +2320,16 @@ tr.is-today > * { background: var(--ember-bg); }
 .segment-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .segment-length { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; color: var(--text-light); font-size: var(--text-sm); min-width: var(--space-9); }
 .row-delete { display: inline-flex; align-items: center; gap: var(--space-2); }
+/* **Where a Remove link sits beside it, the box is the link's and not a second
+   control.** The formset still needs a ticked DELETE in the POST — the row is
+   never taken out of the DOM — so the box stays in the form and the script
+   ticks it; only the page stops showing an unlabelled checkbox that does what
+   the link beside it does. `display: none` rather than `.sr-only`: the link is
+   the accessible control, and an invisible box still in the tab order is a
+   stop with nothing on screen. A DELETE is never `required`, so a hidden one
+   cannot strand a validation error. The day form's stretches have no link, so
+   their box is the control and stays. */
+.row-delete:has(~ [data-row-remove]) { display: none; }
 .break-block { display: flex; flex-direction: column; gap: var(--space-5); }
 .break-manual { display: flex; flex-direction: column; gap: var(--space-3); max-width: 14rem; }
 .break-manual.is-automatic { opacity: 0.6; }
@@ -2530,6 +2568,9 @@ tr.is-today > * { background: var(--ember-bg); }
 }
 .people-filter-label { font-weight: 700; color: var(--text-dark); }
 .people-filter-tick { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; white-space: nowrap; }
+/* A division's tick governs several people, and is set apart from theirs by
+   weight rather than by a second kind of control. */
+.people-filter-tick--group { font-weight: 700; color: var(--text-dark); }
 .people-filter-rule { width: 1px; height: var(--space-6); background: var(--border); }
 
 .legend-swatch.is-away--holiday { background: var(--success); }
@@ -2542,6 +2583,15 @@ tr.is-today > * { background: var(--ember-bg); }
 
 /* ===== THE CONTRACT ===== */
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-6); margin-bottom: var(--space-7); }
+/* **The grid's gap is the only space between its fields.** Inside a form every
+   `.field` carries its own vertical margin, and a grid item's margins do not
+   collapse into the gap — so two fields that wrapped onto two lines (the date
+   pair in the Time off dialog, at any width under two columns) stood a margin,
+   a gap and a margin apart: three times the rhythm, and it read as two
+   unrelated sections. The grid takes the margin above it instead, so it sits
+   in the form's rhythm exactly where its first field used to. */
+form .field-grid { margin-top: var(--space-6); }
+form .field-grid > .field { margin: 0; }
 .field { display: flex; flex-direction: column; gap: var(--space-3); }
 .stacked-form { display: flex; flex-direction: column; gap: var(--space-6); }
 .week-fields { display: grid; grid-template-columns: repeat(7, minmax(4.5rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-7); }
@@ -2770,12 +2820,33 @@ button.cal-day:hover { box-shadow: inset 0 0 0 2px var(--pine-light); }
   border-top-right-radius: 0; border-bottom-right-radius: 0;
 }
 
-/* Half of the day, drawn as half of the square. A wash over the corner rather
-   than a second colour, so it reads as *this kind, halved* — which is what a
-   half day is — and so that it works over all five colours and over the dotted
-   version of each without a rule per pair. */
-.cal-day.is-half {
-  background-image: linear-gradient(135deg, var(--white) 0 50%, transparent 50% 100%);
+/* **Half of the day, drawn as a square half filled.** The kind's pale tint with
+   its own colour as a band along the bottom, and the date in the kind's strong
+   colour. It replaced a white wash over half of a solid square, which left a
+   white digit half on white — the one thing on the square somebody needs to
+   read was the thing the marking hid.
+
+   The band is the bottom third and the digit sits above it: the square is a
+   fixed height and the digit is centred, so the two never touch. Waiting is
+   still the dotted edge, which a half day keeps — `.is-pending` only sets the
+   border. Five pairs rather than one rule, because a band has to be in a
+   colour and the colour is the kind. */
+.cal-cell .cal-day--holiday.is-half,
+.cal-cell .cal-day--special.is-half {
+  background: linear-gradient(to top, var(--success) 0 30%, var(--success-bg) 30% 100%);
+  color: var(--success-strong);
+}
+.cal-cell .cal-day--overtime.is-half {
+  background: linear-gradient(to top, var(--pine-light) 0 30%, var(--pine-bg) 30% 100%);
+  color: var(--pine);
+}
+.cal-cell .cal-day--sick.is-half {
+  background: linear-gradient(to top, var(--plum) 0 30%, var(--plum-bg) 30% 100%);
+  color: var(--plum);
+}
+.cal-cell .cal-day--closure.is-half {
+  background: linear-gradient(to top, var(--gold-deep) 0 30%, var(--gold-bg) 30% 100%);
+  color: var(--gold-deep);
 }
 
 /* Today, and it borrows the border every square already reserves rather than
@@ -2961,7 +3032,12 @@ button.cal-day:hover { box-shadow: inset 0 0 0 2px var(--pine-light); }
    --amber for "these two overlap", which is a statement about a *pair* and
    about a value that is perfectly readable. */
 input[data-time-input] { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; max-width: 7rem; }
-input[data-time-input].is-unreadable {
+/* The month's two duration pop-ups normalise in timesheet_month.js rather than
+   through data-time-input, because a correction is signed and its bare digits
+   are minutes — neither of which timeinput.js's kinds says. They look the same. */
+form input[data-duration-input] { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; max-width: 7rem; }
+input[data-time-input].is-unreadable,
+input[data-duration-input].is-unreadable {
   border-color: var(--danger);
   background: var(--danger-bg);
 }

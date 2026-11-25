@@ -4,6 +4,7 @@
 {% block page_title %}{% translate "Employees" %}{% endblock %}
 
 {% block page_actions %}
+  <a class="button button--secondary button--small" href="{% url 'employees:divisions' %}">{% translate "Divisions" %}</a>
   <a class="button button--small" href="{% url 'employees:add' %}">{% translate "Add someone" %}</a>
 {% endblock %}
 
@@ -54,6 +55,17 @@
     </thead>
     <tbody>
       {% for row in rows %}
+        {% comment %}**Grouped by division**, a heading row where one begins —
+        only in a house that has divisions, where "who is in the crèche" is the
+        first thing this list gets read for. The rows arrive sorted that way
+        from the view; people in none come last.{% endcomment %}
+        {% if has_divisions %}
+          {% ifchanged row.employee.division_id %}
+            <tr class="group-row">
+              <th scope="colgroup" colspan="9">{% if row.employee.division %}{{ row.employee.division.name }}{% else %}{% translate "Without a division" %}{% endif %}</th>
+            </tr>
+          {% endifchanged %}
+        {% endif %}
         <tr{% if not row.employee.is_active %} class="is-off"{% endif %}>
           <th scope="row">
             {{ row.employee.full_name }}

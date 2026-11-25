@@ -113,6 +113,14 @@
       fields["why-" + date] = changes.why;
     }
     if (changes.note !== undefined) fields["note-" + date] = changes.note;
+    /* Only when the break pop-up is what is saving. Absent means "leave the
+       break as it is" to the server; an empty value means "back to the rules",
+       and sending it from every other pop-up would undo a typed break whenever
+       somebody wrote a comment. */
+    if (changes.breakMinutes !== undefined) {
+      fields["break-" + date] = changes.breakMinutes;
+      fields["break-why-" + date] = changes.breakWhy;
+    }
     return fields;
   }
 
@@ -252,6 +260,23 @@
     if (data.break_display === null) dash(breakOut);
     else breakOut.textContent = data.break_display;
     breakOut.classList.toggle("is-override", data.break_is_override);
+    const breakCell = row.querySelector("[data-break]");
+    breakCell.dataset.break = data.break_is_override ? String(data.break_minutes) : "";
+    breakCell.dataset.breakReason = data.break_reason || "";
+    breakCell.dataset.required = data.required_break || "";
+    if (data.break_is_override) {
+      breakOut.title = interpolate(
+        gettext("Entered by hand. The rules would give %s."), [data.required_break || ""],
+      ) + (data.break_reason ? " — " + data.break_reason : "");
+    } else {
+      breakOut.removeAttribute("title");
+    }
+    /* A day that has just gained its first booking now has a break to change,
+       and one that has just been cleared no longer does. */
+    const breakOpener = row.querySelector("[data-break-open]");
+    if (breakOpener && !row.classList.contains("no-hours")) {
+      breakOpener.disabled = data.bookings.length === 0;
+    }
 
     const cell = correctionCellOf(row);
     cell.dataset.correction = data.correction_minutes ? String(data.correction_minutes) : "";
@@ -275,14 +300,10 @@
     if (data.counted === null) {
       dash(actual);
     } else {
+      /* What was worked and nothing else. A credited absence is not drawn
+         here any more: it lowers the Supposed column instead, which a save of
+         the bookings never changes, so there is nothing of it to repaint. */
       actual.textContent = data.counted;
-      if (data.credited) {
-        const star = document.createElement("span");
-        star.className = "hint";
-        star.title = gettext("Credited, not worked — an absence the hours are paid for.");
-        star.textContent = "*";
-        actual.appendChild(star);
-      }
     }
     /* §3 and §5 ArbZG, repainted for **every** row and not only the edited one:
        a day's hours decide the *next* day's rest period, so shortening Tuesday
@@ -770,11 +791,33 @@
     return sign * minutes;
   }
 
+  /* A length written back as hh:mm the moment the box is left — the same thing
+   * the booking boxes do with a time of day, and for the same reason: what the
+   * app read is on the screen before anything is saved, so "30" visibly becomes
+   * 00:30 and "1,5" visibly becomes 01:30. A box that cannot be read is left
+   * exactly as typed and marked, so the message about it is still talking about
+   * what is in it. `parser` is the box's own reading of bare digits. */
+  function normaliseDuration(box, parser) {
+    const minutes = parser(box.value);
+    const unreadable = minutes === null;
+    box.classList.toggle("is-unreadable", unreadable);
+    if (!unreadable && box.value.trim()) box.value = hours.hhmm(minutes);
+  }
+
+  function asDuration(raw) {
+    const minutes = parseInt(raw || "", 10);
+    return minutes ? hours.hhmm(minutes) : "";
+  }
+
+  amountBox.addEventListener("focusout", () => normaliseDuration(amountBox, parseCorrection));
+  amountBox.addEventListener("input", () => amountBox.classList.remove("is-unreadable"));
+
   function openCorrection(row) {
     correcting = row;
     correctionTitle.textContent = row.dataset.label || "";
     const cell = correctionCellOf(row);
-    amountBox.value = cell.dataset.correction || "";
+    amountBox.value = asDuration(cell.dataset.correction);
+    amountBox.classList.remove("is-unreadable");
     whyBox.value = cell.dataset.reason || "";
     correctionError.hidden = true;
     correctionController.open();
@@ -788,7 +831,12 @@
     });
   }
 
-  correctionModal.querySelector("[data-correction-accept]").addEventListener("click", () => {
+  /* The submit of the pop-up's form, which is what both the Save button and
+     Enter in either box produce. Never let through to the server: the day goes
+     through `save` like every other pop-up on this page. */
+  correctionModal.querySelector("[data-correction-form]").addEventListener("submit", (event) => {
+    event.preventDefault();
+    normaliseDuration(amountBox, parseCorrection);
     const minutes = parseCorrection(amountBox.value);
     if (minutes === null) {
       correctionError.textContent = gettext(
@@ -815,6 +863,86 @@
 
   correctionModal.querySelector("[data-correction-cancel]").addEventListener("click", () =>
     correctionController.close());
+
+  /* ---- the break pop-up ------------------------------------------------ */
+
+  /* The correction's twin: an amount and a reason, and a third button that
+   * gives the break back to the rules. Bare digits are minutes here too, which
+   * is what the break has always been read in — and the box shows hh:mm the
+   * moment it is left, the same as the correction. */
+  const breakModal = document.querySelector("[data-break-modal]");
+  if (breakModal) {
+    const breakController = window.modalController(breakModal);
+    const breakTitle = breakModal.querySelector("[data-break-title]");
+    const breakRules = breakModal.querySelector("[data-break-rules]");
+    const breakBox = breakModal.querySelector("[data-break-amount]");
+    const breakWhy = breakModal.querySelector("[data-break-why]");
+    const breakError = breakModal.querySelector("[data-break-error]");
+    let breaking = null;
+
+    /* No sign: a negative break is not a thing. */
+    const parseBreak = (raw) => {
+      const minutes = parseCorrection(raw);
+      return minutes !== null && minutes < 0 ? null : minutes;
+    };
+
+    breakBox.addEventListener("focusout", () => normaliseDuration(breakBox, parseBreak));
+    breakBox.addEventListener("input", () => breakBox.classList.remove("is-unreadable"));
+
+    const openBreak = (row) => {
+      breaking = row;
+      const cell = row.querySelector("[data-break]");
+      breakTitle.textContent = row.dataset.label || "";
+      breakRules.textContent = cell.dataset.required
+        ? interpolate(gettext("The rules give %s for this day."), [cell.dataset.required])
+        : "";
+      /* Opens on the break the day has now, typed or worked out — the figure
+         somebody is about to change is the one in the cell. */
+      const shown = row.querySelector("[data-break-display]").textContent.trim();
+      breakBox.value = cell.dataset.break ? asDuration(cell.dataset.break)
+        : (/^\d/.test(shown) ? shown : "");
+      breakBox.classList.remove("is-unreadable");
+      breakWhy.value = cell.dataset.breakReason || "";
+      breakError.hidden = true;
+      breakController.open();
+      breakBox.focus();
+    };
+
+    const complain = (text, focus) => {
+      breakError.textContent = text;
+      breakError.hidden = false;
+      if (focus) focus.focus();
+    };
+
+    breakModal.querySelector("[data-break-form]").addEventListener("submit", (event) => {
+      event.preventDefault();
+      normaliseDuration(breakBox, parseBreak);
+      const minutes = parseBreak(breakBox.value);
+      if (minutes === null || !breakBox.value.trim()) {
+        complain(gettext("That is not a length this app can read. Try 45 or 0:45."), breakBox);
+        return;
+      }
+      if (!breakWhy.value.trim()) {
+        complain(gettext("Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards."), breakWhy);
+        return;
+      }
+      save(breaking, { breakMinutes: String(minutes), breakWhy: breakWhy.value.trim() })
+        .then(finish(breakController, breakError));
+    });
+
+    breakModal.querySelector("[data-break-clear]").addEventListener("click", () => {
+      save(breaking, { breakMinutes: "", breakWhy: "" })
+        .then(finish(breakController, breakError));
+    });
+
+    breakModal.querySelector("[data-break-cancel]").addEventListener("click", () =>
+      breakController.close());
+
+    table.addEventListener("click", (event) => {
+      const opener = event.target.closest("[data-break-open]");
+      if (opener && !opener.disabled) openBreak(opener.closest("[data-day]"));
+    });
+  }
 
   /* ---- the status cell ------------------------------------------------- */
 
