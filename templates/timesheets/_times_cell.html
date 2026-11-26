@@ -1,0 +1,28 @@
+{% load i18n %}{% comment %}The Times cell of one row. timesheet_month.js draws the same three
+shapes after a save (paintTimes); a change here is a change there.
+
+1. Times entered: the pairs, which open the day editor.
+2. Nothing entered, rostered, the day can take hours and no whole-day absence
+   covers it: the rostered times, Confirm and Change, side by side.
+3. Nothing entered, nothing rostered: Enter times.
+A day that cannot take hours (future, locked) shows the roster, if any, and no
+buttons.{% endcomment %}
+{% if row.bookings %}
+  {% if row.can_edit_hours %}<button type="button" class="times-show" data-edit-day
+     aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Change times on {{ date }}{% endblocktranslate %}">{% else %}<span class="times-show">{% endif %}
+    {% for pair in row.pairs|slice:pairs_shown %}<span class="pair"><span class="num">{{ pair.start }}</span>{% icon "arrow-right" cls="pair-arrow" %}<span class="sr-only">{% translate "to" %}</span>{% if pair.end %}<span class="num">{{ pair.end }}</span>{% else %}<span class="pair-open">{% translate "running" %}</span>{% endif %}</span>{% endfor %}{% if row.hidden_pairs %}<span class="pair-more">{% blocktranslate with n=row.hidden_pairs %}+{{ n }} more{% endblocktranslate %}</span>{% endif %}
+  {% if row.can_edit_hours %}</button>{% else %}</span>{% endif %}
+{% elif row.can_edit_hours and row.shifts and not row.absence or row.can_edit_hours and row.shifts and row.is_half_day %}
+  <span class="times-roster"><span class="sr-only">{% translate "Rostered:" %} </span>{% for shift in row.shifts %}<span class="pair"><span class="num">{{ shift.start|time:"H:i" }}</span>{% icon "arrow-right" cls="pair-arrow" %}<span class="sr-only">{% translate "to" %}</span><span class="num">{{ shift.end|time:"H:i" }}</span></span>{% endfor %}</span>
+  <span class="times-actions">
+    <button type="button" class="button button--small times-confirm" data-confirm-roster
+            aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Confirm the rostered times for {{ date }}{% endblocktranslate %}">{% icon "check" %}<span>{% translate "Confirm" %}</span></button>
+    <button type="button" class="button button--secondary button--small times-change" data-edit-day
+            aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Enter other times for {{ date }}{% endblocktranslate %}">{% icon "pencil" %}<span>{% translate "Change" %}</span></button>
+  </span>
+{% elif row.can_edit_hours %}
+  <button type="button" class="times-add{% if not row.is_working_day or row.absence %} times-add--quiet{% endif %}" data-edit-day
+          aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Enter times for {{ date }}{% endblocktranslate %}">{% icon "plus" %}<span class="times-add-text">{% translate "Enter times" %}</span></button>
+{% elif row.shifts and not row.absence %}
+  <span class="times-roster times-roster--later"><span class="sr-only">{% translate "Rostered:" %} </span>{% for shift in row.shifts %}<span class="pair"><span class="num">{{ shift.start|time:"H:i" }}</span>{% icon "arrow-right" cls="pair-arrow" %}<span class="sr-only">{% translate "to" %}</span><span class="num">{{ shift.end|time:"H:i" }}</span></span>{% endfor %}</span>
+{% endif %}

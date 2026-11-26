@@ -388,9 +388,20 @@ class TestOnlyAManagerCloses:
 
 class TestThePageDrawsItShut:
     def test_a_locked_row_offers_nothing(self, org, anna, client, locked):
+        """A locked day draws no control that would change it: no Confirm, no
+        editor, and the note is read-only. (It used to draw them disabled; since
+        the UI overhaul it draws none, which is the stronger form of the same
+        promise.)"""
+        import re
         page = client.get(f"/timesheet/?month=2025-09").content.decode()
         assert "is-locked" in page
-        assert "disabled" in page
+        rows = re.findall(r'<tr class="day-row[^"]*is-locked[^"]*".*?</tr>', page, re.S)
+        assert rows
+        for row in rows:
+            assert "data-edit-day" not in row
+            assert "data-confirm-roster" not in row
+            assert "data-status-select" not in row
+            assert "readonly" in row
 
     def test_the_month_knows_how_much_of_it_is_closed(
         self, org, anna, client, manager_client, september,

@@ -23,6 +23,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -53,8 +54,8 @@ from apps.timesheets.zones import local_today, zone_for
 # came through, because it is the same fact — and because a lock explained four
 # different ways is one nobody trusts.
 LOCKED_MESSAGE = _(
-    "%(date)s is locked and cannot be changed. Ask a manager to unlock that day — "
-    "locking a month is how the hours in it are signed off."
+    "%(date)s is locked, so it cannot be changed. Ask your manager to unlock "
+    "the day."
 )
 
 
@@ -62,8 +63,8 @@ LOCKED_MESSAGE = _(
 # day is finished and a manager can reopen it, a future one is not yet and
 # nobody can do anything but wait.
 FUTURE_MESSAGE = _(
-    "%(date)s has not happened yet, so there are no hours to record for it. A "
-    "status — time off, sickness — can be set for a future day; hours cannot."
+    "%(date)s is still to come. You can enter times from that day on. An "
+    "absence can be entered in advance."
 )
 
 
@@ -512,7 +513,7 @@ def _status_pair(kind, label, special=""):
     split into "whole" and "half" sections is a list somebody has to scroll to
     the bottom of to find that Urlaub is offered twice.
     """
-    half_label = _("%(status)s (half day)") % {"status": label}
+    half_label = _("%(status)s, half day") % {"status": label}
     return [
         {
             "value": status_value(kind, special),
@@ -763,7 +764,7 @@ def _offer_statuses(rows, options, special_options, acts_as_manager):
         absence = row["absence"]
         row["status_choices"] = options
         row["status_special_choices"] = special_options
-        row["status_clear_label"] = _("Nothing — an ordinary working day")
+        row["status_clear_label"] = _("No absence")
         row["status_refusal"] = ""
         offer = "all"
         if not row["can_set_status"]:
@@ -862,7 +863,41 @@ def _month_context(request, employee):
     # version that stays right as the times change. `hours.js` carries the four
     # lines and a test holds the two implementations to the same answers.
     context["break_rules_json"] = _break_rules_json(settings, rules)
+    # Presentation only, from figures `_day_row` already decided. The Times
+    # cell shows a day as In/Out pairs; two of them fit, the rest are counted.
+    for row in context["rows"]:
+        row["pairs"] = _pairs(row["bookings"])
+        row["hidden_pairs"] = max(0, len(row["pairs"]) - PAIRS_SHOWN)
+    context["pairs_shown"] = f":{PAIRS_SHOWN}"
+    # The days the working time law flags, listed above the table with their
+    # sentences so they are read without scanning thirty-one rows.
+    context["limit_rows"] = [row for row in context["rows"] if row["limit_level"]]
+    # Whether "days without times" means anything here: a month entirely in
+    # the future or entirely locked has nothing to answer.
+    context["can_enter"] = any(row["can_edit_hours"] for row in context["rows"])
     return context
+
+
+# Two pairs fit the Times cell without the row growing: BOOKINGS_SHOWN punches.
+PAIRS_SHOWN = BOOKINGS_SHOWN // 2
+
+
+def _pairs(bookings):
+    """``[{"kind": "in", "time": …}, …]`` → ``[{"start": "08:00", "end": "12:30"|None}]``.
+
+    The display half of what ``apps.timesheets.bookings`` does for saving. A
+    stored day always alternates, so this never has to refuse anything: an
+    "in" opens a pair and the next "out" closes it, and a trailing "in" is the
+    shift still running.
+    """
+    pairs = []
+    for booking in bookings:
+        text = booking["time"].strftime("%H:%M")
+        if booking["kind"] == "in":
+            pairs.append({"start": text, "end": None})
+        elif pairs and pairs[-1]["end"] is None:
+            pairs[-1]["end"] = text
+    return pairs
 
 
 @login_required
@@ -1393,10 +1428,21 @@ def _month_payload(employee, first, settings=None):
     It costs what rendering the month cost: the same four queries.
     """
     month = build_month(employee, first, settings)
+    for row in month["rows"]:
+        row["pairs"] = _pairs(row["bookings"])
+        row["hidden_pairs"] = max(0, len(row["pairs"]) - PAIRS_SHOWN)
     return {
         "rows": [
             {
                 "date": row["date"].isoformat(),
+                # **The cells the save changed, rendered by the partials the page
+                # itself is drawn with** (templates/timesheets/_*_cell.html). The
+                # browser puts them in place as they are. A second copy of this
+                # markup in JavaScript would be a second answer to "what does a
+                # day with a typed break look like", and the day the two
+                # disagreed the page would look different after a save than
+                # after a reload. Escaped by the template like any page.
+                "cells": _row_cells(row),
                 "bookings": [
                     {"kind": booking["kind"], "time": booking["time"].strftime("%H:%M")}
                     for booking in row["bookings"]
@@ -1428,6 +1474,13 @@ def _month_payload(employee, first, settings=None):
                 "running_minutes": row["running_saldo"],
                 "is_running": row["is_running"],
                 "differs_from_roster": row["differs_from_roster"],
+                # Whether the day still waits for an answer: the page counts
+                # these above the table and the count has to follow a save.
+                "awaiting": row["awaiting"],
+                # Locked, or not yet happened: whether the Times cell may offer
+                # its buttons after a repaint.
+                "can_edit_hours": row["can_edit_hours"],
+                "has_record": row["record"] is not None,
                 # **The whole column, not only the edited row.** A day's hours
                 # decide the *next* day's rest period, so shortening Tuesday
                 # settles a flag on Wednesday — a reply carrying one row would
@@ -1456,6 +1509,26 @@ def _month_payload(employee, first, settings=None):
             "cautions": month["limit_cautions"],
         },
     }
+
+
+_ROW_CELLS = {
+    "times": "timesheets/_times_cell.html",
+    "extra": "timesheets/_extra_cell.html",
+    "break": "timesheets/_break_cell.html",
+    "correction": "timesheets/_correction_cell.html",
+    "worked": "timesheets/_worked_cell.html",
+}
+
+
+def _row_cells(row):
+    """One row's redrawn cells, as HTML from the page's own partials."""
+    context = {"row": row, "pairs_shown": f":{PAIRS_SHOWN}"}
+    cells = {name: render_to_string(path, context) for name, path in _ROW_CELLS.items()}
+    cells["diff"] = render_to_string("timesheets/_saldo.html", {"value": row["saldo"]})
+    cells["balance"] = render_to_string(
+        "timesheets/_saldo.html", {"value": row["running_saldo"]},
+    )
+    return cells
 
 
 @login_required

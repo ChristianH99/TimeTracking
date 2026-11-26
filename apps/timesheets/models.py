@@ -198,8 +198,8 @@ def assert_unlocked(employee, date):
     """
     if DayLock.is_locked(employee, date):
         raise LockedDay(_(
-            "%(date)s is locked and cannot be changed. Ask a manager to unlock that "
-            "day — locking a month is how the hours in it are signed off."
+            "%(date)s is locked, so it cannot be changed. Ask your manager to "
+            "unlock the day."
         ) % {"date": date.strftime("%d.%m.%Y")})
 
 
@@ -236,9 +236,8 @@ def assert_not_future(date, today=None):
     today = today or dt.date.today()
     if date > today:
         raise FutureDay(_(
-            "%(date)s has not happened yet, so there are no hours to record for it. "
-            "A status — time off, sickness — can be set for a future day; hours "
-            "cannot."
+            "%(date)s is still to come. You can enter times from that day on. An "
+            "absence can be entered in advance."
         ) % {"date": date.strftime("%d.%m.%Y")})
 
 
