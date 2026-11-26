@@ -11,7 +11,7 @@ buttons.{% endcomment %}
   {% if row.can_edit_hours %}<button type="button" class="times-show" data-edit-day
      aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Change times on {{ date }}{% endblocktranslate %}">{% else %}<span class="times-show">{% endif %}
     {% for pair in row.pairs|slice:pairs_shown %}<span class="pair"><span class="num">{{ pair.start }}</span>{% icon "arrow-right" cls="pair-arrow" %}<span class="sr-only">{% translate "to" %}</span>{% if pair.end %}<span class="num">{{ pair.end }}</span>{% else %}<span class="pair-open">{% translate "running" %}</span>{% endif %}</span>{% endfor %}{% if row.hidden_pairs %}<span class="pair-more">{% blocktranslate with n=row.hidden_pairs %}+{{ n }} more{% endblocktranslate %}</span>{% endif %}
-  {% if row.can_edit_hours %}</button>{% else %}</span>{% endif %}
+  {% if row.record.confirmed_at %}{% icon "circle-check" cls="times-confirmed" label=_("confirmed as rostered") %}{% endif %}{% if row.can_edit_hours %}</button>{% else %}</span>{% endif %}
 {% elif row.can_edit_hours and row.shifts and not row.absence or row.can_edit_hours and row.shifts and row.is_half_day %}
   <span class="times-roster"><span class="sr-only">{% translate "Rostered:" %} </span>{% for shift in row.shifts %}<span class="pair"><span class="num">{{ shift.start|time:"H:i" }}</span>{% icon "arrow-right" cls="pair-arrow" %}<span class="sr-only">{% translate "to" %}</span><span class="num">{{ shift.end|time:"H:i" }}</span></span>{% endfor %}</span>
   <span class="times-actions">

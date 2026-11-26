@@ -40,7 +40,7 @@ typed in and the buttons stay visible.{% endcomment %}
           <div class="pair-head" aria-hidden="true"><span>{% translate "In" %}</span><span>{% translate "Out" %}</span></div>
           <div class="pair-rows" data-pair-rows></div>
           <button type="button" class="button button--quiet button--small" data-pair-add>{% icon "plus" %}{% translate "Add another time" %}</button>
-          <p class="field-help" id="day-times-help">{% translate "Type a time however you like: 8:30, 830 or 8,5. Leave Out empty while you are still at work." %}</p>
+          <p class="field-help" id="day-times-help">{% translate "For example 8:30, 830 or 8,5. Leave Out empty while you are still at work." %}</p>
           <p class="field-error" data-times-error role="alert"></p>
         </fieldset>
 
@@ -59,7 +59,6 @@ typed in and the buttons stay visible.{% endcomment %}
           <legend class="day-legend">{% translate "Break" %}</legend>
           <div data-break-auto>
             <p class="day-line">{% translate "Deducted by the break rules:" %} <strong class="num" data-break-rule></strong></p>
-            <p class="field-help" data-break-gap-note hidden>{% translate "The time between your lines already counts as a break, so less or nothing is deducted." %}</p>
             <button type="button" class="button button--quiet button--small" data-break-manual>{% icon "pencil" %}{% translate "Enter the break myself" %}</button>
           </div>
           <div data-break-fields hidden>
@@ -73,14 +72,14 @@ typed in and the buttons stay visible.{% endcomment %}
                 <input type="text" id="day-break-why" class="input" maxlength="200" autocomplete="off" data-break-why aria-describedby="day-break-error">
               </div>
             </div>
-            <p class="field-help" id="day-break-help">{% translate "The rules would give" %} <span class="num" data-break-rule-again></span>. {% translate "A break entered by hand is marked with a pencil." %}</p>
+            <p class="field-help" id="day-break-help">{% translate "By the rules:" %} <span class="num" data-break-rule-again></span></p>
             <p class="field-error" id="day-break-error" data-break-error role="alert"></p>
             <button type="button" class="button button--quiet button--small" data-break-auto-again>{% icon "undo-2" %}{% translate "Use the break rules again" %}</button>
           </div>
         </fieldset>
 
         <fieldset class="day-section" data-correction-section>
-          <legend class="day-legend">{% translate "Correction" %}{% include "_tip.html" with label=_("Correction") text=_("Time that belongs to the day but was not recorded as a time, for example a meeting in the evening. A minus takes time off. It always needs a reason and is added after the break.") %}</legend>
+          <legend class="day-legend">{% translate "Correction" %}{% include "_tip.html" with label=_("Correction") text=_("Time not recorded as In and Out, such as an evening meeting. A minus takes time off. Added after the break.") %}</legend>
           <button type="button" class="button button--quiet button--small" data-correction-add>{% icon "plus" %}{% translate "Add a correction" %}</button>
           <div data-correction-fields hidden>
             <div class="field-grid">
@@ -93,7 +92,7 @@ typed in and the buttons stay visible.{% endcomment %}
                 <input type="text" id="day-correction-why" class="input" maxlength="200" autocomplete="off" data-correction-why aria-describedby="day-correction-error">
               </div>
             </div>
-            <p class="field-help" id="day-correction-help">{% translate "For example 0:30 to add half an hour, or -0:15 to take a quarter of an hour off." %}</p>
+            <p class="field-help" id="day-correction-help">{% translate "For example 0:30 or -0:15." %}</p>
             <p class="field-error" id="day-correction-error" data-correction-error role="alert"></p>
             <button type="button" class="button button--quiet button--small" data-correction-remove>{% icon "trash-2" %}{% translate "Remove the correction" %}</button>
           </div>

@@ -86,7 +86,7 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
   Both are said before the press, not after.{% endcomment %}
   {% if open_requests %}
     <section class="section open-requests" aria-labelledby="open-heading">
-      <h2 class="section-title" id="open-heading">{% translate "Waiting for your manager" %}</h2>
+      <h2 class="section-title" id="open-heading">{% translate "Waiting for a decision" %}</h2>
       <ul class="request-list">
         {% for absence in open_requests %}
           <li class="request-item">
@@ -98,13 +98,13 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
               {% if absence.status == 'requested' and absence.kind != 'closure' %}
                 <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
                       data-confirm-title="{% translate 'Withdraw this request?' %}"
-                      data-confirm="{% translate 'The request is removed. Your manager no longer sees it. It stays in your list as withdrawn.' %}"
+                      data-confirm="{% translate 'The request is removed and shown as withdrawn.' %}"
                       data-confirm-accept="{% translate 'Withdraw request' %}">
                   {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
                   <button type="submit" class="button button--secondary button--small">{% icon "undo-2" %}{% translate "Withdraw" %}</button>
                 </form>
               {% elif absence.status == 'cancelling' %}
-                <span class="hint">{% translate "Stays approved until your manager decides." %}</span>
+                <span class="hint">{% translate "Stays booked until decided." %}</span>
               {% endif %}
             </span>
           </li>
@@ -122,7 +122,7 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
   striped. Each square's full description is its accessible name.{% endcomment %}
   <section class="section" aria-labelledby="calendar-heading">
     <h2 class="section-title" id="calendar-heading">{% translate "Calendar" %}</h2>
-    <p class="help calendar-hint">{% translate "Tap a day to request it off or to report sickness. Tap a booked day to see it or take it back." %}</p>
+    <p class="help calendar-hint">{% translate "Tap a day to request it or to see what is booked." %}</p>
     <ul class="cal-legend" aria-label="{% translate 'Key' %}">
       <li><span class="cal-swatch cal-day--holiday"></span>{% translate "Holiday" %}</li>
       <li><span class="cal-swatch cal-day--sick"></span>{% translate "Sick" %}</li>
@@ -229,7 +229,7 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
                     {% if absence.status == 'requested' %}
                       <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
                             data-confirm-title="{% translate 'Withdraw this request?' %}"
-                            data-confirm="{% translate 'The request is removed. Your manager no longer sees it. It stays in your list as withdrawn.' %}"
+                            data-confirm="{% translate 'The request is removed and shown as withdrawn.' %}"
                             data-confirm-accept="{% translate 'Withdraw request' %}">
                         {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
                         <button type="submit" class="button button--quiet button--small">{% translate "Withdraw" %}</button>
@@ -237,7 +237,7 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
                     {% elif absence.status == 'approved' %}
                       <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
                             data-confirm-title="{% translate 'Ask to cancel?' %}"
-                            data-confirm="{% translate 'Your manager decides. Until then it stays approved: the days stay booked and the hours stay credited.' %}"
+                            data-confirm="{% translate 'Your manager decides. Until then it stays booked.' %}"
                             data-confirm-accept="{% translate 'Ask to cancel' %}">
                         {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
                         <button type="submit" class="button button--quiet button--small">{% translate "Ask to cancel" %}</button>
@@ -253,7 +253,7 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
     {% else %}
       <div class="empty-state">
         <h3>{% translate "No requests yet" %}</h3>
-        <p>{% translate "When you request holiday or report sickness, it appears here with its state." %}</p>
+        <p>{% translate "Your requests and their state appear here." %}</p>
         <button type="button" class="button" data-book-open="holiday">{% icon "calendar-plus" %}{% translate "Request holiday" %}</button>
       </div>
     {% endif %}

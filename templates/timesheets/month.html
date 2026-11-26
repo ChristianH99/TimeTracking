@@ -50,11 +50,11 @@
   Not a row of dashboard tiles: three facts in a line.{% endcomment %}
   <dl class="facts month-facts">
     <div class="fact">
-      <dt class="fact-label">{% translate "Hours balance" %}{% include "_tip.html" with label=_("Hours balance") text=_("All hours you worked since you started, minus all hours your contract asked for. Plus means overtime, minus means hours you still owe. Days that have not happened yet do not count.") %}</dt>
+      <dt class="fact-label">{% translate "Hours balance" %}{% include "_tip.html" with label=_("Hours balance") text=_("All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed.") %}</dt>
       <dd class="fact-value"><span class="saldo{% if balance_to_date < 0 %} saldo--short{% elif balance_to_date > 0 %} saldo--over{% endif %}" data-total-running>{{ balance_to_date|hhmm_signed }}</span></dd>
     </div>
     <div class="fact">
-      <dt class="fact-label">{% if is_finished %}{% translate "This month" %}{% else %}{% translate "This month so far" %}{% endif %}{% include "_tip.html" with label=_("This month") text=_("Hours worked this month minus the target hours of the days so far. It is part of the hours balance.") %}</dt>
+      <dt class="fact-label">{% if is_finished %}{% translate "This month" %}{% else %}{% translate "This month so far" %}{% endif %}{% include "_tip.html" with label=_("This month") text=_("Hours worked this month minus the target of the days so far.") %}</dt>
       <dd class="fact-value"><span class="saldo{% if difference < 0 %} saldo--short{% elif difference > 0 %} saldo--over{% endif %}" data-total-saldo>{{ difference|hhmm_signed }}</span></dd>
     </div>
     {% if can_enter %}
@@ -103,7 +103,7 @@
           </li>
         {% endfor %}
       </ul>
-      <p>{% translate "Always enter the times you really worked. These notes do not block anything; they make sure nobody can say it went unnoticed." %}</p>
+      <p>{% translate "Always enter the times you really worked. These notes block nothing." %}</p>
     </div>
   </div>
 
@@ -140,19 +140,20 @@
     <div class="month-scroll">
       <table class="month-table" data-month-table
              data-save-url="{% if is_own %}{% url 'timesheets:save-day' '0000-00-00' %}{% else %}{% url 'timesheets:employee-save-day' employee.pk '0000-00-00' %}{% endif %}"
+             data-confirm-url="{% if is_own %}{% url 'timesheets:confirm-day' employee.pk '0000-00-00' %}{% else %}{% url 'timesheets:employee-confirm-day' employee.pk '0000-00-00' %}{% endif %}"
              data-status-url="{% if is_own %}{% url 'timesheets:set-status' '0000-00-00' %}{% else %}{% url 'timesheets:employee-set-status' employee.pk '0000-00-00' %}{% endif %}">
         <caption class="sr-only">{% blocktranslate with month=month|date:"F Y" %}Timesheet for {{ month }}{% endblocktranslate %}</caption>
         <thead>
           <tr>
             <th scope="col" class="col-day">{% translate "Day" %}</th>
-            <th scope="col" class="col-absence">{% translate "Absence" %}{% include "_tip.html" with label=_("Absence") text=_("Choose holiday, sickness, time off in lieu or special leave for a day. It is sent to your manager. Hours are only credited once it is approved.") %}</th>
-            <th scope="col" class="col-times">{% translate "Times" %}{% include "_tip.html" with label=_("Times") text=_("When you came and when you went. Confirm takes the times from the roster; Change lets you enter others. Each day is saved on its own.") %}</th>
-            <th scope="col" class="numeric col-break">{% translate "Break" %}{% include "_tip.html" with label=_("Break") text=_("Worked out from the break rules. A break entered by hand is marked with a pencil and needs a reason.") %}</th>
-            <th scope="col" class="numeric col-correction">{% translate "Correction" %}{% include "_tip.html" with label=_("Correction") text=_("Time that belongs to the day but was not recorded as a time, for example a meeting in the evening. A minus takes time off. It always needs a reason and is added after the break.") %}</th>
+            <th scope="col" class="col-absence">{% translate "Absence" %}{% include "_tip.html" with label=_("Absence") text=_("Holiday, sickness and other absences for one day. Hours count once your manager approves.") %}</th>
+            <th scope="col" class="col-times">{% translate "Times" %}{% include "_tip.html" with label=_("Times") text=_("When you came and went. Confirm takes the rostered times; Change lets you enter others.") %}</th>
+            <th scope="col" class="numeric col-break">{% translate "Break" %}{% include "_tip.html" with label=_("Break") text=_("Worked out by the break rules. A pencil marks a break entered by hand.") %}</th>
+            <th scope="col" class="numeric col-correction">{% translate "Correction" %}{% include "_tip.html" with label=_("Correction") text=_("Time not recorded as In and Out, such as an evening meeting. A minus takes time off. Added after the break.") %}</th>
             <th scope="col" class="numeric col-worked">{% translate "Worked" %}</th>
-            <th scope="col" class="numeric col-target">{% translate "Target" %}{% include "_tip.html" with label=_("Target") text=_("The hours your contract asks for on this day. An approved absence and a public holiday lower it, because you do not owe those hours.") %}</th>
-            <th scope="col" class="numeric col-diff">{% translate "Difference" %}{% include "_tip.html" with label=_("Difference") text=_("Worked minus target for the day. Plus in green is more than the target, minus in red is less.") %}</th>
-            <th scope="col" class="numeric col-balance">{% translate "Balance" %}{% include "_tip.html" with label=_("Balance") text=_("Your hours balance at the end of each day. The last day shows where you stand now.") %}</th>
+            <th scope="col" class="numeric col-target">{% translate "Target" %}{% include "_tip.html" with label=_("Target") text=_("Your contract hours for the day, less an approved absence or a public holiday.") %}</th>
+            <th scope="col" class="numeric col-diff">{% translate "Difference" %}{% include "_tip.html" with label=_("Difference") text=_("Worked minus target for the day.") %}</th>
+            <th scope="col" class="numeric col-balance">{% translate "Balance" %}{% include "_tip.html" with label=_("Balance") text=_("Your hours balance at the end of each day.") %}</th>
             <th scope="col" class="col-note">{% translate "Note" %}</th>
           </tr>
         </thead>

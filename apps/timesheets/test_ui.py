@@ -133,3 +133,65 @@ class TestHelp:
 def test_the_settings_form_no_longer_offers_day_start():
     from apps.organisation.forms import OrgSettingsForm
     assert "day_start" not in OrgSettingsForm.base_fields
+
+
+class TestBestaetigenConfirmsTheDay:
+    """Proposal 1 of the overhaul: the timesheet's Bestätigen confirms the day
+    as rostered through DayRecord.from_shifts, and answers with the month."""
+
+    @staticmethod
+    def _roster(employee, day):
+        from apps.roster.models import Shift, TimeSlot
+        slot = TimeSlot.objects.create(
+            week=day - dt.timedelta(days=day.weekday()),
+            start=dt.time(8, 0), end=dt.time(16, 30),
+        )
+        Shift.objects.create(employee=employee, date=day, slot=slot,
+                             start=dt.time(8, 0), end=dt.time(16, 30))
+
+    def _confirm(self, client, anna, day):
+        return client.post(f"/timesheet/{anna.pk}/{day.isoformat()}/confirm/",
+                           HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+    def test_it_records_a_confirmation_and_answers_with_the_month(self, org, anna, september, client):
+        from apps.timesheets.models import DayRecord, EntrySource
+        self._roster(anna, september)
+        response = self._confirm(client, anna, september)
+        assert response.status_code == 200
+        assert response.json()["ok"] is True
+        record = DayRecord.objects.get(employee=anna, date=september)
+        assert record.confirmed_at is not None
+        assert record.source == EntrySource.ROSTER
+        assert record.worked_minutes == 8 * 60     # 8:30 less the 30-minute break
+        day = next(r for r in response.json()["month"]["rows"] if r["date"] == september.isoformat())
+        assert "confirmed as rostered" in day["cells"]["times"]
+
+    def test_it_never_replaces_times_somebody_entered(self, org, anna, september, client):
+        from apps.timesheets.models import DayRecord
+        self._roster(anna, september)
+        _save(client, september, ["07:00", "15:00"], ["in", "out"])
+        response = self._confirm(client, anna, september)
+        assert response.status_code == 400
+        assert DayRecord.objects.get(employee=anna, date=september).bookings[0]["time"] == dt.time(7, 0)
+
+    def test_it_refuses_a_day_with_no_roster(self, org, anna, september, client):
+        assert self._confirm(client, anna, september).status_code == 400
+
+    def test_it_refuses_a_day_still_to_come(self, org, anna, client):
+        tomorrow = dt.date.today() + dt.timedelta(days=1)
+        self._roster(anna, tomorrow)
+        assert self._confirm(client, anna, tomorrow).status_code == 400
+
+    def test_it_refuses_a_locked_day(self, org, anna, september, client, staff):
+        from apps.timesheets.models import DayLock, DayRecord
+        self._roster(anna, september)
+        DayLock.lock(anna, [september], by=staff)
+        assert self._confirm(client, anna, september).status_code == 400
+        assert not DayRecord.objects.filter(employee=anna, date=september).exists()
+
+
+def test_the_start_page_keeps_the_month_it_was_given(org, anna, client):
+    """Proposal 3: /?month= is a link to that month, not to this one."""
+    response = client.get("/?month=2025-09")
+    assert response.status_code == 302
+    assert response["Location"].endswith("/timesheet/?month=2025-09")

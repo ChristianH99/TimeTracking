@@ -9,8 +9,10 @@ uses **du**, as the whole app does from the overhaul on (docs/design.md,
     Gearbeitet      worked, after the break and with a correction ("Ist")
     Soll            what the contract asks for that day, less approved absence
     Plus/Minus      worked minus Soll for one day ("Saldo")
-    Stundenkonto    the running balance since the start ("Laufend")
+    Saldo           the running balance since the start ("Laufend")
     Notiz           the note on a day ("Bemerkung")
+    Vorgesetzter    the manager, in every case: dein Vorgesetzter, deinen
+                    Vorgesetzten, deinem Vorgesetzten (the brief's word)
     Abwesenheit     holiday, sickness, time off in lieu, special leave
     Übrig           holiday left ("Resturlaub")
 
@@ -75,7 +77,7 @@ UI = {
     "There is no Save button for the whole page. Each day is saved on its own: when you press Confirm, when you save the day, or when you leave the note box.":
         "Es gibt keinen Speichern-Knopf für die ganze Seite. Jeder Tag wird einzeln gespeichert: wenn du auf Bestätigen tippst, wenn du den Tag speicherst oder wenn du das Notizfeld verlässt.",
     "After every save the totals and the balance below that day are worked out again.":
-        "Nach jedem Speichern werden die Summen und das Stundenkonto ab diesem Tag neu berechnet.",
+        "Nach jedem Speichern werden die Summen und der Saldo ab diesem Tag neu berechnet.",
     "If something cannot be saved, a red message says why and the day stays as it was. Nothing is saved halfway.":
         "Kann etwas nicht gespeichert werden, sagt dir eine rote Meldung warum, und der Tag bleibt, wie er war. Es wird nie nur die Hälfte gespeichert.",
     "Times, break and correction": "Zeiten, Pause und Korrektur",
@@ -89,11 +91,11 @@ UI = {
         "Eine Korrektur ist Zeit, die zum Tag gehört, aber nicht als Uhrzeit eingetragen wurde. Ein Minus zieht Zeit ab. Sie braucht einen Grund und wird nach der Pause verrechnet.",
     "Absences": "Abwesenheiten",
     "Choose holiday, sickness, time off in lieu or special leave in the Absence column. Every absence, sickness too, waits for your manager to approve it. Until then it is marked with an hourglass and no hours are credited.":
-        "In der Spalte Abwesenheit wählst du Urlaub, Krankheit, Überstundenausgleich oder Sonderurlaub. Jede Abwesenheit, auch Krankheit, muss deine Leitung genehmigen. Bis dahin ist sie mit einer Sanduhr markiert und es werden keine Stunden gutgeschrieben.",
+        "In der Spalte Abwesenheit wählst du Urlaub, Krankheit, Überstundenausgleich oder Sonderurlaub. Jede Abwesenheit, auch Krankheit, muss dein Vorgesetzter genehmigen. Bis dahin ist sie mit einer Sanduhr markiert und es werden keine Stunden gutgeschrieben.",
     "Once approved, an absence lowers the target by your contract hours for that day. Time off in lieu is the exception: it lowers nothing, because the hours come out of your overtime.":
         "Ist sie genehmigt, senkt eine Abwesenheit das Soll um deine Vertragsstunden für diesen Tag. Überstundenausgleich ist die Ausnahme: Er senkt nichts, weil die Stunden von deinen Überstunden abgehen.",
     "To remove an absence that is still waiting, choose No absence. An approved absence cannot simply be removed: you ask for it to be cancelled, and it stays in place until your manager decides.":
-        "Eine Abwesenheit, die noch wartet, entfernst du mit „Keine Abwesenheit“. Eine genehmigte Abwesenheit lässt sich nicht einfach entfernen: Du beantragst die Rücknahme, und sie bleibt bestehen, bis deine Leitung entscheidet.",
+        "Eine Abwesenheit, die noch wartet, entfernst du mit „Keine Abwesenheit“. Eine genehmigte Abwesenheit lässt sich nicht einfach entfernen: Du beantragst die Rücknahme, und sie bleibt bestehen, bis dein Vorgesetzter entscheidet.",
     "Absences of several days are changed on the Time off page.":
         "Abwesenheiten über mehrere Tage änderst du auf der Seite Abwesenheit.",
     "Reading the figures": "Die Zahlen lesen",
@@ -102,15 +104,15 @@ UI = {
     "Target is what your contract asks for that day. Difference is worked minus target.":
         "Soll ist, was dein Vertrag an diesem Tag vorsieht. Plus/Minus ist Gearbeitet weniger Soll.",
     "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started.":
-        "Stundenkonto ist dein Stand am Ende jedes Tages: alles, was du seit Beginn gearbeitet hast, weniger allem, was dein Vertrag vorsah.",
+        "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit Beginn gearbeitet hast, weniger allem, was dein Vertrag vorsah.",
     "Working time limits": "Arbeitszeitgrenzen",
     "A warning sign appears on days over 8 or 10 hours, or with less than 11 hours rest before them. It is only a note and blocks nothing. Always enter the times you really worked.":
         "Ein Warnzeichen erscheint an Tagen mit mehr als 8 oder 10 Stunden oder mit weniger als 11 Stunden Ruhe davor. Es ist nur ein Hinweis und sperrt nichts. Trag immer die Zeiten ein, die du wirklich gearbeitet hast.",
     "Locked days and your history": "Gesperrte Tage und dein Verlauf",
     "When a month is finished, your manager locks it. A locked day shows a lock and cannot be changed. Ask your manager if something has to be corrected.":
-        "Ist ein Monat abgeschlossen, sperrt ihn deine Leitung. Ein gesperrter Tag zeigt ein Schloss und lässt sich nicht ändern. Frag deine Leitung, wenn etwas korrigiert werden muss.",
+        "Ist ein Monat abgeschlossen, sperrt ihn dein Vorgesetzter. Ein gesperrter Tag zeigt ein Schloss und lässt sich nicht ändern. Frag deinen Vorgesetzten, wenn etwas korrigiert werden muss.",
     "My history shows every change to your records and who made it, and when a manager looked at your hours.":
-        "Mein Verlauf zeigt jede Änderung an deinen Daten und wer sie gemacht hat, und wann eine Leitung deine Stunden angesehen hat.",
+        "Mein Verlauf zeigt jede Änderung an deinen Daten und wer sie gemacht hat, und wann ein Vorgesetzter deine Stunden angesehen hat.",
 
     # -- the timesheet -------------------------------------------------------------
     "Unlock %(month)s for %(name)s?": "%(month)s für %(name)s entsperren?",
@@ -125,24 +127,24 @@ UI = {
         "Alle Stunden, die du seit Beginn gearbeitet hast, weniger allen Stunden, die dein Vertrag vorsah. Plus sind Überstunden, Minus sind Stunden, die noch fehlen. Kommende Tage zählen noch nicht.",
     "This month so far": "Dieser Monat bisher",
     "Hours worked this month minus the target hours of the days so far. It is part of the hours balance.":
-        "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Es ist ein Teil des Stundenkontos.",
+        "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Er ist ein Teil des Saldos.",
     "Days without times": "Tage ohne Zeiten",
     "Show the first": "Zum ersten",
     "The hours balance includes %(amount)s carried over on %(date)s.":
-        "Das Stundenkonto enthält %(amount)s, die am %(date)s übernommen wurden.",
+        "Der Saldo enthält %(amount)s, die am %(date)s übernommen wurden.",
     "This month is locked. Ask your manager if something has to be changed.":
-        "Dieser Monat ist gesperrt. Frag deine Leitung, wenn etwas geändert werden muss.",
+        "Dieser Monat ist gesperrt. Frag deinen Vorgesetzten, wenn etwas geändert werden muss.",
     "This month is locked. Unlock a single day with the lock on its row, or the whole month above.":
         "Dieser Monat ist gesperrt. Einen einzelnen Tag entsperrst du mit dem Schloss in seiner Zeile, den ganzen Monat oben.",
     "Some days of this month are locked. Ask your manager if one of them has to be changed.":
-        "Einige Tage dieses Monats sind gesperrt. Frag deine Leitung, wenn einer davon geändert werden muss.",
+        "Einige Tage dieses Monats sind gesperrt. Frag deinen Vorgesetzten, wenn einer davon geändert werden muss.",
     "Some days of this month are locked.": "Einige Tage dieses Monats sind gesperrt.",
     "Always enter the times you really worked. These notes do not block anything; they make sure nobody can say it went unnoticed.":
         "Trag immer die Zeiten ein, die du wirklich gearbeitet hast. Diese Hinweise sperren nichts. Sie sorgen nur dafür, dass es nicht unbemerkt bleibt.",
     "Timesheet for %(month)s": "Stundenzettel für %(month)s",
     "Absence": "Abwesenheit",
     "Choose holiday, sickness, time off in lieu or special leave for a day. It is sent to your manager. Hours are only credited once it is approved.":
-        "Wähle Urlaub, Krankheit, Überstundenausgleich oder Sonderurlaub für einen Tag. Das geht an deine Leitung. Stunden werden erst gutgeschrieben, wenn es genehmigt ist.",
+        "Wähle Urlaub, Krankheit, Überstundenausgleich oder Sonderurlaub für einen Tag. Das geht an deinen Vorgesetzten. Stunden werden erst gutgeschrieben, wenn es genehmigt ist.",
     "Times": "Zeiten",
     "When you came and when you went. Confirm takes the times from the roster; Change lets you enter others. Each day is saved on its own.":
         "Wann du gekommen und wann du gegangen bist. Bestätigen übernimmt die Zeiten aus dem Dienstplan, mit Ändern trägst du andere ein. Jeder Tag wird einzeln gespeichert.",
@@ -156,9 +158,9 @@ UI = {
     "Difference": "Plus/Minus",
     "Worked minus target for the day. Plus in green is more than the target, minus in red is less.":
         "Gearbeitet weniger Soll an diesem Tag. Plus in Grün ist mehr als das Soll, Minus in Rot ist weniger.",
-    "Balance": "Stundenkonto",
+    "Balance": "Saldo",
     "Your hours balance at the end of each day. The last day shows where you stand now.":
-        "Dein Stundenkonto am Ende jedes Tages. Der letzte Tag zeigt, wo du jetzt stehst.",
+        "Dein Saldo am Ende jedes Tages. Der letzte Tag zeigt, wo du jetzt stehst.",
     "New contract from %(date)s: %(after)s hours on %(after_days)s days a week (before: %(before)s hours on %(before_days)s days).":
         "Neuer Vertrag ab %(date)s: %(after)s Stunden an %(after_days)s Tagen pro Woche (vorher %(before)s Stunden an %(before_days)s Tagen).",
     "New contract from %(date)s: %(after)s hours on %(after_days)s days a week.":
@@ -194,7 +196,7 @@ UI = {
         "Nur %(rest)s Ruhezeit seit dem Arbeitsende am Vortag. Das Arbeitszeitgesetz verlangt 11 Stunden (§5 ArbZG).",
     "+%(n)s more": "+%(n)s weitere",
     "%(date)s is locked, so it cannot be changed. Ask your manager to unlock the day.":
-        "Der %(date)s ist gesperrt und lässt sich nicht ändern. Bitte deine Leitung, den Tag zu entsperren.",
+        "Der %(date)s ist gesperrt und lässt sich nicht ändern. Bitte deinen Vorgesetzten, den Tag zu entsperren.",
     "%(date)s is still to come. You can enter times from that day on. An absence can be entered in advance.":
         "Der %(date)s liegt noch in der Zukunft. Zeiten kannst du ab diesem Tag eintragen. Eine Abwesenheit kannst du schon vorher eintragen.",
 
@@ -229,25 +231,25 @@ UI = {
     "%(start)s to %(end)s": "%(start)s bis %(end)s",
     "Not sent: %(why)s": "Nicht gesendet: %(why)s",
     "Your sickness was sent to your manager. Until it is approved, no hours are credited for it. Sickness never costs holiday.":
-        "Deine Krankmeldung ist bei deiner Leitung. Bis sie genehmigt ist, werden dafür keine Stunden gutgeschrieben. Krankheit kostet nie Urlaub.",
+        "Deine Krankmeldung ist bei deinem Vorgesetzten. Bis sie genehmigt ist, werden dafür keine Stunden gutgeschrieben. Krankheit kostet nie Urlaub.",
     "Your request was sent to your manager. The days only count once it is approved.":
-        "Dein Antrag ist bei deiner Leitung. Die Tage zählen erst, wenn er genehmigt ist.",
+        "Dein Antrag ist bei deinem Vorgesetzten. Die Tage zählen erst, wenn er genehmigt ist.",
     "Your manager has been asked to cancel it. Until they decide, it stays approved: the days stay booked and the hours stay credited.":
-        "Deine Leitung wurde um die Rücknahme gebeten. Bis sie entscheidet, bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben.",
+        "Dein Vorgesetzter wurde um die Rücknahme gebeten. Bis er entscheidet, bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben.",
     "What": "Was",
     "These days were requested together and can only be taken back together. The whole booking goes, not just the day you tapped.":
         "Diese Tage wurden zusammen beantragt und lassen sich nur zusammen zurücknehmen. Es geht die ganze Buchung, nicht nur der Tag, den du angetippt hast.",
     "Your manager has not decided yet. If you withdraw it, the request is removed and stays in your list as withdrawn.":
-        "Deine Leitung hat noch nicht entschieden. Ziehst du ihn zurück, ist der Antrag weg und steht in deiner Liste als zurückgezogen.",
+        "Dein Vorgesetzter hat noch nicht entschieden. Ziehst du ihn zurück, ist der Antrag weg und steht in deiner Liste als zurückgezogen.",
     "This is approved, so your manager decides whether it can be cancelled. Until then it stays approved: the days stay booked and the hours stay credited.":
-        "Das ist genehmigt, darum entscheidet deine Leitung über die Rücknahme. Bis dahin bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben.",
+        "Das ist genehmigt, darum entscheidet dein Vorgesetzter über die Rücknahme. Bis dahin bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben.",
     "You have asked to cancel this. It stays approved until your manager decides. There is nothing more to do.":
-        "Du hast die Rücknahme beantragt. Es bleibt genehmigt, bis deine Leitung entscheidet. Du musst nichts weiter tun.",
+        "Du hast die Rücknahme beantragt. Es bleibt genehmigt, bis dein Vorgesetzter entscheidet. Du musst nichts weiter tun.",
     "Withdraw request": "Antrag zurückziehen",
     "What is it?": "Was ist es?",
     "Comes out of your holiday once it is approved.": "Geht von deinem Urlaub ab, sobald es genehmigt ist.",
     "Never costs holiday. Your manager approves it like any absence, and the hours for those days are only credited once it is approved. Only the dates are recorded, never a reason.":
-        "Kostet nie Urlaub. Deine Leitung genehmigt sie wie jede Abwesenheit, und die Stunden für diese Tage werden erst danach gutgeschrieben. Gespeichert werden nur die Daten, nie ein Grund.",
+        "Kostet nie Urlaub. Dein Vorgesetzter genehmigt sie wie jede Abwesenheit, und die Stunden für diese Tage werden erst danach gutgeschrieben. Gespeichert werden nur die Daten, nie ein Grund.",
     "Costs no holiday. No hours are credited: the day is paid for with your overtime.":
         "Kostet keinen Urlaub. Es werden keine Stunden gutgeschrieben: Der Tag geht von deinen Überstunden ab.",
     "Comes out of the kind of special leave you choose, not out of your holiday.":
@@ -256,7 +258,7 @@ UI = {
     "%(name)s (%(left)s left)": "%(name)s (%(left)s übrig)",
     "To (inclusive)": "Bis (einschließlich)",
     "Only possible when From and To are the same day.": "Nur möglich, wenn Von und Bis derselbe Tag sind.",
-    "Note for your manager": "Notiz für deine Leitung",
+    "Note for your manager": "Notiz für deinen Vorgesetzten",
     "Request holiday": "Urlaub beantragen",
     "Enter sickness": "Krankheit eintragen",
     "Request time off in lieu": "Überstundenausgleich beantragen",
@@ -273,11 +275,11 @@ UI = {
     "They lapse after %(date)s.": "Sie verfallen nach dem %(date)s.",
     "They do not lapse.": "Sie verfallen nicht.",
     "%(lost)s days lapsed on %(date)s.": "%(lost)s Tage sind am %(date)s verfallen.",
-    "Waiting for your manager": "Wartet auf deine Leitung",
+    "Waiting for your manager": "Wartet auf deinen Vorgesetzten",
     "Withdraw this request?": "Antrag zurückziehen?",
     "The request is removed. Your manager no longer sees it. It stays in your list as withdrawn.":
-        "Der Antrag wird entfernt. Deine Leitung sieht ihn nicht mehr. In deiner Liste steht er als zurückgezogen.",
-    "Stays approved until your manager decides.": "Bleibt genehmigt, bis deine Leitung entscheidet.",
+        "Der Antrag wird entfernt. Dein Vorgesetzter sieht ihn nicht mehr. In deiner Liste steht er als zurückgezogen.",
+    "Stays approved until your manager decides.": "Bleibt genehmigt, bis dein Vorgesetzter entscheidet.",
     "Calendar": "Kalender",
     "Tap a day to request it off or to report sickness. Tap a booked day to see it or take it back.":
         "Tippe auf einen Tag, um ihn freizunehmen oder Krankheit einzutragen. Tippe auf einen gebuchten Tag, um ihn anzusehen oder zurückzunehmen.",
@@ -290,13 +292,81 @@ UI = {
     "Action": "Aktion",
     "Ask to cancel?": "Rücknahme beantragen?",
     "Your manager decides. Until then it stays approved: the days stay booked and the hours stay credited.":
-        "Deine Leitung entscheidet. Bis dahin bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben.",
+        "Dein Vorgesetzter entscheidet. Bis dahin bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben.",
     "No requests yet": "Noch keine Anträge",
     "When you request holiday or report sickness, it appears here with its state.":
         "Wenn du Urlaub beantragst oder Krankheit einträgst, steht es hier mit seinem Stand.",
+    # -- after the checkpoint: Bestätigen confirms, and shorter wording --------------
+    "%(date)s already has times. Open the day to change them.":
+        "Am %(date)s stehen schon Zeiten. Öffne den Tag, um sie zu ändern.",
+    "There is nothing rostered on %(date)s. Enter the times instead.":
+        "Am %(date)s steht nichts im Dienstplan. Trag die Zeiten selbst ein.",
+    "These days were requested together and can only be taken back together.":
+        "Diese Tage wurden zusammen beantragt und lassen sich nur zusammen zurücknehmen.",
+    "Not decided yet. Withdrawing removes the request.":
+        "Noch nicht entschieden. Zurückziehen entfernt den Antrag.",
+    "Approved. Your manager decides about cancelling it, and until then it stays booked.":
+        "Genehmigt. Über die Rücknahme entscheidet dein Vorgesetzter, bis dahin bleibt es gebucht.",
+    "Cancellation requested. It stays booked until your manager decides.":
+        "Rücknahme beantragt. Es bleibt gebucht, bis dein Vorgesetzter entscheidet.",
+    "Kind of absence": "Art der Abwesenheit",
+    "Costs no holiday. The hours count once it is approved.":
+        "Kostet keinen Urlaub. Die Stunden zählen, sobald sie genehmigt ist.",
+    "Costs no holiday. The hours come off your overtime.":
+        "Kostet keinen Urlaub. Die Stunden gehen von deinen Überstunden ab.",
+    "Only for a single day.": "Nur für einen einzelnen Tag.",
+    "The request is removed and shown as withdrawn.":
+        "Der Antrag wird entfernt und als zurückgezogen angezeigt.",
+    "Stays booked until decided.": "Bleibt bis zur Entscheidung gebucht.",
+    "Tap a day to request it or to see what is booked.":
+        "Tippe auf einen Tag, um ihn zu beantragen oder zu sehen, was gebucht ist.",
+    "Your manager decides. Until then it stays booked.":
+        "Dein Vorgesetzter entscheidet. Bis dahin bleibt es gebucht.",
+    "Your requests and their state appear here.": "Hier stehen deine Anträge und ihr Stand.",
+    "For example 8:30, 830 or 8,5. Leave Out empty while you are still at work.":
+        "Zum Beispiel 8:30, 830 oder 8,5. Lass Gehen leer, solange du noch arbeitest.",
+    "By the rules:": "Nach den Regeln:",
+    "Time not recorded as In and Out, such as an evening meeting. A minus takes time off. Added after the break.":
+        "Zeit, die nicht als Kommen und Gehen eingetragen ist, etwa ein Termin am Abend. Ein Minus zieht Zeit ab. Wird nach der Pause verrechnet.",
+    "For example 0:30 or -0:15.": "Zum Beispiel 0:30 oder -0:15.",
+    "All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed.":
+        "Alle seit Beginn gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden.",
+    "Hours worked this month minus the target of the days so far.":
+        "In diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage.",
+    "Always enter the times you really worked. These notes block nothing.":
+        "Trag immer die Zeiten ein, die du wirklich gearbeitet hast. Diese Hinweise sperren nichts.",
+    "Holiday, sickness and other absences for one day. Hours count once your manager approves.":
+        "Urlaub, Krankheit und andere Abwesenheiten für einen Tag. Die Stunden zählen, sobald dein Vorgesetzter genehmigt.",
+    "When you came and went. Confirm takes the rostered times; Change lets you enter others.":
+        "Wann du gekommen und gegangen bist. Bestätigen übernimmt den Dienstplan, mit Ändern trägst du andere Zeiten ein.",
+    "Worked out by the break rules. A pencil marks a break entered by hand.":
+        "Nach den Pausenregeln berechnet. Ein Stift markiert eine selbst eingetragene Pause.",
+    "Your contract hours for the day, less an approved absence or a public holiday.":
+        "Deine Vertragsstunden für den Tag, abzüglich einer genehmigten Abwesenheit oder eines Feiertags.",
+    "Worked minus target for the day.": "Gearbeitet weniger Soll für den Tag.",
+    "Your hours balance at the end of each day.": "Dein Saldo am Ende jedes Tages.",
+    # -- help: time off ---------------------------------------------------------------
+    "Requesting time off": "Abwesenheit beantragen",
+    "Press Request holiday, or tap a day in the calendar. Choose the kind, the first and last day, and send.":
+        "Tippe auf Urlaub beantragen oder auf einen Tag im Kalender. Wähle die Art, den ersten und den letzten Tag und sende den Antrag ab.",
+    "Every request waits for your manager, sickness too. Until it is approved it is drawn with a dashed edge and no hours are credited.":
+        "Jeder Antrag wartet auf deinen Vorgesetzten, auch Krankheit. Bis zur Genehmigung hat er einen gestrichelten Rand, und es werden keine Stunden gutgeschrieben.",
+    "Weekends, public holidays and days you do not work never cost holiday.":
+        "Wochenenden, Feiertage und Tage, an denen du nicht arbeitest, kosten nie Urlaub.",
+    "A request not yet decided can be withdrawn. It is then removed.":
+        "Einen noch nicht entschiedenen Antrag kannst du zurückziehen. Er wird dann entfernt.",
+    "An approved absence cannot simply be removed. You ask to cancel it, and it stays booked, with its hours credited, until your manager decides. It is drawn striped meanwhile.":
+        "Eine genehmigte Abwesenheit lässt sich nicht einfach entfernen. Du beantragst die Rücknahme, und sie bleibt mit ihren Stunden gebucht, bis dein Vorgesetzter entscheidet. So lange ist sie gestreift.",
+    "Days requested together are taken back together.": "Zusammen beantragte Tage werden zusammen zurückgenommen.",
+    "The figures": "Die Zahlen",
+    "Entitlement is this year's holiday, with days carried over. Approved days are taken off it; days still waiting are not, until they are approved.":
+        "Anspruch ist dein Urlaub in diesem Jahr, mit übertragenen Tagen. Genehmigte Tage gehen davon ab, wartende erst nach der Genehmigung.",
+    "Sickness and special leave do not cost holiday. Time off in lieu costs no holiday either, and credits no hours: it comes off your overtime.":
+        "Krankheit und Sonderurlaub kosten keinen Urlaub. Überstundenausgleich kostet ebenfalls keinen Urlaub und schreibt keine Stunden gut: Er geht von deinen Überstunden ab.",
 }
 
 UI_JAVASCRIPT = {
+    "Confirmed: %s": "Bestätigt: %s",
     "That could not be saved. Please try again.": "Das ließ sich nicht speichern. Versuch es bitte noch einmal.",
     "The connection failed, so nothing was saved. Check the network and try again.":
         "Die Verbindung ist fehlgeschlagen, es wurde nichts gespeichert. Prüf das Netz und versuch es noch einmal.",

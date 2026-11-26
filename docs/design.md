@@ -179,7 +179,26 @@ and the app is their tool, not a letter from the employer. The catalogue used
 "Sie" before the overhaul; the timesheet, Time off, the shell and Help are
 converted in Phase 1 and everything else in Phase 2.
 
-*(Checkpoint feedback will be recorded here.)*
+**D19. Checkpoint feedback (26.11.2026).** Phase 1 approved. Decided by the
+product owner:
+
+- *Bestätigen confirms the day.* It posts to `confirm_day`, which goes through
+  `DayRecord.from_shifts`: the roster times are copied in, the source is
+  "confirmed as rostered", and when and by whom are recorded. A confirmed day
+  shows a check beside its times. It is refused on a day that already has
+  times, so it never replaces what somebody entered. Replaces the earlier
+  behaviour, in which the button saved the roster as hand-entered times and
+  nothing in the interface ever confirmed a day.
+- *`/?month=` keeps the month* when it redirects to the timesheet.
+- *Kommen / Gehen* stay as the clock-in and clock-out buttons.
+- *German terms*: **Plus/Minus** (a day's difference), **Saldo** (the running
+  hours balance; replaces "Stundenkonto" from D-glossary v1) and **Soll**.
+- *The manager is "Vorgesetzter"* in German text: dein Vorgesetzter, deinen
+  Vorgesetzten, deinem Vorgesetzten. English stays "your manager".
+- *Say less.* Text the layout already says is removed (see "Say less" under
+  Text). The first example was "Was ist es?" above the kinds in the request
+  dialog.
+- Proposal 2 (confirm all open days at once) was not taken up.
 
 ## Tokens
 
@@ -378,6 +397,26 @@ by layout (the Times cell uses an arrow icon with "bis" for screen readers).
 Hyphens in words (E-Mail) and minus signs on numbers are fine. An empty value is
 an empty cell.
 
+### Say less
+
+Remove text that the layout, a label or the control already says. Concretely:
+
+- No question as a heading over a choice that answers itself ("Was ist es?"
+  above Urlaub, Krank, ...). Keep a visually hidden `<legend>` for screen
+  readers instead.
+- No hint under a choice unless the choice does something people would not
+  guess (sickness credits nothing until approved: yes; holiday comes out of
+  holiday: no).
+- No sentence that repeats a button ("Click Save to save").
+- Labels are nouns, not instructions ("Notiz", not "Notiz für deinen
+  Vorgesetzten").
+- A "?" holds one sentence, two at most. Anything longer belongs in Help.
+- Examples beat rules: "z. B. 0:30 oder -0:15" instead of a sentence about
+  signs.
+- Keep what must be known before acting with consequences, however obvious it
+  seems to the writer: what withdrawing does, that a lock blocks changes, that
+  limits never block.
+
 **Buttons** name their action. **Errors** say what is wrong and what to do,
 next to where it happened.
 
@@ -401,9 +440,9 @@ One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
 | Break typed over the rules | (amber figure) | Break, marked with a pencil, "entered by hand" | Pencil says "typed", colour not needed |
 | `correction_minutes` + reason, after the break | Correction / Korrektur | Correction / Korrektur | Kept; the "?" says what it is |
 | `counted_minutes`: worked after break, with correction | Actual / Ist | Worked / Gearbeitet | "Ist" is accounting jargon |
-| `contracted_minutes`: the contract's hours for the day less what an approved absence credits | Supposed / Soll | Target / Soll | "Soll" is everyday German; "Planned" was rejected because it reads as the roster |
-| Day saldo: worked minus target | Saldo / Saldo | Difference / Plus/Minus | "Saldo" is jargon; "Plus/Minus" is how staff say it |
-| Running saldo / `hours_balance` | Running / Laufend; Hours balance / Stundensaldo | Balance, Hours balance / Stundenkonto | "Stundenkonto" is the everyday German word |
+| `contracted_minutes`: the contract's hours for the day less what an approved absence credits | Supposed / Soll | Target / Soll | The team's own word (D19); "Planned" was rejected because it reads as the roster |
+| Day saldo: worked minus target | Saldo / Saldo | Difference / Plus/Minus | The team's own word (D19) |
+| Running saldo / `hours_balance` | Running / Laufend; Hours balance / Stundensaldo | Balance, Hours balance / Saldo | The team's own word (D19; replaces "Stundenkonto") |
 | Note on a day | Comment / Bemerkung | Note / Notiz | Shorter, everyday |
 | The status cell (absence of the day) | Status / Status | Absence / Abwesenheit | Says what is chosen there |
 | `AbsenceKind.OVERTIME` | Time off in lieu / Überstundenausgleich | unchanged | Precise and understood |
@@ -419,6 +458,8 @@ One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
 | Accounts (settings) | People / Personen | Accounts / Benutzerkonten | Was confused with Employees |
 | Absence calendar (team) | Absence calendar | Who is off / Wer ist abwesend | Names the question it answers |
 | Locked day | locked / gesperrt | unchanged | |
+| The manager, in sentences | your manager / Ihre Leitung | your manager / dein Vorgesetzter (deinen, deinem Vorgesetzten) | D19 |
+| Confirming a rostered day | (✓) | Confirm / Bestätigen; toast "Confirmed" / "Bestätigt" | Records a confirmation (D19) |
 | Rostered times | roster / Dienstplan | unchanged | |
 
 ### Explaining things

@@ -673,7 +673,11 @@ def home(request):
     """
     employee = Employee.for_user(request.user)
     if employee is not None:
-        return redirect("timesheets:mine")
+        # The query string goes along, so /?month=2026-10 opens October: a
+        # bookmark or a shared link means the month it names.
+        target = reverse("timesheets:mine")
+        query = request.GET.urlencode()
+        return redirect(f"{target}?{query}" if query else target)
 
     context = {"no_contract": True}
 
@@ -1208,6 +1212,13 @@ def confirm_day(request, pk, date):
     except ValueError as error:
         raise Http404 from error
 
+    # **The timesheet's Bestätigen posts here with fetch** and repaints from the
+    # month it gets back, exactly as a save does (save_day). The same checks in
+    # the same order; only the answer's shape differs. A plain form post still
+    # gets a message and a redirect.
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return _confirm_day_json(request, employee, the_date)
+
     if DayLock.is_locked(employee, the_date):
         messages.error(request, LOCKED_MESSAGE % {
             "date": the_date.strftime("%d.%m.%Y"),
@@ -1238,6 +1249,42 @@ def confirm_day(request, pk, date):
         "hours": _hours_label(record.worked_minutes, request.user),
     })
     return redirect(_month_url(request, employee, the_date))
+
+
+def _confirm_day_json(request, employee, the_date):
+    """Confirm one day as rostered and answer with the month, for the page.
+
+    ``DayRecord.from_shifts`` is the one door: it copies the roster in, sets the
+    source to "confirmed as rostered", works out the break and records when and
+    by whom it was confirmed. Refused, with the reason as text, on a locked day,
+    a day still to come, a day with times already on it (Bestätigen is only
+    offered on an empty day, and replacing somebody's own times with the roster
+    is not what the button says), and a day with nothing rostered.
+    """
+    refuse = lambda text: JsonResponse({"ok": False, "error": text}, status=400)  # noqa: E731
+    if DayLock.is_locked(employee, the_date):
+        return refuse(LOCKED_MESSAGE % {"date": the_date.strftime("%d.%m.%Y")})
+    if the_date > dt.date.today():
+        return refuse(FUTURE_MESSAGE % {"date": the_date.strftime("%d.%m.%Y")})
+    existing = DayRecord.objects.filter(employee=employee, date=the_date).first()
+    if existing is not None and existing.segments.exists():
+        return refuse(_(
+            "%(date)s already has times. Open the day to change them."
+        ) % {"date": the_date.strftime("%d.%m.%Y")})
+    shifts = planned_spans(employee, the_date, the_date).get(the_date, [])
+    if not shifts:
+        return refuse(_(
+            "There is nothing rostered on %(date)s. Enter the times instead."
+        ) % {"date": the_date.strftime("%d.%m.%Y")})
+    settings = OrgSettings.current()
+    rules = list(settings.break_rules.all()) if settings.is_stored else None
+    DayRecord.from_shifts(
+        employee, the_date, shifts, by=request.user, settings=settings, rules=rules,
+    )
+    return JsonResponse({
+        "ok": True,
+        "month": _month_payload(employee, month_start(the_date), settings),
+    })
 
 
 # --------------------------------------------------------------------------

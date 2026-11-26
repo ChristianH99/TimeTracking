@@ -125,7 +125,13 @@
       if (Array.isArray(value)) value.forEach((item) => body.append(name, item));
       else body.set(name, value);
     });
-    return fetch(table.dataset.saveUrl.replace("0000-00-00", date), {
+    return post(table.dataset.saveUrl.replace("0000-00-00", date), body);
+  }
+
+  /* One POST that answers with the month: save_day, and confirm_day when asked
+     with X-Requested-With. Repaints on success. */
+  function post(url, body) {
+    return fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -282,7 +288,11 @@
     if (target) target.focus();
   }
 
-  /* ---- Confirm: the rostered times, in one press ----------------------- */
+  /* ---- Bestätigen: the rostered times, confirmed in one press ----------- *
+   *
+   * Posts to confirm_day, which copies the roster in and records that the day
+   * was confirmed as rostered, by whom and when (DayRecord.from_shifts). That
+   * record is evidence and is in the export's "confirmed on" column. */
 
   table.addEventListener("click", (event) => {
     const confirm = event.target.closest("[data-confirm-roster]");
@@ -290,14 +300,14 @@
     const row = confirm.closest("tr[data-day]");
     if (!row || !canEnter(row)) return;
     busy(confirm, true);
-    save(row, { bookings: fromPairs(roster(row)) }).then((result) => {
+    post(table.dataset.confirmUrl.replace("0000-00-00", row.dataset.day), new URLSearchParams()).then((result) => {
       if (result.error) {
         busy(confirm, false);
         failedToast(row, result.error);
         confirm.focus();
         return;
       }
-      savedToast(row);
+      window.ttToast(interpolate(gettext("Confirmed: %s"), [row.dataset.short || row.dataset.day]));
       refocus(row);
     });
   });
@@ -523,7 +533,6 @@
       const between = s.gaps.reduce((total, gap) => total + (gap >= 15 ? gap : 0), 0);
       dialog.querySelector("[data-sum-gap-row]").hidden = !between;
       dialog.querySelector("[data-sum-gap]").textContent = H.hhmm(between);
-      dialog.querySelector("[data-break-gap-note]").hidden = !between || manual;
       dialog.querySelector("[data-sum-break]").textContent = H.hhmm(breakTaken);
       const correctionRow = dialog.querySelector("[data-sum-correction-row]");
       correctionRow.hidden = !correction;
