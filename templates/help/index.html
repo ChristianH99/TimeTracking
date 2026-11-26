@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Help" %}{% endblock %}
+{% block page_title %}{% translate "Help" %}{% endblock %}
+{% comment %}Every section of the help this person's role needs, from the same
+partials the per-page Help panel shows. Sections are added as their pages are
+reworked; docs/design.md "Help" says how.{% endcomment %}
+{% block content %}
+  <nav class="help-toc" aria-label="{% translate 'Topics' %}">
+    <ul class="plain-list">
+      <li><a href="#timesheet">{% translate "Timesheet" %}</a></li>
+      <li><a href="#time-off">{% translate "Time off" %}</a></li>
+      <li><a href="#general">{% translate "Getting around" %}</a></li>
+    </ul>
+  </nav>
+  <div class="help-page">
+    <h2>{% translate "Timesheet" %}</h2>
+    {% include "help/_timesheet.html" %}
+    <h2>{% translate "Time off" %}</h2>
+    {% include "help/_timeoff.html" %}
+    <h2>{% translate "Getting around" %}</h2>
+    {% include "help/_general.html" %}
+  </div>
+{% endblock %}
+{% block help_anchor %}#general{% endblock %}

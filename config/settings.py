@@ -222,6 +222,10 @@ TEMPLATES = [
                 # apps/timesheets/context.py.
                 'apps.timesheets.context.clock',
             ],
+            # `{% icon %}` on every page without a `{% load %}`: an icon is as
+            # ordinary as a translated string, and a template that forgot the
+            # load would fail on a page nobody happened to open in testing.
+            'builtins': ['apps.timesheets.templatetags.ui'],
         },
     },
 ]

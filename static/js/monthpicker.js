@@ -42,7 +42,8 @@
       cell.setAttribute("href", "?month=" + value);
       const current = value === showing;
       cell.classList.toggle("is-current", current);
-      cell.setAttribute("aria-current", current ? "true" : "false");
+      if (current) cell.setAttribute("aria-current", "true");
+      else cell.removeAttribute("aria-current");
     });
     /* The arrows go on pointing at the same month in the year either side of
        whichever year is drawn, so that they still mean what their labels say

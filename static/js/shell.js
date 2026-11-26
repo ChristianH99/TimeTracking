@@ -82,7 +82,11 @@ window.modalController = function modalController(modal, options) {
   function close() {
     if (modal.hidden) return;
     modal.hidden = true;
-    document.body.classList.remove("modal-open");
+    // A confirmation can open over another dialog; the page behind stays
+    // still until the last one has closed.
+    if (!document.querySelector(".modal-overlay:not([hidden])")) {
+      document.body.classList.remove("modal-open");
+    }
     // Back where they were. A dialog opened from a list row is the case that
     // matters: without this, focus resets to the top of the document and the
     // row they were working on is however many tabs away.
@@ -91,10 +95,19 @@ window.modalController = function modalController(modal, options) {
     if (opts.onClose) opts.onClose();
   }
 
+  /* A close somebody asked for (Escape, the backdrop, a Cancel button), as
+     opposed to one the page decided on. `beforeClose` may refuse it, by
+     returning false, and ask first: the day editor does, when something typed
+     would be lost. */
+  function requestClose() {
+    if (opts.beforeClose && opts.beforeClose() === false) return;
+    close();
+  }
+
   modal.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      close();
+      requestClose();
       return;
     }
     if (event.key !== "Tab") return;
@@ -114,7 +127,7 @@ window.modalController = function modalController(modal, options) {
 
   if (opts.backdropCloses !== false) {
     modal.addEventListener("click", (event) => {
-      if (event.target === modal) close();
+      if (event.target === modal) requestClose();
     });
   }
 
@@ -127,7 +140,7 @@ window.modalController = function modalController(modal, options) {
     focusIn();
   }
 
-  return { open, close, element: modal, isOpen: () => !modal.hidden };
+  return { open, close, requestClose, element: modal, isOpen: () => !modal.hidden };
 };
 
 /* The app's own confirm() and alert(), in the page's styling and language.
@@ -306,27 +319,225 @@ window.modalController = function modalController(modal, options) {
   });
 })();
 
-// Topbar language selector: toggle the menu; close on outside click or Escape.
+// Topbar language menu: open on click, arrows move between the entries, Escape
+// or a click outside closes it and gives the focus back to the button.
 (function () {
   const root = document.querySelector("[data-lang-switcher]");
   if (!root) return;
   const toggle = root.querySelector("[data-lang-toggle]");
   const menu = root.querySelector("[data-lang-menu]");
   if (!toggle || !menu) return;
+  const items = () => Array.from(menu.querySelectorAll("[role='menuitemradio']"));
 
-  const open = () => { menu.hidden = false; toggle.setAttribute("aria-expanded", "true"); };
-  const close = () => { menu.hidden = true; toggle.setAttribute("aria-expanded", "false"); };
+  const open = () => {
+    menu.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    const current = menu.querySelector("[aria-checked='true']") || items()[0];
+    if (current) current.focus();
+  };
+  const close = (refocus) => {
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    if (refocus) toggle.focus();
+  };
 
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (menu.hidden) open(); else close();
+    if (menu.hidden) open(); else close(false);
   });
   document.addEventListener("click", (event) => {
-    if (!menu.hidden && !root.contains(event.target)) close();
+    if (!menu.hidden && !root.contains(event.target)) close(false);
+  });
+  menu.addEventListener("keydown", (event) => {
+    const list = items();
+    const at = list.indexOf(document.activeElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      list[(at + step + list.length) % list.length].focus();
+    } else if (event.key === "Tab") {
+      close(false);
+    }
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !menu.hidden) close();
+    if (event.key === "Escape" && !menu.hidden) close(true);
   });
+})();
+
+/* ---- icons ---------------------------------------------------------------
+ *
+ * The browser's half of the `icon` template tag (apps/timesheets/templatetags/ui.py), for
+ * cells a script redraws. The same markup, from the same sprite, whose hashed
+ * URL base.html puts on <body data-icons>. Decorative unless given a label.
+ */
+window.ttIcon = function ttIcon(name, label) {
+  // The slashes are escaped because config/tests.py strips a double slash to
+  // the end of the line as a comment, even inside a string.
+  const ns = "http:\/\/www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("focusable", "false");
+  if (label) {
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label);
+  } else {
+    svg.setAttribute("aria-hidden", "true");
+  }
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", (document.body.dataset.icons || "") + "#i-" + name);
+  svg.appendChild(use);
+  return svg;
+};
+
+/* ---- toasts ----------------------------------------------------------------
+ *
+ * What a save says for itself: `window.ttToast(text)` or
+ * `window.ttToast(text, {error: true})`. Fixed to the bottom of the screen so it
+ * is seen wherever the edit was. A success fades after five seconds; a failure
+ * stays until somebody dismisses it, because a failed save that disappeared on
+ * its own is one nobody noticed. The region is role="status", so both are
+ * announced.
+ */
+(function () {
+  const region = document.querySelector("[data-toast-region]");
+  window.ttToast = function ttToast(text, options) {
+    const opts = options || {};
+    if (!region) return;
+    // One success at a time: a new save replaces the last "Saved" rather than
+    // stacking a column of them. Failures are kept.
+    region.querySelectorAll(".toast:not(.toast--error)").forEach((old) => old.remove());
+    const toast = document.createElement("div");
+    toast.className = "toast" + (opts.error ? " toast--error" : "");
+    toast.appendChild(window.ttIcon(opts.error ? "circle-alert" : "circle-check"));
+    const words = document.createElement("span");
+    words.textContent = text;
+    toast.appendChild(words);
+    if (opts.error) {
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "toast-close";
+      close.setAttribute("aria-label", gettext("Dismiss"));
+      close.appendChild(window.ttIcon("x"));
+      close.addEventListener("click", () => toast.remove());
+      toast.appendChild(close);
+    } else {
+      window.setTimeout(() => toast.remove(), 5000);
+    }
+    region.appendChild(toast);
+    return toast;
+  };
+})();
+
+/* ---- the "?" -------------------------------------------------------------
+ *
+ * A toggletip: a button beside a label, and one or two sentences that open on
+ * click, tap or Enter and close on Escape, a click outside, or a second press.
+ *
+ *     <span class="tip">
+ *       <button type="button" class="tip-btn" data-tip="The sentence."
+ *               aria-label="Explain: Target" aria-expanded="false">(the circle-help icon)</button>
+ *     </span>
+ *
+ * The text is on the button rather than in a hidden element: there is then
+ * nothing for a page to forget to hide, and a row a script has redrawn needs no
+ * second element kept in step. One bubble for the page, created here, filled
+ * with the text when it opens and emptied when it closes. It is role="status",
+ * so a screen reader reads the sentence out the moment it appears, which a
+ * hidden element being unhidden does not reliably do.
+ *
+ * Positioned with `position: fixed` from the button's rectangle, so it escapes
+ * a scrolling table or a dialog without being clipped, and moved back inside
+ * the viewport when it would cross an edge. Delegated from the document, so a
+ * "?" inside a redrawn cell or a dialog opened later works with no wiring.
+ * Hover is not a way to open it: a tip that opens on hover cannot be read on a
+ * tablet and gets in the way of the pointer on a laptop.
+ */
+(function () {
+  const bubble = document.createElement("div");
+  bubble.className = "tip-bubble";
+  bubble.setAttribute("role", "status");
+  bubble.id = "tip-bubble";
+  document.body.appendChild(bubble);
+  let owner = null;
+
+  function place() {
+    if (!owner) return;
+    const gap = 8;
+    const at = owner.getBoundingClientRect();
+    const box = bubble.getBoundingClientRect();
+    const roomBelow = window.innerHeight - at.bottom;
+    let top = roomBelow >= box.height + gap ? at.bottom + gap : at.top - box.height - gap;
+    top = Math.max(gap, Math.min(top, window.innerHeight - box.height - gap));
+    let left = at.left + at.width / 2 - box.width / 2;
+    left = Math.max(gap, Math.min(left, window.innerWidth - box.width - gap));
+    // CSSOM, not a style attribute: a CSP with style-src 'self' refuses
+    // style="…" in markup, and does not refuse a script setting a property.
+    bubble.style.top = Math.round(top) + "px";
+    bubble.style.left = Math.round(left) + "px";
+  }
+
+  function close(refocus) {
+    if (!owner) return;
+    owner.setAttribute("aria-expanded", "false");
+    owner.removeAttribute("aria-describedby");
+    if (refocus) owner.focus();
+    owner = null;
+    bubble.textContent = "";
+  }
+
+  function open(button) {
+    close(false);
+    owner = button;
+    button.setAttribute("aria-expanded", "true");
+    bubble.textContent = button.dataset.tip || "";
+    // A tip opened inside a dialog has to sit above the dialog.
+    place();
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tip]");
+    if (button) {
+      event.preventDefault();
+      if (owner === button) close(false); else open(button);
+      return;
+    }
+    if (owner && !bubble.contains(event.target)) close(false);
+  });
+  // Capture, so Escape closes the tip and not also the dialog it sits in.
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && owner) {
+      event.stopPropagation();
+      event.preventDefault();
+      close(true);
+    }
+  }, true);
+  window.addEventListener("resize", place);
+  window.addEventListener("scroll", place, true);
+})();
+
+/* ---- the on-screen keyboard ---------------------------------------------
+ *
+ * On a tablet the keyboard covers the bottom of the layout viewport without
+ * resizing it, so a dialog centred in it has its Save button underneath the
+ * keys. `--vvh` is the height that is actually visible; the stylesheet caps a
+ * dialog at it on touch screens, so its body scrolls and its buttons stay in
+ * sight. The focused field is scrolled into the part that is left.
+ */
+(function () {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const root = document.documentElement;
+  function sync() {
+    root.style.setProperty("--vvh", Math.round(viewport.height) + "px");
+  }
+  viewport.addEventListener("resize", () => {
+    sync();
+    const field = document.activeElement;
+    if (field && field.closest && field.closest(".modal") && field.matches("input, textarea, select")) {
+      field.scrollIntoView({ block: "nearest" });
+    }
+  });
+  sync();
 })();
 
 // The sidebar toggle.
@@ -387,7 +598,7 @@ window.modalController = function modalController(modal, options) {
     close.type = "button";
     close.className = "notice-dismiss";
     close.setAttribute("aria-label", gettext("Dismiss"));
-    close.textContent = "×";
+    close.appendChild(window.ttIcon("x"));
     close.addEventListener("click", () => notice.remove());
     notice.appendChild(close);
   });
