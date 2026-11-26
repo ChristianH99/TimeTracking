@@ -50,10 +50,10 @@ password as the way back in. German by default, English from the topbar globe.
 - **Ask for time off in lieu** of overtime. It costs no leave: a day with no
   hours on it already counts as a shortfall against your contract, so the
   request only marks the day as agreed rather than unanswered.
-- **Report sickness.** You are telling the app, not asking it, and it counts from
-  the moment you record it — the hours for those days are credited and it costs
-  no leave. Your manager is shown it and confirms they have seen it; that is a
-  receipt, not a permission, because an employer does not grant illness.
+- **Enter sickness.** It is requested and decided like every other absence:
+  your manager approves it, and only then are the contracted hours for those
+  days credited. Until then the days show as waiting. Sickness never costs
+  leave, and only the dates are recorded, never a reason.
 - **See where you stand overall**, not only this week — a running balance of
   everything worked against everything owed, including whatever was agreed
   before you started here.

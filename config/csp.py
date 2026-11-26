@@ -19,8 +19,10 @@ still renders. Files cannot be forgotten.
 
 Notes on individual directives:
 
-* ``img-src`` allows ``data:`` because that is how a client-side image preview
-  arrives before the photograph is uploaded; the stored ones are same-origin.
+* ``img-src`` allows ``data:``. This app stores no files and has no upload of
+  any kind (config/tests.py fails on a FileField); ``data:`` stays allowed
+  because inline SVG and browser-generated images may use it, and every image
+  the app serves is same-origin.
 * ``form-action 'self'`` means a form on our page cannot be made to post
   somewhere else — which is what an injected ``<form>`` would be for. The OIDC
   login is *not* a form post to the provider (it is a redirect the browser

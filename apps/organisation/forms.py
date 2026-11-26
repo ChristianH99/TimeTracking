@@ -16,12 +16,15 @@ from django.utils.translation import gettext_lazy as _
 from apps.organisation.models import (
     AssignmentMode, BreakRule, OrgSettings, SpecialLeaveThreshold, SpecialLeaveType,
 )
-from apps.timesheets.fields import BreakMinutesField, DurationField, TimeOfDayField
+from apps.timesheets.fields import BreakMinutesField, DurationField
 from apps.timesheets.zones import DEFAULT_ZONE, all_zone_names
 
 
 class OrgSettingsForm(forms.ModelForm):
-    day_start = TimeOfDayField(label=_("the day usually starts at"))
+    # `OrgSettings.day_start` is no longer offered here. Nothing in the app
+    # reads it, and a setting that changes nothing is a control people press,
+    # see no effect from and report as broken. The column stays in the
+    # database (dropping it is a migration nobody needs).
 
     class Meta:
         model = OrgSettings
@@ -30,7 +33,7 @@ class OrgSettingsForm(forms.ModelForm):
             "statutory_leave_days", "leave_rounding",
             "statutory_expires", "statutory_deadline_month", "statutory_deadline_day",
             "employer_expires", "employer_deadline_month", "employer_deadline_day",
-            "land", "time_zone", "day_start",
+            "land", "time_zone",
         ]
 
     def __init__(self, *args, **kwargs):

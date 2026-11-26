@@ -1,0 +1,499 @@
+# Design guide
+
+How this app looks, reads and behaves, and how to add to it so that the new part
+looks like it was always there. **Read this before any change to a template,
+stylesheet, script or user-facing string.** Update it in the same change when you
+add or change a design decision.
+
+The rule for new work: **existing components and tokens come first.** A new
+pattern needs a reason that the existing ones cannot meet, an entry in the
+decision log below, and a section under Components.
+
+The code is the source of every value. This guide names tokens, classes and
+files and says what they are for; it does not copy values, so it cannot drift
+from them.
+
+Contents: [Users and devices](#users-and-devices) ·
+[Principles](#principles) · [Decision log](#decision-log) · [Tokens](#tokens) ·
+[Components](#components) · [Layout and interaction](#layout-and-interaction) ·
+[Text](#text) · [Banned patterns](#banned-patterns) ·
+[Technical constraints](#technical-constraints) · [Checklist](#checklist-for-new-ui)
+
+---
+
+## Users and devices
+
+**Employees**: kindergarten staff, mixed technical skill, some not native German
+speakers. Laptops and tablets. In order of frequency they confirm rostered times,
+enter different times, request time off. They rarely clock in and out.
+
+**Managers**: laptops and desktop monitors. They plan the roster, decide
+requests, close months and years.
+
+**Staff and superusers**: administer the software (settings, accounts, sign-in).
+
+| Use | Viewports designed and tested |
+|---|---|
+| Tablet, touch, both orientations | 768×1024, 1024×768, 820×1180, 1180×820 |
+| Laptop and desktop | 1280×720, 1366×768, 1440×900, 1920×1080 |
+| Phone (must work, not optimised) | 390 wide |
+
+The intended look is **calm, warm and practical**: warm paper and ink, one deep
+teal for everything you can press, and colour otherwise only where it carries a
+meaning. Friendly but not childish. Light mode only.
+
+## Principles
+
+1. **Every control an employee touches is clear without training.** The two
+   things a day needs are buttons with words on them, on the day.
+2. **Frequent tasks are fast and hard to get wrong.** One press to confirm a
+   rostered day; "Save and next day" for a run of days; nothing saved halfway.
+3. **Short text.** Explain only what is not obvious; see [Explaining things](#explaining-things).
+4. **Hierarchy from layout, spacing and type**, not from boxes and colour.
+   A card is used only for a thing that really is a separate object.
+5. **Colour has one meaning everywhere and is never the only signal.** Every
+   coloured state also has a word or an icon or a shape.
+6. **What must be known before acting is on the page**, never only in a
+   tooltip: a missing reason, a working time limit, a locked day, a failed save,
+   what withdrawing does.
+7. **A failure never looks like a success.** A refused save leaves the dialog
+   open with the reason beside the field; a note that did not save stays marked;
+   a failure toast does not fade.
+
+## Decision log
+
+Newest last. A changed decision is marked *Replaced* and points at its
+successor; it is not deleted.
+
+**D1. The overhaul changes the house style, deliberately.** The shell, tokens
+and nav were treated as a settled house style (CLAUDE.md). The brief for the UI
+overhaul asked for a new design system, new navigation and a new top bar for a
+first impression on a kindergarten team, which is a reason of the size the house
+style asks for. Applies to: everything under `static/css/main.css` and
+`templates/base.html`.
+
+**D2. One typeface: Inter, self-hosted.** Inter has a tall x-height that reads
+well on tablets at small sizes, clear German umlauts and ß, and true tabular
+figures, which the timesheet's columns need. One family instead of two (Manrope
+headings were dropped) keeps the page calm and removes a font download.
+Rejected: Atkinson Hyperlegible (excellent legibility, but no tabular figures in
+the hosted version, and it would add a second family for the figures); a system
+stack (Segoe UI on Windows has tabular figures, but tablets would get a
+different face and different widths, and the grid would not line up the same
+everywhere). Licence: SIL OFL 1.1, `static/fonts/OFL.txt`.
+
+**D3. Palette: warm neutrals, one teal for action, one terracotta accent for
+today.** Teal is calm, reads as "press here" without the alarm of red or the
+generic look of default blue, and keeps 7.6:1 on white. The accent marks *today*
+and nothing else, so it is learnt once. Rejected: keeping the ember top bar (a
+coloured bar competes with every state colour below it); a dark sidebar (heavier
+than the content it frames). Values: the token block in `main.css`; every text
+pair is checked at 4.5:1 or more and every control edge at 3:1.
+
+**D4. Light sidebar, white top bar.** The page's own content carries the colour.
+Applies to: `templates/base.html`, the SHELL and TOPBAR sections of `main.css`.
+
+**D5. Navigation by group, with icons and words.** "My time" and "Team" are
+plain group names, not links; every entry has an icon *and* its name. "Start"
+appears only for an account with no timesheet, because for everybody else it is
+the same page as Timesheet. Requests is first under Team because it is what
+needs a manager's attention; its count is a badge with screen-reader text.
+"People" (accounts) is renamed "Accounts", so it is no longer confused with
+"Employees". "Absence calendar" is "Who is off".
+
+**D6. The top bar says where you are; the page says what you can do.** The
+`<h1>` is the page name and what it shows ("Timesheet November 2026"),
+separated by weight and space, not a dash. Help, clocking in and out and the
+language are in the bar because they are about the person, not the page.
+
+**D7. Clocking in and out is quiet until it is running.** It is rarely used: a
+small secondary "Clock in" when nothing runs; a green label with the start time
+and the time so far, and "Clock out", while a shift runs. The words are the
+timesheet's own: Kommen and Gehen in German.
+
+**D8. Help: a "?" for one sentence, a Help panel per page, a Help page for
+everything.** The "?" is a toggletip (click, tap, Enter; Escape or outside
+closes; never hover only; never the native `title`). It sits at a column or
+section heading, never once per row. The Help panel shows the current page's
+section; the Help page (`/help/`) holds all sections the role needs, from the
+same partials, so every sentence exists once. No onboarding tour.
+
+**D9. The timesheet keeps its grid and gains the two obvious actions per day.**
+A day with nothing entered and a roster shows the rostered times, **Confirm**
+and **Change**. A day with nothing rostered shows **Enter times**. A day with
+times shows them as pairs, and pressing them opens the day.
+Rejected: a list of day cards on tablets (loses the column that is read down,
+which is how people check a month); a separate "confirm the week" (needs a
+decision, see Proposals).
+
+**D10. One day editor replaces three pop-ups.** Times, break, correction and
+note for one day, in one dialog, saved together. The three pop-ups each saved
+part of a day that is read as one (the break depends on the times; the
+correction comes after the break). "Save and next day" makes entering a run of
+days fast by keyboard.
+
+**D11. Times are entered as In/Out pairs, one line per stretch.** The server
+still receives a sequence of comings and goings (`apps/timesheets/bookings.py`
+is unchanged); the editor writes each line as an In and, if filled, an Out.
+"Two comings in a row" cannot be typed at all. Rejected: the punch list with a
+Coming/Going toggle per line (it asked people to think in punches, which is a
+terminal's model, not a person's).
+
+**D12. Cells the server redraws are rendered by the server.** After a save the
+response carries each changed cell already rendered from the page's own
+partials (`templates/timesheets/_*_cell.html`). The script puts them in place
+and never builds a cell. So a cell looks the same after a save as after a
+reload, by construction. Applies to any future page that repaints after a save.
+
+**D13. The timesheet chooses columns by the room it has** (a container query on
+`.month-wrap`), not by the window width, because the sidebar comes and goes. At
+1200px of table every column has its own; from 900 to 1199px the note moves
+into a second line of the Times cell; under 900px break and correction follow;
+under 640px it scrolls sideways inside its frame. Nothing is dropped.
+
+**D14. Absence states are told apart by shape, word and icon, never colour or
+an edge alone.** Approved: filled. Waiting: outline with a dashed edge and an
+hourglass in labels. Cancellation asked for (still in force): filled and
+striped, with an undo arrow in labels. Half day: lower part filled. The colour
+says the kind (holiday, sickness, time off in lieu, closure). The same rules on
+every page that draws an absence.
+
+**D15. Time off leads with what is left and what is waiting.** Entitlement,
+approved, waiting and left as plain figures with one proportion bar; the
+requests still with the manager next, each with what can be done about it; then
+the calendar. "Request holiday" and "Enter sickness" are buttons at the top as
+well as a tap on a day, because a first-time user does not know the calendar is
+the control.
+
+**D16. Special leave is a choice in the same dialog**, with its kind chosen
+there. Rejected: a second dialog behind a second button (two places to look for
+one task).
+
+**D17. Saves announce themselves in a toast at the bottom of the screen.**
+Success fades after five seconds; failure stays until dismissed. The region is
+`role="status"`. Rejected: a status line at the top of the timesheet (out of
+sight when the edited day is near the bottom).
+
+**D18. German uses "du".** The staff of a kindergarten use "du" with each other
+and the app is their tool, not a letter from the employer. The catalogue used
+"Sie" before the overhaul; the timesheet, Time off, the shell and Help are
+converted in Phase 1 and everything else in Phase 2.
+
+*(Checkpoint feedback will be recorded here.)*
+
+## Tokens
+
+All in the token block at the top of `static/css/main.css`. Names only here.
+
+**Ground**: `--c-canvas` (page), `--c-surface` (tables, dialogs, inputs, top bar),
+`--c-sunken` (weekend rows, quiet areas), `--c-sidebar`, `--c-hover` (row or quiet
+control under the pointer), `--c-line` (between surfaces), `--c-line-soft`
+(between rows), `--c-line-strong` (the edge of a control; meets 3:1).
+
+**Text**: `--c-ink` (body, headings), `--c-ink-2` (secondary), `--c-ink-3`
+(quiet text, placeholders; still 4.5:1 on canvas and sunken), `--c-ink-faint`
+(decoration only, never text that must be read).
+
+**Action**: `--c-primary` (buttons, links, focus ring, current item),
+`--c-primary-hover`, `--c-primary-soft` (ground of a selected thing),
+`--c-on-primary`.
+
+**Today**: `--c-accent`, `--c-accent-soft`. Only for "where you are in time".
+
+**Meaning**: `--c-ok` / `--c-ok-soft` (approved, saved, positive balance),
+`--c-wait` / `--c-wait-soft` / `--c-wait-line` (waiting for a decision),
+`--c-danger` / `--c-danger-soft` (errors, refusals, destroying actions),
+`--c-neg` (a negative balance: same value as danger, separate name because
+being behind is not an error), `--c-breach` / `--c-caution` and their soft
+steps (working time limits, flagged never refused), `--c-info-soft` (a neutral
+notice).
+
+**Absence kinds**: `--c-holiday` (holiday and special leave), `--c-sick`,
+`--c-lieu` (time off in lieu), `--c-closure`, each with `-soft`. Components set
+`--kind` / `--kind-soft` from these and draw states from the pair.
+
+**Translucent, on purpose**: `--fillable-bg`, `--fillable-line` (an empty cell
+that can be filled, over three different row grounds), `--c-scrim`,
+`--c-on-dark-hover`, `--c-stripe`.
+
+**Scales** (closed; a missing step is added to the scale, never written raw):
+`--space-1…10`, `--text-2xs…4xl` (body is `--text-md`, tables `--text-base`;
+`--text-2xs` never for text that must be read), `--radius-xs…lg` and
+`--radius-pill` (count badges only), `--shadow-sm/md/lg` (row highlight,
+menus, dialogs; nothing on the page itself floats), `--dur-1…5`, `--z-*`
+(named layers; never a raw z-index).
+
+**Controls**: `--control-h`, `--control-h-sm`, `--tap`. They grow to 44px under
+`(pointer: coarse)`, so every control is a comfortable touch target on a tablet
+without making the laptop layout loose.
+
+`config/tests.py::TestTheScalesAreClosed` fails on a raw colour, font size,
+spacing, duration or z-index outside the block.
+
+## Components
+
+Each: purpose, when to use and not, markup, script hooks, states, touch,
+keyboard and accessibility, and where it is used.
+
+### Buttons
+Purpose: an action. **Primary** `.button`: the one thing this view is for, at
+most one per view or dialog. **Secondary** `.button button--secondary`: other
+actions. **Quiet** `.button button--quiet`: actions beside content (PDF, CSV,
+"Add a correction"). **Danger** `.button--danger`, `.button--danger-quiet`:
+removes something. **Small** `.button--small`: inside tables and dense rows.
+Label: a verb that names the action ("Request holiday", never "OK"), with an
+icon before it when the icon helps recognition. Busy: the script sets
+`disabled`, `aria-busy="true"` and `.is-busy` and says "Saving". Touch: height
+from `--control-h`. Example: `templates/timesheets/_times_cell.html`.
+
+### Icon button
+`.icon-button` (`--quiet` without an edge). Only for an icon whose meaning is
+unmistakable (chevrons, close ×) and always with `aria-label`. A disabled
+arrow is a `<span class="icon-button" aria-disabled="true">`. Example:
+`templates/_month_picker.html`.
+
+### Icons
+`{% icon "name" %}` in templates (builtin, no load), `window.ttIcon(name)` in
+scripts. Lucide line icons from `static/icons/ui.svg`, `currentColor`, sized in
+em. Decorative by default; pass `label="…"` only for an icon that stands alone
+outside a labelled control. To add one see [Technical constraints](#technical-constraints).
+
+### Fields
+A `.field` holds a `<label>`, the control (`.input` or any form control), an
+optional `.field-help` and a `.field-error` (empty until there is an error,
+`role="alert"`). Required fields say "(required)" in the label; optional ones
+"(optional)". Errors set `aria-invalid="true"` on the control and say what is
+wrong and what to do. Times use `data-time-input="clock"` (normalised on blur
+by `timeinput.js`); durations `data-duration-input`. Never `type="time"` or
+`type="number"` (CLAUDE.md says why). On touch, inputs are 16px so iOS does not
+zoom. Example: `templates/timesheets/_day_editor.html`.
+
+### Choice set
+A few mutually exclusive options as buttons: `<fieldset class="choice-set">`
+with `<label class="choice"><input type="radio"><span>{% icon "check" cls="choice-mark" %}Word</span></label>`.
+The check shows the chosen one by shape as well as colour. Example: the kind
+choice in `templates/absences/_book_dialog.html`.
+
+### Status labels
+`.pill` plus one modifier per meaning, small radius, word always present:
+kinds `pill--holiday` / `--special` / `--sick` / `--overtime` / `--closure`,
+public holiday `pill--public` with the sun icon, `pill--muted` for a neutral
+fact. Waiting: add `is-pending` and the hourglass icon. Cancellation asked for:
+`is-pending` and the undo icon. Request states as words with icons:
+`templates/absences/_absence_state.html` (`.state--ok`, `--wait`, `--no`,
+`--off`). Use these partials; do not invent a new label for an existing state.
+
+### Notices
+`<div class="notice notice--{info|success|warning|error|wait}">{% icon … %}<span class="notice-text">…</span></div>`.
+A sentence the page needs read: what happened, or what is wrong and what to do.
+Django messages render this way automatically (`base.html`), with a dismiss
+button from `shell.js`. No coloured edge stripe.
+
+### Toasts
+`window.ttToast(text)` and `window.ttToast(text, {error: true})`. The result of
+a save done in place (no reload). Failure toasts stay until dismissed. Not for
+anything that must be read before acting: that is a notice.
+
+### Dialogs
+Markup: `.modal-overlay` > `.modal[role=dialog][aria-modal][aria-labelledby]` >
+`.modal-head` (title, close icon button) + `.modal-body` or a `.modal-form`
+holding `.modal-scroll` and `.modal-actions`. Always opened through
+`window.modalController(overlay, {beforeClose, onClose, backdropCloses})`,
+which traps focus, returns it, and closes on Escape. `beforeClose` may refuse
+and ask first (the day editor does when something typed would be lost). A
+dialog with input sets `backdropCloses: false`, so a stray tap does not lose
+it. Confirmations: `window.appConfirm({title, body, accept, danger})` or a form
+with `data-confirm`, `data-confirm-title`, `data-confirm-accept`. On touch the
+dialog sits at the top and is capped at the visible height (`--vvh`), so the
+on-screen keyboard never covers the field or the buttons.
+
+### The "?" toggletip
+`{% include "_tip.html" with label=_("Word") text=_("One or two sentences.") %}`.
+Behaviour in `shell.js`, delegated, so it works in redrawn cells and in
+dialogs. One per heading, never per row.
+
+### Data table
+`<div class="data-table-wrap"><table class="data-table">`. Column headings in
+sentence case. Figures in `td.numeric` (right-aligned, tabular). Row headers
+`th[scope=row]`. Dense views (timesheet, calendars, roster) have their own
+sections in `main.css` and follow the same rules.
+
+### Facts
+`<dl class="facts"><div class="fact"><dt class="fact-label">…</dt><dd class="fact-value">…</dd></div></dl>`.
+A few labelled figures in a line at the size of a heading, not a dashboard
+tile. Example: the top of the timesheet.
+
+### Pickers
+`templates/_month_picker.html`, `templates/_employee_picker.html`. Arrows
+either side of a `<details class="picker-pop">` holding links; works without
+script. Disabled arrows at the ends of a list, never wrapping.
+
+### Empty state
+`<div class="empty-state"><h3>What will be here</h3><p>One sentence.</p><button class="button">The first step</button></div>`.
+Every empty list says what it will hold and offers the first step.
+
+### Save state on a cell
+A note box being saved has `.is-saving`; one that failed has `.is-failed` and
+`aria-invalid`, keeps what was typed, and a failure toast says why.
+
+## Layout and interaction
+
+**Page**: top bar (`<h1>`), then `.page-head` (the page's buttons, right), then
+`.toolbar` (pickers left, page links right), then facts, notices, content.
+`.content--wide` for grids; prose and forms keep the reading measure.
+
+**Navigation**: the sidebar is fixed at 1200px and wider, off-canvas behind the
+menu button below. The current entry has `aria-current="page"`.
+
+**Dense views**: compact rows of fixed height, figures in tabular digits read
+down a column, weekends on `--c-sunken`, today in the accent with the word
+"Today". On touch, rows and controls grow to 44px.
+
+**Forms**: labels above fields; required and optional said in the label; help
+under the field; errors under the field and on the field; the primary button
+first in the footer.
+
+**Saving**: either a form post with a message after the reload (absences,
+settings), or a save in place with a toast (the timesheet). A save in place
+never leaves something looking saved that was not.
+
+**Confirmations**: only for actions with wide or lasting effects. Say what will
+happen and to whom, in the title and body; the button names the action
+("Lock month"); never suggest something can be undone if it cannot.
+
+**Responsive**: tablets get the full layout with touch-sized controls; the
+timesheet folds columns into a second line rather than dropping them; dialogs
+sit at the top on touch screens.
+
+**PDF**: to be written in Phase 2.
+
+## Text
+
+**Voice**: German uses **du**. Plain everyday words, short sentences, no
+filler, no exclamation marks, no "Oops".
+
+**No dashes as punctuation** in either language: no em dash, no en dash, no
+spaced hyphen, no dash as an empty value. Ranges are "bis" / "to", or separated
+by layout (the Times cell uses an arrow icon with "bis" for screen readers).
+Hyphens in words (E-Mail) and minus signs on numbers are fine. An empty value is
+an empty cell.
+
+**Buttons** name their action. **Errors** say what is wrong and what to do,
+next to where it happened.
+
+**Every string is translated**, in templates (`{% translate %}`,
+`{% blocktranslate %}`, `_("…")` in tag arguments), Python (`gettext`, bound
+to a name before use in an f-string) and JavaScript (`gettext`, one line). New
+German goes in a table under `tools/` (`translations_de_ui.py` for the
+overhaul's strings), never in the `.po`. The commands are in CLAUDE.md.
+
+### Glossary
+
+One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
+
+| Concept (what the code means) | Was (EN / DE) | Now (EN / DE) | Why |
+|---|---|---|---|
+| The month page of one person's hours | Timesheet / Stundenzettel | Timesheet / Stundenzettel | Known word, kept |
+| A day's comings and goings (`DayRecord.bookings`, stored as `WorkSegment` pairs) | Bookings / Buchungen | Times / Zeiten | People think "my times", not "bookings" |
+| One stretch's start and end | Coming, Going / Kommen, Gehen | In, Out / Kommen, Gehen | The German pair is the everyday stamping vocabulary; English "In/Out" is shorter than Coming/Going |
+| Clocking a start or stop now | Start, Stop / Start, Beenden | Clock in, Clock out / Kommen, Gehen | Same act as an In or an Out |
+| Break deducted (`break_minutes`) | Break / Pause | Break / Pause | Kept |
+| Break typed over the rules | (amber figure) | Break, marked with a pencil, "entered by hand" | Pencil says "typed", colour not needed |
+| `correction_minutes` + reason, after the break | Correction / Korrektur | Correction / Korrektur | Kept; the "?" says what it is |
+| `counted_minutes`: worked after break, with correction | Actual / Ist | Worked / Gearbeitet | "Ist" is accounting jargon |
+| `contracted_minutes`: the contract's hours for the day less what an approved absence credits | Supposed / Soll | Target / Soll | "Soll" is everyday German; "Planned" was rejected because it reads as the roster |
+| Day saldo: worked minus target | Saldo / Saldo | Difference / Plus/Minus | "Saldo" is jargon; "Plus/Minus" is how staff say it |
+| Running saldo / `hours_balance` | Running / Laufend; Hours balance / Stundensaldo | Balance, Hours balance / Stundenkonto | "Stundenkonto" is the everyday German word |
+| Note on a day | Comment / Bemerkung | Note / Notiz | Shorter, everyday |
+| The status cell (absence of the day) | Status / Status | Absence / Abwesenheit | Says what is chosen there |
+| `AbsenceKind.OVERTIME` | Time off in lieu / Überstundenausgleich | unchanged | Precise and understood |
+| `Balance.entitlement` | Off days / Urlaubstage | Entitlement / Anspruch | It is the entitlement including carry-over |
+| `Balance.taken` (approved, including future days) | Taken / Genommen | Approved / Genehmigt | Future approved days are not "taken" yet |
+| `Balance.pending` | Waiting for approval | Waiting / Wartet | Short; the state word stays "Waiting for approval" |
+| `Balance.remaining` | Unused off days / Resturlaub | Left / Übrig | Everyday |
+| Special leave entitlement | Extra off days / Sonderurlaubstage | Special leave / Sonderurlaub | The legal and everyday word |
+| `RequestStatus.CANCELLING` | Cancellation requested / Rücknahme beantragt | unchanged | |
+| Withdraw (undecided) / Ask to cancel (approved) | unchanged | Withdraw request / Ask to cancel | Two different acts, two different words |
+| The Time off page | My time off / Meine Abwesenheiten | Time off / Abwesenheit | |
+| Audit trail of my records | My history / Meine Historie | My history / Mein Verlauf | "Verlauf" is everyday |
+| Accounts (settings) | People / Personen | Accounts / Benutzerkonten | Was confused with Employees |
+| Absence calendar (team) | Absence calendar | Who is off / Wer ist abwesend | Names the question it answers |
+| Locked day | locked / gesperrt | unchanged | |
+| Rostered times | roster / Dienstplan | unchanged | |
+
+### Explaining things
+
+In order of preference: (1) a self-explanatory label or layout; (2) a "?" with
+one or two sentences at the heading; (3) a section in Help. What must be known
+before an action with consequences is on the page, not in a "?".
+
+**Help** lives in `templates/help/_<topic>.html`. A page sets
+`{% block help %}{% include "help/_<topic>.html" %}{% endblock %}` and
+`{% block help_anchor %}#<topic>{% endblock %}`; `templates/help/index.html`
+includes the same partial, shown only to roles that can open the page. Each
+help partial lists, in a comment, the code its statements were checked against.
+
+## Banned patterns
+
+From the overhaul brief, plus what this app adds:
+
+- Purple, indigo or blue-to-purple gradients; gradient text; framework default colours.
+- Glass or blur effects, glows, decorative blobs, large soft shadows.
+- Emoji or sparkle icons; symbol characters as icons (✓, 🔒, ×, →): use `{% icon %}`.
+- Icons in tinted circles or squares as decoration.
+- Everything boxed in cards; cards in cards. A card only for a separate object.
+- Coloured stripes on card or notice edges.
+- Oversized headline numbers; dashboard stat rows with no practical use; hero
+  sections; rows of three identical feature cards.
+- Pill shapes on everything; tiny letter-spaced uppercase labels above headings;
+  decorative italic serif accents.
+- Very large corner radii; bouncing or elastic motion; decorative motion.
+- Filler text, subtitles that repeat the heading, cheerful or vague phrases,
+  exclamation marks, "Oops".
+- **Dashes as punctuation** in user-facing text, in either language.
+- Added here: the native `title` attribute as the only carrier of information;
+  hover-only controls; colour as the only difference between two states; a
+  disabled control with no word saying why nearby.
+
+## Technical constraints
+
+- **CSP**: `script-src 'self'`, `style-src 'self'`, no nonce (`config/csp.py`).
+  No inline `<script>`, no `style="…"`, no `on…=` attributes. A script may set
+  `element.style.x` (CSSOM is allowed); a template may not. Page data crosses
+  over via `json_script`. Proportions can be drawn as SVG attributes (the Time
+  off bar does).
+- **No framework, no build step.** One script per page in `static/js/`,
+  `shell.js` on every page. CSS is the single `main.css`; re-run
+  `collectstatic` after editing it or any script.
+- **Fonts and icons are local**, with licences in `static/fonts/OFL.txt` and
+  `static/icons/LICENSE-lucide.txt`. To add an icon: add its Lucide name to
+  `ICONS` in `tools/build_icons.py`, run it against an unpacked
+  `lucide-static` package, commit `static/icons/ui.svg`.
+- **Markup a script redraws is rendered by the server** from the same partial
+  as the page (D12). A script may show, hide and move server-rendered elements
+  and set numbers and attributes; it does not compose sentences (see
+  `absences_year.js`).
+- **Templates**: `{# #}` is single-line only; `_("…")` inside an f-string is
+  never extracted; a JS `gettext()` string is on one line.
+
+## Checklist for new UI
+
+1. Read this guide and the relevant CLAUDE.md rules.
+2. Use existing components and tokens. If none fits, write down why, add the
+   component here and an entry in the decision log.
+3. Write text by the rules above; use glossary terms; add German to a table in
+   `tools/`; run the catalogue commands; no missing or fuzzy entries.
+4. Check every state: empty and first use, loading or saving, saved, failed,
+   validation error, locked, read only, waiting, no permission, long names,
+   many rows.
+5. Check the viewports in the table above, with touch emulation on tablets, in
+   German and English, at 200% zoom, keyboard only.
+6. Check the CSP: no console errors or violations.
+7. Run an automated accessibility check and check by hand what it misses
+   (focus order, focus return, names of icon buttons, announced results).
+8. Update the Help partial and this guide in the same change.
+9. Run `uv run pytest`.
+
+## Proposals awaiting a decision
+
+See the checkpoint report; accepted ones are moved to the decision log.

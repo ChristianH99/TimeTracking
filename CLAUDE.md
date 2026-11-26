@@ -53,6 +53,13 @@ timesheet, so answering "am I at work?" needed a navigation first.
 German is the default language and the only one the staff are expected to read;
 English is offered from the topbar globe.
 
+**Read `docs/design.md` before any change to the interface or its wording, follow
+it, and update it in the same change when you add or change a design decision.**
+It holds the users and devices, the design principles, the decision log, what
+each token and component is for, the text rules and the German/English
+glossary, the banned patterns and a checklist for new UI. Where a rule below
+describes the interface and the guide says otherwise, the guide is newer.
+
 **Read `docs/COMPLIANCE.md` before changing anything about breaks, leave or the
 recording of hours.** It lists the German statutes this app runs into, what it
 does about each, and — the useful column — what it does not. Several rules below
@@ -970,10 +977,14 @@ Each of these is here because breaking it produces a page that still renders.
 - **An employee is not an account.** `Employee.user` is nullable, because on day
   one a manager rosters eleven people and not one of them has signed in yet —
   identities arrive from the provider at the moment of a first token and not a
-  second earlier. `Employee.link_by_email` makes the link at sign-in and refuses
-  to guess: it needs a non-empty address on both sides, *exactly one* matching
-  employee, that employee unlinked, and that account unlinked. Anything else and
-  nothing happens, which is visible and fixable rather than silent and wrong.
+  second earlier. `Employee.link_by_username` makes the link at every sign-in.
+  It matches `Employee.username` case-insensitively against the directory name
+  the provider sent (`preferred_username`), falling back to the local username,
+  and refuses to guess: the name must be non-empty, that employee must not be
+  linked to another account, and that account must not be linked to another
+  employee. A directory name is unique, so there is no "exactly one" condition
+  to check. Anything else and nothing happens, which is visible and fixable
+  (a manager links by hand on the employee page) rather than silent and wrong.
 - **`SET_NULL`, never `CASCADE`, from an account to an employee.** Deleting an
   account must not take a timesheet with it: somebody who has left still worked
   the hours and payroll may need them for years.
@@ -1303,10 +1314,14 @@ Each of these is here because breaking it produces a page that still renders.
   a superuser-only page. `apps/accounts/models.py` states the trade at length;
   it was a deliberate reversal and should not be quietly undone in either
   direction.
-- **Identity is the OIDC `sub`, never e-mail.** The one exception — linking a
-  token to an existing local account by address — is hedged about with four
-  conditions in `SynologyOIDCBackend._account_to_link`, and
-  `Employee.link_by_email` repeats the same shape for the same reason.
+- **Identity is the OIDC `sub`, never e-mail.** The one exception, attaching a
+  token to an existing *local account* by address, is hedged about with four
+  conditions in `SynologyOIDCBackend._account_to_link`: the token carries an
+  address the provider has not marked unverified; exactly one active account
+  has that address; that account has a local password; and it is not already
+  linked to another identity. Otherwise the login creates its own account.
+  Employees are never matched by e-mail: `Employee.link_by_username` matches
+  the directory name (see "An employee is not an account").
 - **The SSO settings page must never be able to lock everybody out.** The local
   password form stays reachable at `?local=1` whatever is configured.
 
@@ -1387,7 +1402,8 @@ targets**, so a page added next month is covered the day it lands:
   cross-employee doors by hand. Its route-reverser fails loudly on a route it
   cannot reverse rather than skipping it, because a skipped route is an
   unchecked route.
-- `apps/employees/tests.py` holds the four conditions on `link_by_email`, the
+- `apps/employees/tests.py` holds the conditions on `link_by_username`
+  (`TestLinkingAnAccountToAnEmployee`), the
   manager/staff split, and a sweep that renders *every* page of somebody's
   contract. That sweep is there because of a real crash: the contract page named
   a figure its view never supplied, `hhmm_signed` was handed the empty string,
@@ -1466,10 +1482,7 @@ recognises them as decided rather than missed.
   records what was left on 31 December; expiry happens on 31 March to whatever
   of it is still there. Expiring early is refused — the days are the employee's
   until the morning after, and there is no undo.
-- **Absence is not added back as time worked.** A week containing a holiday shows
-  fewer hours worked than contracted, with the reason named on the row. This app
-  reports hours; it is not payroll, and a "credit" that guessed the contracted
-  length of an absent day would be inventing figures somebody pays against.
+
 - **The week starts on Monday and it is not a setting.** Germany's week starts on
   Monday and `date.weekday()` numbers it that way, so a weekday index never needs
   converting. A configurable first day would mean every seven-long list in the
