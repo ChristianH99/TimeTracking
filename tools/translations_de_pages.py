@@ -925,7 +925,7 @@ AUDIT = {
 
     # -- the page --------------------------------------------------------
     "Audit trail": "Änderungsprotokoll",
-    "My history": "Meine Historie",
+    "My history": "Mein Verlauf",
     "every change": "jede Änderung",
     "Every change ever made to your records, and who made it. Nothing here can be edited or removed — not by a manager, not by whoever runs the software. If a figure on your timesheet is not what you entered, this page says who changed it and what it was before.":
         "Jede Änderung, die je an Ihren Aufzeichnungen vorgenommen wurde, und von wem. Nichts davon lässt sich bearbeiten oder löschen — weder durch die Leitung noch durch die Systemverwaltung. Wenn eine Zahl auf Ihrem Stundenzettel nicht die ist, die Sie eingetragen haben, steht hier, wer sie geändert hat und was vorher dort stand.",
@@ -949,7 +949,7 @@ AUDIT = {
     # names exactly the placeholders its msgid does — sharing would be a file
     # that refuses to compile.
     "Page %(page)s of %(total)s": "Seite %(page)s von %(total)s",
-    "History": "Historie",
+    "History": "Verlauf",
 
     # -- the export page --------------------------------------------------
     "Export": "Export",
