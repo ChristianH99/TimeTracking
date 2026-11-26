@@ -1,0 +1,1 @@
+{% load i18n %}{% if absence.start_date == absence.end_date %}{{ absence.start_date|date:"D d.m.Y" }}{% else %}{% blocktranslate with start=absence.start_date|date:"d.m." end=absence.end_date|date:"d.m.Y" %}{{ start }} to {{ end }}{% endblocktranslate %}{% endif %}

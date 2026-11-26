@@ -1,0 +1,108 @@
+{% load i18n %}
+{% comment %}**The Time off dialog.** One dialog for the whole year with two
+halves, of which exactly one is shown: a booked day says what it is and what can
+be done about it; a free day asks what it should be.
+
+**Special leave is one of the choices now**, with its kind picked right there.
+It used to be a second dialog, because it is the one kind that has to name the
+entitlement it comes from; a select that appears when it is chosen does that
+without a second place to look for it. Only offered to somebody granted at
+least one kind.
+
+**The button says what it does** for the kind chosen: "Request holiday",
+"Report sickness". All its labels and hints are rendered here and shown or
+hidden by absences_year.js, which writes no text of its own.{% endcomment %}
+<div class="modal-overlay" id="book-modal" hidden data-book-modal>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="book-title">
+    <div class="modal-head">
+      <h2 class="modal-title" id="book-title" data-book-title></h2>
+      <button type="button" class="icon-button icon-button--quiet modal-x" data-book-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+    </div>
+
+    <div class="modal-form" data-book-existing hidden>
+      <div class="modal-scroll">
+        <dl class="book-facts">
+          <div><dt>{% translate "What" %}</dt><dd><span data-book-what></span> <span class="pill pill--muted" data-book-half hidden>{% translate "half day" %}</span></dd></div>
+          <div><dt>{% translate "When" %}</dt><dd class="num" data-book-when></dd></div>
+          <div><dt>{% translate "State" %}</dt><dd data-book-state></dd></div>
+        </dl>
+        {% comment %}Said before the button, on a booking of several days: the
+        whole booking goes, not the day that was tapped.{% endcomment %}
+        <div class="notice notice--warning" data-book-group hidden>{% icon "info" %}<span class="notice-text">{% translate "These days were requested together and can only be taken back together. The whole booking goes, not just the day you tapped." %}</span></div>
+        <p data-book-note-withdraw hidden>{% translate "Your manager has not decided yet. If you withdraw it, the request is removed and stays in your list as withdrawn." %}</p>
+        <p data-book-note-ask hidden>{% translate "This is approved, so your manager decides whether it can be cancelled. Until then it stays approved: the days stay booked and the hours stay credited." %}</p>
+        <p data-book-note-waiting hidden>{% translate "You have asked to cancel this. It stays approved until your manager decides. There is nothing more to do." %}</p>
+      </div>
+      <form method="post" data-book-cancel-form class="modal-actions">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ year }}">
+        <button type="submit" class="button" data-book-withdraw hidden>{% icon "undo-2" %}{% translate "Withdraw request" %}</button>
+        <button type="submit" class="button" data-book-ask hidden>{% translate "Ask to cancel" %}</button>
+        <button type="button" class="button button--quiet modal-actions-end" data-book-close>{% translate "Close" %}</button>
+      </form>
+    </div>
+
+    <form method="post" action="{% url 'absences:book' %}" class="modal-form" data-book-new hidden>
+      {% csrf_token %}
+      <input type="hidden" name="year" value="{{ year }}">
+      <div class="modal-scroll">
+        <fieldset class="choice-set">
+          <legend>{% translate "What is it?" %}</legend>
+          <label class="choice"><input type="radio" name="kind" value="holiday" checked data-book-kind><span>{% icon "check" cls="choice-mark" %}{% translate "Holiday" %}</span></label>
+          <label class="choice"><input type="radio" name="kind" value="sick" data-book-kind><span>{% icon "check" cls="choice-mark" %}{% translate "Sick" %}</span></label>
+          <label class="choice"><input type="radio" name="kind" value="overtime" data-book-kind><span>{% icon "check" cls="choice-mark" %}{% translate "Time off in lieu" %}</span></label>
+          {% if special_types %}<label class="choice"><input type="radio" name="kind" value="special" data-book-kind><span>{% icon "check" cls="choice-mark" %}{% translate "Special leave" %}</span></label>{% endif %}
+        </fieldset>
+
+        <p class="field-help book-hint" data-book-hint="holiday">{% translate "Comes out of your holiday once it is approved." %}</p>
+        <p class="field-help book-hint" data-book-hint="sick" hidden>{% translate "Never costs holiday. Your manager approves it like any absence, and the hours for those days are only credited once it is approved. Only the dates are recorded, never a reason." %}</p>
+        <p class="field-help book-hint" data-book-hint="overtime" hidden>{% translate "Costs no holiday. No hours are credited: the day is paid for with your overtime." %}</p>
+        <p class="field-help book-hint" data-book-hint="special" hidden>{% translate "Comes out of the kind of special leave you choose, not out of your holiday." %}</p>
+
+        {% if special_types %}
+          <div class="field" data-book-special hidden>
+            <label for="book-special-type">{% translate "Kind of special leave" %}</label>
+            <select id="book-special-type" name="special_type" class="input" data-book-special-type>
+              {% for grant, entitled, taken, left in special %}
+                <option value="{{ grant.leave_type.pk }}">{% blocktranslate with name=grant.leave_type.name left=left %}{{ name }} ({{ left }} left){% endblocktranslate %}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="book-start">{% translate "From" %}</label>
+            <input type="date" id="book-start" name="start_date" class="input" required data-book-start>
+          </div>
+          <div class="field">
+            <label for="book-end">{% translate "To (inclusive)" %}</label>
+            <input type="date" id="book-end" name="end_date" class="input" required data-book-end>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="checkbox-row" for="book-half">
+            <input type="checkbox" id="book-half" name="is_half_day" value="1" data-book-halfday>
+            {% translate "Half a day" %}
+          </label>
+          <span class="field-help" data-book-half-help>{% translate "Only possible when From and To are the same day." %}</span>
+        </div>
+
+        <div class="field" data-book-note-field>
+          <label for="book-note">{% translate "Note for your manager" %} <span class="field-optional">{% translate "(optional)" %}</span></label>
+          <input type="text" id="book-note" name="reason" class="input" maxlength="200" autocomplete="off" data-book-note>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="button" data-book-submit>
+          <span data-book-submit-for="holiday">{% translate "Request holiday" %}</span>
+          <span data-book-submit-for="sick" hidden>{% translate "Enter sickness" %}</span>
+          <span data-book-submit-for="overtime" hidden>{% translate "Request time off in lieu" %}</span>
+          <span data-book-submit-for="special" hidden>{% translate "Request special leave" %}</span>
+        </button>
+        <button type="button" class="button button--quiet modal-actions-end" data-book-cancel>{% translate "Cancel" %}</button>
+      </div>
+    </form>
+  </div>
+</div>

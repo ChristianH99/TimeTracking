@@ -1,537 +1,265 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Time off" %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% translate "My time off" %}{% endblock %}
+{% block title %}{% translate "Time off" %}: {{ year }}{% endblock %}
+{% block page_title %}{% translate "Time off" %}{% endblock %}
 {% block page_subtitle %}{{ year }}{% endblock %}
-{% comment %}Twelve months of seven columns do not fit the app's reading
-measure. The same exception the timesheet takes, and for the same reason: a
-grid that scrolls sideways at every window size is one nobody sees the
-right-hand half of.{% endcomment %}
 {% block content_class %} content--wide{% endblock %}
+{% block help %}{% include "help/_timeoff.html" %}{% endblock %}
+{% block help_anchor %}#time-off{% endblock %}
 
-{% comment %}**Extra off days are the one thing asked for from a button.** They
-are not chosen by looking at a year — the date is whatever the funeral or the
-move forces — and the question that has to be answered before anything else is
-which entitlement they come out of, which is a list and not a day. Everything
-else on this page is asked for by clicking the day it is on.
-
-Nothing here at all for somebody who has been granted no special type: a form
-whose only possible outcome is a refusal is worse than no button.{% endcomment %}
-{% block page_actions %}{% if can_ask_special %}<button type="button" class="button" data-special-open>{% translate "Ask for extra off days" %}</button>{% endif %}{% endblock %}
+{% comment %}**The two things people come here to do are buttons at the top.**
+Asking for holiday and entering sickness used to be found only by clicking a
+day in the calendar; the calendar still works that way, and these open the same
+dialog for somebody who has not discovered it yet.{% endcomment %}
+{% block page_actions %}<button type="button" class="button" data-book-open="holiday">{% icon "calendar-plus" %}{% translate "Request holiday" %}</button><button type="button" class="button button--secondary" data-book-open="sick">{% translate "Enter sickness" %}</button>{% endblock %}
 
 {% block content %}
-  <div class="list-toolbar">
-    {% comment %}Two arrows and the year between them. Links, not a select with
-    a Show button beside it: choosing a year is navigation, it works before any
-    script has run, and it is one press rather than three.{% endcomment %}
-    <nav class="year-nav" aria-label="{% translate 'Year' %}">
-      <a class="icon-button" href="?year={{ previous_year }}"
-         title="{{ previous_year }}" aria-label="{{ previous_year }}">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-      </a>
-      <span class="year-nav-label">{{ year }}</span>
-      <a class="icon-button" href="?year={{ next_year }}"
-         title="{{ next_year }}" aria-label="{{ next_year }}">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
-      </a>
+  <div class="toolbar">
+    <nav class="picker" aria-label="{% translate 'Year' %}">
+      <a class="icon-button" href="?year={{ previous_year }}" aria-label="{% blocktranslate with year=previous_year %}Previous year, {{ year }}{% endblocktranslate %}">{% icon "chevron-left" %}</a>
+      <span class="picker-toggle picker-static">{{ year }}</span>
+      <a class="icon-button" href="?year={{ next_year }}" aria-label="{% blocktranslate with year=next_year %}Next year, {{ year }}{% endblocktranslate %}">{% icon "chevron-right" %}</a>
+      {% if year != this_year %}<a class="button button--quiet" href="?year={{ this_year }}">{% translate "This year" %}</a>{% endif %}
     </nav>
-    {% if year != this_year %}
-      <a class="link-button" href="?year={{ this_year }}">{% translate "This year" %}</a>
-    {% endif %}
   </div>
 
-  {% comment %}The three figures the page is opened for, in the order somebody
-  asks them: how many days do I get, how many extra ones do I get, and how many
-  have I still got. Everything after them qualifies one of the three.{% endcomment %}
-  <div class="stat-row">
-    <div class="stat">
-      <span class="stat-value">{{ balance.entitlement }}</span>
-      <span class="stat-label">{% translate "Off days" %}</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ special_entitled }}</span>
-      <span class="stat-label">{% translate "Extra off days" %}</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ balance.remaining }}</span>
-      <span class="stat-label">{% translate "Unused off days" %}</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ balance.taken }}</span>
-      <span class="stat-label">{% translate "Taken" %}</span>
-    </div>
+  {% comment %}**What is left, first, in words and as one bar.** Entitlement,
+  approved, waiting and left, at the size of the text around them; the bar
+  shows the same split for the eye and is never the only way to read
+  it.{% endcomment %}
+  <section class="leave-summary" aria-labelledby="leave-heading">
+    <h2 class="leave-heading" id="leave-heading">{% blocktranslate %}Holiday {{ year }}{% endblocktranslate %}{% include "_tip.html" with label=_("Holiday") text=balance_tip %}</h2>
+    <dl class="facts">
+      <div class="fact"><dt class="fact-label">{% translate "Entitlement" %}</dt><dd class="fact-value">{{ balance.entitlement }}</dd></div>
+      <div class="fact"><dt class="fact-label"><span class="key key--approved" aria-hidden="true"></span>{% translate "Approved" %}</dt><dd class="fact-value">{{ balance.taken }}</dd></div>
+      <div class="fact"><dt class="fact-label"><span class="key key--waiting" aria-hidden="true"></span>{% translate "Waiting" %}</dt><dd class="fact-value">{{ balance.pending }}</dd></div>
+      <div class="fact fact--main"><dt class="fact-label"><span class="key key--left" aria-hidden="true"></span>{% translate "Left" %}</dt><dd class="fact-value">{{ balance.remaining }}</dd></div>
+    </dl>
+    {% if leave_bar %}
+      <svg class="leave-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <rect class="leave-bar-left" x="0" y="0" width="100" height="4"></rect>
+        <rect class="leave-bar-approved" x="0" y="0" width="{{ leave_bar.approved|stringformat:'s' }}" height="4"></rect>
+        <rect class="leave-bar-waiting" x="{{ leave_bar.waiting_x|stringformat:'s' }}" y="0" width="{{ leave_bar.waiting|stringformat:'s' }}" height="4"></rect>
+      </svg>
+    {% endif %}
     {% if balance.pending %}
-      <div class="stat stat--pending">
-        <span class="stat-value">{{ balance.pending }}</span>
-        <span class="stat-label">{% translate "Waiting for approval" %}</span>
-      </div>
+      <p class="help">{% blocktranslate with left=balance.remaining_if_all_approved %}If everything waiting is approved, {{ left }} days are left.{% endblocktranslate %}</p>
     {% endif %}
-    {% if balance.sick_days %}
-      <div class="stat">
-        <span class="stat-value">{{ balance.sick_days }}</span>
-        <span class="stat-label">{% translate "Sick days" %}</span>
-      </div>
+    {% if balance.sick_days or balance.overtime_days %}
+      <p class="help">
+        {% if balance.sick_days %}{% blocktranslate with days=balance.sick_days %}Sick this year: {{ days }} days.{% endblocktranslate %} {% endif %}
+        {% if balance.overtime_days %}{% blocktranslate with days=balance.overtime_days %}Time off in lieu: {{ days }} days.{% endblocktranslate %} {% endif %}
+        {% translate "Neither costs holiday." %}
+      </p>
     {% endif %}
-  </div>
+  </section>
 
-  {% comment %}The line that explains the entitlement figure above. Without it,
-  somebody whose balance is 24 in one year and 29 in the next has no way to tell
-  a carry-over from a mistake — and the figure they cannot explain is the one
-  they will report as a bug. apps/absences/carryover.py holds the reasoning.
-  {% endcomment %}
+  {% comment %}Carry-over, said where the figure it changes is. Without it a
+  balance of 24 one year and 29 the next looks like a mistake.{% endcomment %}
   {% if balance.carried_days or balance.carried_lost %}
-    <p class="notice{% if balance.expiring_soon %} notice--warning{% endif %}">
-      {% if balance.carried_days %}
-        {% blocktranslate with days=balance.carried_days year=year|add:"-1" %}{{ days }} day(s) were carried over from {{ year }}.{% endblocktranslate %}
-        {% if balance.expiring_soon %}
-          <strong>
-            {% blocktranslate with date=balance.expiring_soon|date:"d.m.Y" %}They lapse on {{ date }}.{% endblocktranslate %}
-          </strong>
-        {% elif balance.carried.statutory_deadline and balance.carried.expires_statutory %}
-          {% blocktranslate with date=balance.carried.statutory_deadline|date:"d.m.Y" %}They lapse on {{ date }}.{% endblocktranslate %}
-        {% else %}
-          {% translate "They do not expire." %}
-        {% endif %}
-      {% endif %}
-      {% if balance.carried_lost %}
-        {% blocktranslate with lost=balance.carried_lost date=balance.carried.forfeited_on|date:"d.m.Y" %}{{ lost }} day(s) lapsed on {{ date }} and are no longer available.{% endblocktranslate %}
-      {% endif %}
-      {% if balance.carried.extension_reason %}
-        {% blocktranslate with reason=balance.carried.extension_reason %}The deadline was extended: {{ reason }}{% endblocktranslate %}
-      {% endif %}
-    </p>
-  {% endif %}
-
-  {% if balance.pending %}
-    <p class="help">
-      {% blocktranslate with left=balance.remaining_if_all_approved %}Days you have asked for are not taken off yet — a request that is declined has not been spent. If everything waiting is approved you will have {{ left }} left.{% endblocktranslate %}
-    </p>
-  {% endif %}
-
-  {# ---- the year ---- #}
-  {% comment %}**The calendar is the control.** Clicking a day is how time off
-  is asked for, which is the same argument the timesheet's status cell makes: a
-  form with two date boxes cannot answer the question somebody actually has when
-  they open this page, which is never "what is 14 March" but always "what does
-  this fortnight look like and what have I already got".
-
-  A day that is not a control is not a button — a weekend, a public holiday, a
-  day the contract gives no hours, a day somebody has locked, and a workplace
-  closure, which is the employer's to declare and nobody else's to take back.
-  Inviting somebody to press a control that refuses is worse than a square that
-  quietly says nothing, and the title on it says why it is quiet.{% endcomment %}
-  <div class="year-calendar" data-year-calendar
-       data-today="{{ today|date:'Y-m-d' }}"
-       data-cancel-url="{% url 'absences:request-cancel' 0 %}">
-    {% for month in months %}
-      <table class="cal-month">
-        <caption class="cal-month-name">{{ month.name }}</caption>
-        <thead>
-          <tr>
-            {% for label in weekday_labels %}
-              <th scope="col" class="cal-head">{{ label }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody>
-          {% for week in month.weeks %}
-            <tr>
-              {% for cell in week %}
-                {% if cell %}
-                  <td class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
-                    {% if cell.can_book %}
-                      <button type="button"
-                              class="cal-day cal-day--{{ cell.kind|default:'free' }}{% if cell.is_pending %} is-pending{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"
-                              title="{{ cell.title }}"
-                              data-date="{{ cell.date|date:'Y-m-d' }}"
-                              data-label="{{ cell.label }}"
-                              data-what="{{ cell.what }}"
-                              data-when="{{ cell.when }}"
-                              data-state="{{ cell.state }}"
-                              data-half="{% if cell.is_half %}1{% endif %}"
-                              data-group="{% if cell.is_group %}1{% endif %}"
-                              data-action="{{ cell.action }}"
-                              data-absence="{{ cell.absence.pk|default_if_none:'' }}">{{ cell.day }}</button>
-                    {% else %}
-                      <span class="cal-day cal-day--{{ cell.kind|default:'free' }} is-static{% if cell.is_pending %} is-pending{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"
-                            title="{{ cell.title }}">{{ cell.day }}</span>
-                    {% endif %}
-                  </td>
-                {% else %}
-                  <td class="cal-cell cal-cell--blank"></td>
-                {% endif %}
-              {% endfor %}
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% endfor %}
-  </div>
-
-  {% comment %}The key. Each swatch is a real calendar square — the same
-  classes a day in the grid carries, wrapped in `.cal-cell` so it picks up the
-  same rules. A key drawn by a second set of styles is a key that stops
-  matching the thing it describes the first time either is changed.
-
-  **Extra off days are not in it, because they are not drawn differently.**
-  Sonderurlaub is asked for through its own button and counted against its own
-  entitlement, and neither of those is something a square can say; on the
-  calendar it is a day off like any other day off, and a swatch would be a
-  second green claiming to be a distinction.
-
-  Nor is "a day you were not due to work". That is the one state on the page
-  that needs no key at all — it is every weekend of the year, three hundred and
-  more squares of it, and a legend entry for the *background* is a line
-  explaining what the page has already said a hundred times.{% endcomment %}
-  <ul class="cal-legend">
-    <li><span class="cal-cell"><span class="cal-day cal-day--holiday cal-swatch"></span></span>{% translate "Holiday" %}</li>
-    <li><span class="cal-cell"><span class="cal-day cal-day--overtime cal-swatch"></span></span>{% translate "Time off in lieu" %}</li>
-    <li><span class="cal-cell"><span class="cal-day cal-day--sick cal-swatch"></span></span>{% translate "Sick" %}</li>
-    <li><span class="cal-cell"><span class="cal-day cal-day--closure cal-swatch"></span></span>{% translate "Workplace closed" %}</li>
-    <li><span class="cal-cell"><span class="cal-day cal-day--holiday is-pending cal-swatch"></span></span>{% translate "Waiting for approval" %}</li>
-    <li><span class="cal-cell"><span class="cal-day cal-day--holiday is-half cal-swatch"></span></span>{% translate "Half a day" %}</li>
-  </ul>
-
-  <p class="help">
-    {% translate "Click a day to ask for it off, or to say you were ill. A day drawn in a solid colour has been approved; a dotted one is still with your manager. Weekends, public holidays and days your contract gives no hours are not squares you can book, because they cost you nothing." %}
-  </p>
-
-  {% comment %}How the entitlement was arrived at. On the page rather than left
-  to be asked about, because "why do I have 24 and not 30" is the single most
-  common question a part-time employee has about leave, and the answer is
-  arithmetic they can check.{% endcomment %}
-  <p class="help">
-    {% blocktranslate with days=employee.working_days_per_week full=balance.settings.full_time_days_per_week entitlement=balance.settings.full_time_leave_days %}You work {{ days }} days a week. A full week here is {{ full }} days and carries {{ entitlement }} days of leave, so yours is that share of it. Days you are not due to work, and public holidays, never come out of it.{% endblocktranslate %}
-    {% blocktranslate with this_year=balance.this_year %}This year is worth {{ this_year }} days, worked out from every contract that was in force during it — so a change to your hours part-way through moves it, and so does joining or leaving part-way through.{% endblocktranslate %}
-  </p>
-
-  {% if special %}
-    <h2 class="form-section">{% translate "Extra off days" %}</h2>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th scope="col">{% translate "Type" %}</th>
-          <th scope="col" class="numeric">{% translate "Entitled" %}</th>
-          <th scope="col" class="numeric">{% translate "Taken" %}</th>
-          <th scope="col" class="numeric">{% translate "Left" %}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for grant, entitled, taken, left in special %}
-          <tr>
-            <th scope="row">{{ grant.leave_type.name }}</th>
-            <td class="numeric">{{ entitled }}</td>
-            <td class="numeric">{{ taken }}</td>
-            <td class="numeric">{{ left }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% endif %}
-
-  {# ---- the record ---- #}
-  {% comment %}The calendar draws what is standing; this is the record of every
-  conversation, declined and withdrawn rows included. The two are not the same
-  page furniture said twice — a refusal has a written reply on it, and there is
-  nowhere on a square one line high to put a sentence.{% endcomment %}
-  <h2 class="form-section">{% translate "Everything asked for this year" %}</h2>
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th scope="col">{% translate "From" %}</th>
-        <th scope="col">{% translate "To" %}</th>
-        <th scope="col">{% translate "Reason" %}</th>
-        <th scope="col" class="numeric">{% translate "Days" %}</th>
-        <th scope="col">{% translate "State" %}</th>
-        <th scope="col"></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for absence in absences %}
-        <tr>
-          <td>{{ absence.start_date|date:"d.m.Y" }}</td>
-          <td>{{ absence.end_date|date:"d.m.Y" }}</td>
-          <td>
-            <span class="pill pill--{{ absence.kind }}">
-              {% if absence.kind == 'special' and absence.special_type %}{{ absence.special_type.name }}
-              {% else %}{{ absence.get_kind_display }}{% endif %}
-            </span>
-            {% if absence.reason %}<span class="hint">{{ absence.reason }}</span>{% endif %}
-            {% if absence.is_half_day %}
-              {% comment %}Marked wherever an absence is listed, not only where
-              the day count happens to show 0.5 — "0,5" in a column headed Days
-              is a number somebody reads twice, and the word beside it is what
-              stops them.{% endcomment %}
-              <span class="pill pill--muted">{% translate "half day" %}</span>
+    <div class="notice{% if balance.expiring_soon %} notice--warning{% endif %}">
+      {% icon "info" %}
+      <div class="notice-text">
+        <p>
+          {% if balance.carried_days %}
+            {% blocktranslate with days=balance.carried_days year=year|add:"-1" %}{{ days }} days are carried over from {{ year }}.{% endblocktranslate %}
+            {% if balance.expiring_soon %}
+              <strong>{% blocktranslate with date=balance.expiring_soon|date:"d.m.Y" %}Use them by {{ date }}, or they lapse.{% endblocktranslate %}</strong>
+            {% elif balance.carried.statutory_deadline and balance.carried.expires_statutory %}
+              {% blocktranslate with date=balance.carried.statutory_deadline|date:"d.m.Y" %}They lapse after {{ date }}.{% endblocktranslate %}
+            {% else %}
+              {% translate "They do not lapse." %}
             {% endif %}
-            {% if absence.decision_note %}
-              <span class="hint">{% translate "Reply:" %} {{ absence.decision_note }}</span>
-            {% endif %}
-          </td>
-          <td class="numeric">{{ absence.working_days }}</td>
-          <td>
-            {% comment %}A cancellation wears the waiting colour, because that is
-            what it is — but the row underneath it is still booked, which is why
-            the button beside it says so rather than offering to ask
-            again.{% endcomment %}
-            <span class="pill pill--{% if absence.status == 'approved' %}ok{% elif absence.status == 'requested' or absence.status == 'cancelling' %}pending{% else %}off{% endif %}">
-              {{ absence.get_status_display }}
-            </span>
-          </td>
-          <td>
-            {% comment %}**Two different acts behind one column.** Nothing a
-            manager has not answered is theirs yet, so it is withdrawn outright;
-            something they have approved is a day the roster was built around, so
-            it is *asked* for and waits on their list. A closure is neither: the
-            employer declared it.{% endcomment %}
-            {% if absence.kind != 'closure' %}
-              {% if absence.status == 'requested' %}
+          {% endif %}
+          {% if balance.carried_lost %}
+            {% blocktranslate with lost=balance.carried_lost date=balance.carried.forfeited_on|date:"d.m.Y" %}{{ lost }} days lapsed on {{ date }}.{% endblocktranslate %}
+          {% endif %}
+        </p>
+        {% if balance.carried.extension_reason %}<p>{% blocktranslate with reason=balance.carried.extension_reason %}The deadline was extended: {{ reason }}{% endblocktranslate %}</p>{% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% comment %}**Open requests: what is still with the manager, with what can be
+  done about each.** Withdrawing something undecided removes it; something
+  approved can only be asked to be cancelled, and stays in force until then.
+  Both are said before the press, not after.{% endcomment %}
+  {% if open_requests %}
+    <section class="section open-requests" aria-labelledby="open-heading">
+      <h2 class="section-title" id="open-heading">{% translate "Waiting for your manager" %}</h2>
+      <ul class="request-list">
+        {% for absence in open_requests %}
+          <li class="request-item">
+            {% include "absences/_absence_label.html" %}
+            <span class="request-when">{% include "absences/_absence_when.html" %}</span>
+            <span class="request-days"><span class="num">{{ absence.working_days }}</span> {% if absence.working_days == 1 %}{% translate "day" %}{% else %}{% translate "days" %}{% endif %}</span>
+            <span class="request-state">{% include "absences/_absence_state.html" %}</span>
+            <span class="request-action">
+              {% if absence.status == 'requested' and absence.kind != 'closure' %}
                 <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
-                      data-confirm-title="{% translate 'Withdraw this?' %}"
-                      data-confirm="{% translate 'It stays in the list as withdrawn, so the record still shows that it was asked for.' %}"
-                      data-confirm-accept="{% translate 'Withdraw' %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="year" value="{{ year }}">
-                  <button type="submit" class="link-button">{% translate "Withdraw" %}</button>
-                </form>
-              {% elif absence.status == 'approved' %}
-                <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
-                      data-confirm-title="{% translate 'Ask to cancel this?' %}"
-                      data-confirm="{% translate 'Your manager decides it. It stays booked until they answer — the days stay spent and the hours stay credited.' %}"
-                      data-confirm-accept="{% translate 'Ask' %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="year" value="{{ year }}">
-                  <button type="submit" class="link-button">{% translate "Ask to cancel" %}</button>
+                      data-confirm-title="{% translate 'Withdraw this request?' %}"
+                      data-confirm="{% translate 'The request is removed. Your manager no longer sees it. It stays in your list as withdrawn.' %}"
+                      data-confirm-accept="{% translate 'Withdraw request' %}">
+                  {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
+                  <button type="submit" class="button button--secondary button--small">{% icon "undo-2" %}{% translate "Withdraw" %}</button>
                 </form>
               {% elif absence.status == 'cancelling' %}
-                {% comment %}Not "cancellation requested" again — the status pill
-                two columns left already says that, and a row that says the same
-                thing twice is a row somebody reads twice. This says the thing
-                the pill does not: where it is now, and that there is nothing
-                further to press.{% endcomment %}
-                <span class="hint">{% translate "Your manager has it" %}</span>
+                <span class="hint">{% translate "Stays approved until your manager decides." %}</span>
               {% endif %}
-            {% endif %}
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="6" class="hint">{% translate "Nothing recorded for this year." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  {% comment %}The day pop-up. One dialog for the whole year rather than one per
-  square: three hundred and sixty-five hidden dialogs is three hundred and
-  sixty-five copies of the same markup, and the one being filled is always the
-  day that was clicked.
-
-  It has two halves and shows exactly one of them. A day with something on it
-  answers "what is this and can I take it back"; an empty one answers "what
-  would you like it to be". A single form doing both would have to mean two
-  different things by its Save button.{% endcomment %}
-  <div class="modal-overlay" id="book-modal" hidden data-book-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="book-title">
-      <h2 class="modal-title" id="book-title" data-book-title></h2>
-
-      <div data-book-existing hidden>
-        <dl class="cal-facts">
-          <div>
-            <dt>{% translate "Booked" %}</dt>
-            <dd>
-              <span data-book-what></span>
-              <span class="pill pill--muted" data-book-half hidden>{% translate "half day" %}</span>
-            </dd>
-          </div>
-          <div><dt>{% translate "When" %}</dt><dd data-book-when></dd></div>
-          <div><dt>{% translate "State" %}</dt><dd data-book-state></dd></div>
-        </dl>
-
-        {% comment %}Said out loud on a booking of more than one day, because
-        the square that was clicked is one of several and the button below is
-        about all of them. Somebody who clicked the Wednesday of a week off and
-        pressed Withdraw expecting to lose a Wednesday has lost a week.
-        {% endcomment %}
-        <p class="notice" data-book-group hidden>
-          {% translate "These days were booked together and can only be taken back together — the whole booking goes, not the day you clicked." %}
-        </p>
-
-        {% comment %}The two sentences the two buttons need, both rendered and
-        one shown. Written here rather than assembled in the script, so they are
-        in the page's own catalogue and read as prose rather than as three
-        fragments glued together.{% endcomment %}
-        <p class="modal-body" data-book-note-withdraw hidden>
-          {% translate "Nobody has decided this yet, so it is still yours to take back. It stays in the record as withdrawn, which is what shows that it was asked for at all." %}
-        </p>
-        <p class="modal-body" data-book-note-ask hidden>
-          {% translate "This is approved and the roster has been built around it, so your manager decides. It stays booked until they answer — the days stay spent and the hours stay credited." %}
-        </p>
-        <p class="modal-body" data-book-note-waiting hidden>
-          {% translate "Your manager has been asked to cancel this and has not answered yet. There is nothing further to press." %}
-        </p>
-
-        <form method="post" data-book-cancel-form>
-          {% csrf_token %}
-          <input type="hidden" name="year" value="{{ year }}">
-          <div class="modal-actions">
-            <button type="submit" class="button" data-book-withdraw hidden>{% translate "Withdraw" %}</button>
-            <button type="submit" class="button" data-book-ask hidden>{% translate "Ask to cancel" %}</button>
-            <button type="button" class="button button--secondary" data-book-close>{% translate "Close" %}</button>
-          </div>
-        </form>
-      </div>
-
-      <form method="post" action="{% url 'absences:book' %}" data-book-new hidden>
-        {% csrf_token %}
-        <input type="hidden" name="year" value="{{ year }}">
-
-        {% comment %}Three radios and not a select: they are the whole question
-        the dialog asks, there are three of them, and a closed list of three is
-        read in one glance where a select has to be opened first.{% endcomment %}
-        <fieldset class="choice-set">
-          <legend>{% translate "What is it" %}</legend>
-          <label class="choice">
-            <input type="radio" name="kind" value="holiday" checked data-book-kind>
-            <span>{% translate "Holiday" %}</span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="kind" value="overtime" data-book-kind>
-            <span>{% translate "Time off in lieu" %}</span>
-          </label>
-          <label class="choice">
-            <input type="radio" name="kind" value="sick" data-book-kind>
-            <span>{% translate "Sick" %}</span>
-          </label>
-        </fieldset>
-
-        <p class="help" data-book-hint-holiday>{% translate "Comes out of your leave." %}</p>
-        <p class="help" data-book-hint-overtime hidden>{% translate "Costs no leave. The day reads as a shortfall against your contracted hours, and that shortfall is the overtime being taken back." %}</p>
-        <p class="help" data-book-hint-sick hidden>{% translate "Costs no leave, and dates are all it records. There is no note and never a diagnosis — your manager is shown that you were ill, not why." %}</p>
-
-        <div class="field-grid">
-          <div class="field">
-            <label for="book-start">{% translate "From" %}</label>
-            <input type="date" id="book-start" name="start_date" required data-book-start>
-          </div>
-          <div class="field">
-            <label for="book-end">{% translate "To" %}</label>
-            <input type="date" id="book-end" name="end_date" required data-book-end>
-          </div>
-        </div>
-
-        <div class="field">
-          <label class="checkbox-row" for="book-half">
-            <input type="checkbox" id="book-half" name="is_half_day" value="1" data-book-halfday>
-            {% translate "Half a day" %}
-          </label>
-          {% comment %}A half day is one date and only one date — the general
-          version is four more states, every one of which has to be right in the
-          day count, in the credited hours and in the closure materialiser. So
-          the box is offered only while the two dates agree, rather than offered
-          and then refused by the server.{% endcomment %}
-          <span class="help">{% translate "Only when the two dates are the same one." %}</span>
-        </div>
-
-        <div class="field" data-book-note-field>
-          <label for="book-note">{% translate "Note" %}</label>
-          <input type="text" id="book-note" name="reason" maxlength="200" autocomplete="off" data-book-note>
-          <span class="help">{% translate "Optional, and read by whoever decides it." %}</span>
-        </div>
-
-        <div class="modal-actions">
-          <button type="submit" class="button">{% translate "Send for approval" %}</button>
-          <button type="button" class="button button--secondary" data-book-cancel>{% translate "Cancel" %}</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  {% if can_ask_special %}
-    {% comment %}Extra off days. A dialog of its own rather than a fourth radio
-    in the one above, because it asks a question none of the other three has:
-    which entitlement it comes out of. Special leave cannot be saved without
-    that, so a fourth radio would be the one choice the form always refused
-    until a second control had been answered.{% endcomment %}
-    <div class="modal-overlay" id="special-modal" hidden data-special-modal>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="special-title">
-        <h2 class="modal-title" id="special-title">{% translate "Ask for extra off days" %}</h2>
-        <p class="modal-body">
-          {% translate "Days that come out of an entitlement of their own — a funeral, a move, a wedding. Which one it is has to be named, or the days cannot be counted against anything." %}
-        </p>
-
-        <form method="post" action="{% url 'absences:book' %}" data-special-form>
-          {% csrf_token %}
-          <input type="hidden" name="year" value="{{ year }}">
-          <input type="hidden" name="kind" value="special">
-
-          <div class="field">
-            <label for="special-type">{% translate "Which" %}</label>
-            <select id="special-type" name="special_type" required>
-              {% for grant, entitled, taken, left in special %}
-                <option value="{{ grant.leave_type.pk }}">{{ grant.leave_type.name }} ({{ left }})</option>
-              {% endfor %}
-            </select>
-            <span class="help">{% translate "The figure in brackets is what is left of that type." %}</span>
-          </div>
-
-          <div class="field-grid">
-            <div class="field">
-              <label for="special-start">{% translate "From" %}</label>
-              <input type="date" id="special-start" name="start_date" required data-special-start>
-            </div>
-            <div class="field">
-              <label for="special-end">{% translate "To" %}</label>
-              <input type="date" id="special-end" name="end_date" required data-special-end>
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="checkbox-row" for="special-half">
-              <input type="checkbox" id="special-half" name="is_half_day" value="1" data-special-halfday>
-              {% translate "Half a day" %}
-            </label>
-            <span class="help">{% translate "Only when the two dates are the same one." %}</span>
-          </div>
-
-          <div class="field">
-            <label for="special-note">{% translate "Note" %}</label>
-            <input type="text" id="special-note" name="reason" maxlength="200" autocomplete="off">
-            <span class="help">{% translate "Optional, and read by whoever decides it." %}</span>
-          </div>
-
-          <div class="modal-actions">
-            <button type="submit" class="button">{% translate "Send for approval" %}</button>
-            <button type="button" class="button button--secondary" data-special-cancel>{% translate "Cancel" %}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
   {% endif %}
-{% endblock %}
 
-{% block help_modal %}
-  <div class="modal-overlay" id="absences-help" hidden data-help-modal>
-    <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="absences-help-title">
-      <h2 class="modal-title" id="absences-help-title">{% translate "Reading this page" %}</h2>
-      <div class="modal-body">
-        <h3>{% translate "The three figures" %}</h3>
-        <p>{% translate "Off days is what this year is worth to you, including anything carried over from last year. Extra off days are the separate entitlements — a funeral, a move — and they are not part of the first figure. Unused off days is what is left once the approved days have come off; days still waiting are not taken off, because a request that is declined was never spent." %}</p>
-
-        <h3>{% translate "The calendar" %}</h3>
-        <p>{% translate "A solid square is approved. A dotted one is still with your manager and counts for nothing yet. A square with a band of colour along its bottom edge is half a day. A pale square is a day you were not due to work anyway — a weekend, a public holiday, or a day your contract gives no hours — and booking one would cost you nothing, so it cannot be clicked." %}</p>
-        <p>{% translate "Click any other day to ask for it off or to say you were ill. The pop-up opens on that date at both ends; change the second one to ask for a run of days." %}</p>
-
-        <h3>{% translate "Taking something back" %}</h3>
-        <p>{% translate "Click a day that is already booked. Anything your manager has not answered yet is yours to withdraw outright. Anything approved is a day the roster has been built around, so you ask instead and it stays booked — the days stay spent and the hours stay credited — until they answer." %}</p>
-        <p>{% translate "Days asked for together are one booking and are drawn as one bar. They come back together too: clicking the Wednesday of a week off acts on the whole week, not on the Wednesday. To give back part of a booking, take the whole thing back and ask for the days you are keeping." %}</p>
-
-        <h3>{% translate "What each kind costs" %}</h3>
-        <p>{% translate "Holiday and extra off days come out of an entitlement. Sickness never does, and it is paid as though you had worked the day. Time off in lieu costs no leave either, and is the one kind that credits no hours — that shortfall against your contracted hours is the overtime being taken back." %}</p>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="button" data-help-close>{% translate "Close" %}</button>
-      </div>
+  {% comment %}**The year, and the square is the control.** Tapping a day you
+  are due to work opens the request dialog on that date; tapping a booked day
+  shows what it is and what can be done. A day that costs nothing (weekend,
+  public holiday, a day the contract gives no hours) is not a button. States are
+  drawn three ways, never by colour alone: approved is filled, waiting is an
+  outline with a dashed edge, a cancellation being decided is filled and
+  striped. Each square's full description is its accessible name.{% endcomment %}
+  <section class="section" aria-labelledby="calendar-heading">
+    <h2 class="section-title" id="calendar-heading">{% translate "Calendar" %}</h2>
+    <p class="help calendar-hint">{% translate "Tap a day to request it off or to report sickness. Tap a booked day to see it or take it back." %}</p>
+    <ul class="cal-legend" aria-label="{% translate 'Key' %}">
+      <li><span class="cal-swatch cal-day--holiday"></span>{% translate "Holiday" %}</li>
+      <li><span class="cal-swatch cal-day--sick"></span>{% translate "Sick" %}</li>
+      <li><span class="cal-swatch cal-day--overtime"></span>{% translate "Time off in lieu" %}</li>
+      <li><span class="cal-swatch cal-day--closure"></span>{% translate "Workplace closed" %}</li>
+      <li><span class="cal-swatch cal-day--holiday is-pending"></span>{% translate "Waiting for approval" %}</li>
+      <li><span class="cal-swatch cal-day--holiday is-cancelling"></span>{% translate "Cancellation requested" %}</li>
+      <li><span class="cal-swatch cal-day--holiday is-half"></span>{% translate "Half day" %}</li>
+    </ul>
+    <div class="year-calendar" data-year-calendar
+         data-today="{{ today|date:'Y-m-d' }}"
+         data-cancel-url="{% url 'absences:request-cancel' 0 %}">
+      {% for month in months %}
+        <div class="cal-block">
+          <table class="cal-month">
+            <caption class="cal-month-name">{{ month.name }}</caption>
+            <thead><tr>{% for label in weekday_labels %}<th scope="col" class="cal-head">{{ label }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for week in month.weeks %}
+                <tr>
+                  {% for cell in week %}
+                    {% if cell %}
+                      <td class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
+                        {% if cell.can_book %}
+                          <button type="button"
+                                  class="cal-day cal-day--{{ cell.kind|default:'free' }}{% if cell.is_pending %} is-pending{% endif %}{% if cell.absence.status == 'cancelling' %} is-cancelling{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"
+                                  aria-label="{{ cell.aria }}"
+                                  data-date="{{ cell.date|date:'Y-m-d' }}"
+                                  data-label="{{ cell.label }}"
+                                  data-what="{{ cell.what }}"
+                                  data-when="{{ cell.when }}"
+                                  data-state="{{ cell.state }}"
+                                  data-half="{% if cell.is_half %}1{% endif %}"
+                                  data-group="{% if cell.is_group %}1{% endif %}"
+                                  data-action="{{ cell.action }}"
+                                  data-absence="{{ cell.absence.pk|default_if_none:'' }}">{{ cell.day }}</button>
+                        {% else %}
+                          <span class="cal-day cal-day--{{ cell.kind|default:'free' }} is-static{% if cell.is_pending %} is-pending{% endif %}{% if cell.absence.status == 'cancelling' %} is-cancelling{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"><span aria-hidden="true">{{ cell.day }}</span><span class="sr-only">{{ cell.aria }}</span></span>
+                        {% endif %}
+                      </td>
+                    {% else %}
+                      <td class="cal-cell cal-cell--blank"></td>
+                    {% endif %}
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if month.holidays %}
+            <ul class="cal-holidays">
+              {% for day, name in month.holidays %}<li><span class="num">{{ day|date:"j." }}</span> {{ name }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
     </div>
-  </div>
+  </section>
+
+  {% if special %}
+    <section class="section" aria-labelledby="special-heading">
+      <h2 class="section-title" id="special-heading">{% translate "Special leave" %}{% include "_tip.html" with label=_("Special leave") text=_("Days off for particular occasions, such as a birthday or a training course, granted on top of your holiday. Each kind is counted on its own.") %}</h2>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead><tr><th scope="col">{% translate "Kind" %}</th><th scope="col" class="numeric">{% translate "Entitlement" %}</th><th scope="col" class="numeric">{% translate "Approved" %}</th><th scope="col" class="numeric">{% translate "Left" %}</th></tr></thead>
+          <tbody>
+            {% for grant, entitled, taken, left in special %}
+              <tr><th scope="row">{{ grant.leave_type.name }}</th><td class="numeric">{{ entitled }}</td><td class="numeric">{{ taken }}</td><td class="numeric">{{ left }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  {% comment %}The record of every request this year, declined and withdrawn
+  included, with the manager's reply where there is one.{% endcomment %}
+  <section class="section" aria-labelledby="all-heading">
+    <h2 class="section-title" id="all-heading">{% blocktranslate %}All requests in {{ year }}{% endblocktranslate %}</h2>
+    {% if absences %}
+      <div class="data-table-wrap">
+        <table class="data-table request-table">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "When" %}</th>
+              <th scope="col">{% translate "What" %}</th>
+              <th scope="col" class="numeric">{% translate "Days" %}</th>
+              <th scope="col">{% translate "State" %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Action" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for absence in absences %}
+              <tr>
+                <td class="num">{% include "absences/_absence_when.html" %}</td>
+                <td>
+                  {% include "absences/_absence_label.html" %}
+                  {% if absence.reason %}<span class="request-note">{{ absence.reason }}</span>{% endif %}
+                  {% if absence.decision_note %}<span class="request-note">{% translate "Reply:" %} {{ absence.decision_note }}</span>{% endif %}
+                </td>
+                <td class="numeric">{{ absence.working_days }}</td>
+                <td>{% include "absences/_absence_state.html" %}</td>
+                <td class="request-action">
+                  {% if absence.kind != 'closure' %}
+                    {% if absence.status == 'requested' %}
+                      <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
+                            data-confirm-title="{% translate 'Withdraw this request?' %}"
+                            data-confirm="{% translate 'The request is removed. Your manager no longer sees it. It stays in your list as withdrawn.' %}"
+                            data-confirm-accept="{% translate 'Withdraw request' %}">
+                        {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
+                        <button type="submit" class="button button--quiet button--small">{% translate "Withdraw" %}</button>
+                      </form>
+                    {% elif absence.status == 'approved' %}
+                      <form method="post" action="{% url 'absences:request-cancel' absence.pk %}" class="inline-form"
+                            data-confirm-title="{% translate 'Ask to cancel?' %}"
+                            data-confirm="{% translate 'Your manager decides. Until then it stays approved: the days stay booked and the hours stay credited.' %}"
+                            data-confirm-accept="{% translate 'Ask to cancel' %}">
+                        {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
+                        <button type="submit" class="button button--quiet button--small">{% translate "Ask to cancel" %}</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>{% translate "No requests yet" %}</h3>
+        <p>{% translate "When you request holiday or report sickness, it appears here with its state." %}</p>
+        <button type="button" class="button" data-book-open="holiday">{% icon "calendar-plus" %}{% translate "Request holiday" %}</button>
+      </div>
+    {% endif %}
+  </section>
+
+  {% include "absences/_book_dialog.html" %}
 {% endblock %}
 
 {% block scripts %}

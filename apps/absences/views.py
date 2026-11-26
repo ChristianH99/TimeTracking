@@ -76,8 +76,29 @@ def mine(request):
     )
     special = balance.special()
 
+    # What is still open with the manager, first on the page: these are the
+    # rows somebody can act on (withdraw, or wait), and on a long year they were
+    # at the bottom of a table among the history.
+    open_requests = [a for a in absences if a.status in UNDECIDED]
     return render(request, "absences/mine.html", {
         "employee": employee,
+        "open_requests": open_requests,
+        # The "?" beside the holiday figures: how the entitlement was arrived
+        # at, which is the commonest question a part-timer has about leave.
+        "balance_tip": _(
+            "You work %(days)s days a week. A full week here is %(full)s days with "
+            "%(entitlement)s days of holiday a year, and you get your share of it. "
+            "This year is worth %(this_year)s days, counted from every contract in "
+            "force this year. Days carried over are included. Weekends, public "
+            "holidays and days you do not work never cost holiday."
+        ) % {
+            "days": employee.working_days_per_week,
+            "full": balance.settings.full_time_days_per_week,
+            "entitlement": balance.settings.full_time_leave_days,
+            "this_year": balance.this_year,
+        },
+        "leave_bar": _leave_bar(balance),
+        "special_types": [row[0].leave_type for row in special],
         "year": year,
         "previous_year": year - 1,
         "next_year": year + 1,
@@ -100,6 +121,29 @@ def mine(request):
         # is a refusal — the type list would be empty and the form requires one.
         "can_ask_special": bool(special),
     })
+
+
+def _leave_bar(balance):
+    """The holiday year as three lengths out of 100: approved, waiting, left.
+
+    Drawn as an SVG's rect attributes rather than CSS widths, because a style
+    attribute is refused by the page's Content-Security-Policy and an SVG
+    attribute is not. Presentation of figures `Balance` already decided; the
+    figures themselves are printed beside it, so the bar is never the only way
+    to read them.
+    """
+    total = balance.entitlement
+    if not total or total <= 0:
+        return None
+    approved = min(balance.taken, total)
+    waiting = min(balance.pending, max(Decimal("0"), total - approved))
+    scale = lambda value: float(value / total * 100)  # noqa: E731
+    return {
+        "approved": round(scale(approved), 2),
+        "waiting": round(scale(waiting), 2),
+        "waiting_x": round(scale(approved), 2),
+        "over": balance.taken > total,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -137,6 +181,11 @@ def _year_calendar(employee, year, absences):
         {
             "number": month,
             "name": MONTHS[month],
+            # The month's public holidays by name, under its block: a square
+            # cannot hold a name, and a tooltip cannot be read on a tablet.
+            "holidays": sorted(
+                (day, name) for day, name in holidays.items() if day.month == month
+            ),
             "weeks": [
                 _join_runs([
                     _day_cell(employee, day, holidays, locked, booked, today)
@@ -267,7 +316,10 @@ def _day_cell(employee, day, holidays, locked, booked, today):
         cell["when"] = (
             absence.start_date.strftime("%d.%m.%Y")
             if absence.start_date == absence.end_date
-            else f"{absence.start_date:%d.%m.%Y} – {absence.end_date:%d.%m.%Y}"
+            else _("%(start)s to %(end)s") % {
+                "start": absence.start_date.strftime("%d.%m.%Y"),
+                "end": absence.end_date.strftime("%d.%m.%Y"),
+            }
         )
         cell["state"] = absence.get_status_display()
         if absence.closure_id is None:
@@ -295,8 +347,12 @@ def _day_cell(employee, day, holidays, locked, booked, today):
     # The tooltip, and the only thing a square that is not a button can say for
     # itself. Punctuation is the only glue: a sentence assembled out of three
     # translated fragments is a sentence no translator can see the shape of.
+    # The square's full name for a screen reader and the title for a mouse:
+    # date, then what is on it. Punctuation is the only glue between the
+    # translated parts.
+    date_text = date_format(day, "l, j. F")
     if absence is not None:
-        cell["title"] = f"{cell['what']} · {cell['when']} · {cell['state']}"
+        cell["title"] = f"{cell['what']}, {cell['when']}: {cell['state']}"
     elif holiday:
         cell["title"] = holiday
     elif is_locked:
@@ -305,6 +361,7 @@ def _day_cell(employee, day, holidays, locked, booked, today):
         cell["title"] = _("You are not due to work on this day.")
     else:
         cell["title"] = ""
+    cell["aria"] = f"{date_text}: {cell['title']}" if cell["title"] else date_text
     return cell
 
 
@@ -373,7 +430,7 @@ def book(request):
         form = AbsenceRequestForm(data, employee=employee)
 
     if not form.is_valid():
-        messages.error(request, _("That could not be saved: %(why)s") % {
+        messages.error(request, _("Not sent: %(why)s") % {
             "why": " ".join(
                 message for errors in form.errors.values() for message in errors
             ),
@@ -387,14 +444,13 @@ def book(request):
 
     if absence.kind == AbsenceKind.SICK:
         messages.success(request, _(
-            "Recorded, and your manager has been shown it. It shows as waiting until "
-            "they decide — it does not come out of your leave either way, and the days "
-            "you were not due to work are not counted."
+            "Your sickness was sent to your manager. Until it is approved, no hours "
+            "are credited for it. Sickness never costs holiday."
         ))
     else:
         messages.success(request, _(
-            "Your request was sent for approval. It shows as waiting until your manager "
-            "decides, and the days are not taken off your balance before then."
+            "Your request was sent to your manager. The days only count once it is "
+            "approved."
         ))
     return redirect(back)
 
@@ -434,8 +490,8 @@ def request_cancel(request, pk):
         absence.status = RequestStatus.CANCELLING
         absence.save(update_fields=["status"])
         messages.success(request, _(
-            "Your manager has been asked to cancel it. It stays booked until they "
-            "answer — the days are still spent and the hours still credited."
+            "Your manager has been asked to cancel it. Until they decide, it stays "
+            "approved: the days stay booked and the hours stay credited."
         ))
         return redirect(back)
 
