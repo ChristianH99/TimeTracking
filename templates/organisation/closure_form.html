@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n fieldui %}
 {% block title %}{% if closure %}{{ closure.name }}{% else %}{% translate "New closure" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% if closure %}{{ closure.name }}{% else %}{% translate "New closure" %}{% endif %}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="closure-form">{% translate "Save" %}</button>
-{% endblock %}
+{% block page_title %}{% translate "Closures" %}{% endblock %}
+{% block page_subtitle %}{% if closure %}{{ closure.name }}{% else %}{% translate "New closure" %}{% endif %}{% endblock %}
+{% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}
+{% block help_anchor %}#settings-rules{% endblock %}
 
 {% block content %}
-  <p class="page-lead">
-    {% translate "Saving this writes an absence for everybody currently employed, and re-saving it moves them rather than adding a second set. Somebody who joins afterwards does not get one — a closure they were not here for is not theirs." %}
-  </p>
+  <a class="back-link" href="{% url 'organisation:closures' %}">{% icon "chevron-left" %}{% translate "All closures" %}</a>
 
-  <form method="post" id="closure-form" data-unsaved-guard>
+  {% if form.errors %}
+    <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{% translate "Nothing was saved. The fields marked below need another look." %}</span></div>
+  {% endif %}
+
+  {% comment %}What saving does is said on the page, before the press: it writes
+  an absence for everybody employed now, and saving again moves them rather
+  than adding a second set.{% endcomment %}
+  <div class="notice notice--info">{% icon "info" %}<span class="notice-text">{% translate "Saving enters this closure for everybody currently employed. Saving it again moves their days. Somebody who joins later does not get it." %}</span></div>
+
+  <form method="post" id="closure-form" class="settings-form" data-unsaved-guard novalidate>
     {% csrf_token %}
-    {% for field in form %}
-      <div class="field">
-        {% if field.name == 'deducts_leave' %}
-          <label class="checkbox-row">{{ field }}<span>{{ field.label }}</span></label>
-        {% else %}
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-        {% endif %}
-        {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
-        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-      </div>
-    {% endfor %}
+    <div class="settings-grid settings-grid--narrow">
+      {% include "settings/_field.html" with field=form.name wide=1 %}
+      {% include "settings/_field.html" with field=form.start_date %}
+      {% include "settings/_field.html" with field=form.end_date %}
+    </div>
+    {% include "settings/_field.html" with field=form.deducts_leave check=1 %}
     <div class="form-actions">
       <button type="submit" class="button">{% translate "Save and apply" %}</button>
-      <a class="link-button" href="{% url 'organisation:closures' %}">{% translate "Back" %}</a>
+      <a class="button button--quiet" href="{% url 'organisation:closures' %}">{% translate "Cancel" %}</a>
     </div>
   </form>
 {% endblock %}

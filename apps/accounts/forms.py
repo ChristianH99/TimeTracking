@@ -24,7 +24,7 @@ overwritten at the next login while looking as though it had been saved.
 
 from django import forms
 from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.password_validation import password_validators_help_texts, validate_password
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
@@ -73,6 +73,22 @@ def sso_subject(user):
     return "" if user.has_usable_password() else user.get_username()
 
 
+_ACCOUNT_LABELS = {
+    "username": _("Username"),
+    "first_name": _("First name"),
+    "last_name": _("Surname"),
+    "email": _("E-mail"),
+    "is_active": _("May sign in"),
+    "is_staff": _("May manage settings and accounts"),
+    "is_superuser": _("Administrator"),
+}
+_ACCOUNT_HELP = {
+    "is_active": "",
+    "is_staff": _("Includes the Django administration."),
+    "is_superuser": _("Full rights, including single sign-on. There must always be one active administrator."),
+}
+
+
 class _PasswordPair(forms.Form):
     """The two password boxes, and the checks both of them need.
 
@@ -89,6 +105,11 @@ class _PasswordPair(forms.Form):
         label=_("Repeat password"),
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The rules are said before somebody types, not only in the refusal.
+        self.fields["password1"].help_text = " ".join(password_validators_help_texts())
 
     def clean_password2(self):
         first = self.cleaned_data.get("password1")
@@ -122,7 +143,9 @@ class UserCreateForm(_PasswordPair, forms.ModelForm):
         model = User
         fields = ["username", "first_name", "last_name", "email",
                   "is_active", "is_staff", "is_superuser"]
+        labels = _ACCOUNT_LABELS
         help_texts = {
+            **_ACCOUNT_HELP,
             "username": _("What they type to sign in. Letters, digits and . @ + - _"),
         }
 
@@ -167,6 +190,8 @@ class UserEditForm(forms.ModelForm):
         model = User
         fields = ["first_name", "last_name", "email",
                   "is_active", "is_staff", "is_superuser"]
+        labels = _ACCOUNT_LABELS
+        help_texts = _ACCOUNT_HELP
 
     def __init__(self, *args, editor=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -271,6 +296,41 @@ class SSOConfigurationForm(forms.ModelForm):
             "client_id", "sign_algo", "scopes",
             "allowed_groups", "groups_claim", "staff_group", "verify_ssl",
             "request_timeout",
+        ]
+        # Written for this page: the model's labels are lower case and several
+        # of its help texts run to a paragraph with a dash in it.
+        labels = {
+            "enabled": _("Offer the single sign-on button"),
+            "op_base": _("SSO server address"),
+            "authorization_endpoint": _("Authorisation endpoint"),
+            "token_endpoint": _("Token endpoint"),
+            "user_endpoint": _("User info endpoint"),
+            "jwks_endpoint": _("JWKS endpoint"),
+            "client_id": _("Client ID"),
+            "sign_algo": _("Signature algorithm"),
+            "scopes": _("Scopes"),
+            "allowed_groups": _("Allowed groups"),
+            "groups_claim": _("Group claim"),
+            "staff_group": _("Administrator group"),
+            "verify_ssl": _("Verify the server’s certificate"),
+            "request_timeout": _("Request timeout (seconds)"),
+        }
+        help_texts = {
+            "enabled": _("Switched off, the local password form is the only way in."),
+            "op_base": _("The issuer, such as https://sso.example.org, or the full address ending in /.well-known/openid-configuration."),
+            "scopes": _("Separated by spaces."),
+            "allowed_groups": _("Separated by commas. Empty lets in anybody the server signs in."),
+            "groups_claim": _("Where the group names arrive. Some providers send none."),
+            "staff_group": _("Members may manage settings and accounts. Applied at every sign-in."),
+            "verify_ssl": _("Leave this on. It is what makes the connection safe."),
+            "request_timeout": _("How long to wait for the provider."),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sign_algo"].choices = [
+            (SignAlgorithm.RS256, _("RS256: signed with the provider’s key, needs the JWKS endpoint")),
+            (SignAlgorithm.HS256, _("HS256: signed with the client secret, no key fetch")),
         ]
 
     def clean(self):

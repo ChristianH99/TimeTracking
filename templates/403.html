@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "No access" %} – {% translate "Time Tracking" %}{% endblock %}
+{% block page_title %}{% translate "No access" %}{% endblock %}
+
+{% block content %}
+  <div class="empty-state">
+    <h2>{% translate "Your account may not open this page." %}</h2>
+    <p>{% translate "If you need it, ask your manager." %}</p>
+    {% if user.is_authenticated %}
+      <a class="button" href="{% url 'timesheets:home' %}">{% translate "Go to the start page" %}</a>
+    {% else %}
+      <a class="button" href="{% url 'accounts:login' %}">{% translate "Sign in" %}</a>
+    {% endif %}
+  </div>
+{% endblock %}

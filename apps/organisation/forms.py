@@ -35,6 +35,31 @@ class OrgSettingsForm(forms.ModelForm):
             "employer_expires", "employer_deadline_month", "employer_deadline_day",
             "land", "time_zone",
         ]
+        # Labels and help are written for this page, not taken from the model:
+        # the model's say "— month" and run to a paragraph, and a settings form
+        # is read by somebody who wants the answer to "what does this box do".
+        labels = {
+            "full_time_days_per_week": _("Working days in a full week"),
+            "full_time_leave_days": _("Leave days a year, full week"),
+            "statutory_leave_days": _("Of these, statutory"),
+            "leave_rounding": _("Rounding"),
+            "statutory_expires": _("Lapses at the deadline"),
+            "statutory_deadline_day": _("Day"),
+            "statutory_deadline_month": _("Month"),
+            "employer_expires": _("Lapses at the deadline"),
+            "employer_deadline_day": _("Day"),
+            "employer_deadline_month": _("Month"),
+            "land": _("Federal state"),
+        }
+        help_texts = {
+            "full_time_days_per_week": _("Five for Monday to Friday. Leave is scaled by days, never by hours."),
+            "full_time_leave_days": _("The statutory minimum is 20 on a five-day week."),
+            "statutory_leave_days": _("The protected part. Anything above it is the employer’s own."),
+            "leave_rounding": _("What happens to a part of a day."),
+            "statutory_expires": _("Even then it lapses only if the employee was told beforehand what was left."),
+            "employer_expires": "",
+            "land": _("Decides the public holidays: nine of the thirteen differ by state."),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -45,15 +70,18 @@ class OrgSettingsForm(forms.ModelForm):
         names = all_zone_names()
         if current and current not in names:
             names = sorted({*names, current})
+        # The model's labels use a dash between the rule and its example; the
+        # house style says it with a colon.
+        self.fields["leave_rounding"].choices = [
+            ("up", _("Always up: 16.8 days becomes 17")),
+            ("half", _("To the nearest half day: 16.8 becomes 17, 16.6 becomes 16.5")),
+            ("exact", _("Keep the fraction: 16.8 stays 16.8")),
+        ]
         self.fields["time_zone"] = forms.ChoiceField(
-            label=_("time zone"),
+            label=_("Time zone"),
             choices=[(name, name) for name in names],
             initial=current or DEFAULT_ZONE,
-            help_text=_(
-                "The clock the workplace keeps. It decides which date a start "
-                "belongs to and how long a shift across the night the clocks change "
-                "actually was."
-            ),
+            help_text=_("The workplace’s clock. Somebody who works elsewhere can have their own on their contract."),
         )
 
     def clean(self):
@@ -156,6 +184,18 @@ class SpecialLeaveTypeForm(forms.ModelForm):
         model = SpecialLeaveType
         fields = ["name", "mode", "days", "is_active", "note"]
         widgets = {"note": forms.TextInput(attrs={"maxlength": 300})}
+        labels = {
+            "name": _("Name"),
+            "mode": _("How it is worked out"),
+            "days": _("Days"),
+            "is_active": _("Offered"),
+            "note": _("Note"),
+        }
+        help_texts = {
+            "days": _("The number itself, or what a full week gets when it is scaled."),
+            "is_active": _("Switched off, nobody new gets it and the days already taken stay."),
+            "note": _("Printed under the grants on each contract."),
+        }
 
     def clean(self):
         data = super().clean()
@@ -226,6 +266,10 @@ class RetentionForm(forms.ModelForm):
             "keep_working_time_years", "keep_absences_years", "keep_roster_years",
             "keep_audit_years", "keep_security_log_years",
         ]
+        # The page draws each box in the row of the record it belongs to, with
+        # the statute beside it, so the model's help text would say it twice.
+        labels = {name: _("Kept for (years)") for name in fields}
+        help_texts = {name: "" for name in fields}
 
     def clean(self):
         data = super().clean()
@@ -242,9 +286,9 @@ class RetentionForm(forms.ModelForm):
             self.add_error("keep_audit_years", forms.ValidationError(
                 _(
                     "The audit trail cannot be kept for less than the records it "
-                    "explains — %(floor)s years here. A trail that expires first "
-                    "leaves a timesheet nobody can account for, and the gap looks "
-                    "like an answer."
+                    "explains, which is %(floor)s years here. A trail that expires "
+                    "first leaves a timesheet nobody can account for, and the gap "
+                    "looks like an answer."
                 ) % {"floor": floor},
             ))
         return data

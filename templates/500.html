@@ -1,0 +1,8 @@
+{% extends "error_page.html" %}
+{% load i18n %}
+{% block title %}{% translate "Something went wrong" %}{% endblock %}
+{% block code %}500{% endblock %}
+{% block heading %}{% translate "Something went wrong" %}{% endblock %}
+{% block what %}{% translate "The page could not be shown. What you entered last may not have been saved." %}{% endblock %}
+{% block next %}{% translate "Go back to the start page and check. If this keeps happening, tell whoever looks after the app." %}{% endblock %}
+{% block actions %}<a class="button" href="/">{% translate "Go to the start page" %}</a>{% endblock %}

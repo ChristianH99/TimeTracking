@@ -1,13 +1,17 @@
-{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+{% load static i18n fieldui %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Sign in" %} – {% translate "Time Tracking" %}</title>
+  <link rel="icon" href="{% static 'icons/favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
-<body class="login-body">
+{% comment %}Its own page, outside the shell: there is no navigation to offer
+somebody who is not signed in yet, and no shell script is loaded, so nothing
+here may depend on one. data-icons is still set so the sprite resolves.{% endcomment %}
+<body class="login-body" data-icons="{% icon_sprite %}">
   <main class="login-card">
     <div class="login-brand">
       <span class="brand">
@@ -17,67 +21,74 @@
     </div>
     <h1 class="login-title">{% translate "Sign in" %}</h1>
 
+    {% comment %}Anything the app said on the way here, such as a refused SSO
+    sign-in.{% endcomment %}
+    {% if messages %}
+      {% for message in messages %}
+        <div class="notice notice--{{ message.tags|default:'info' }}" role="alert">{% icon "circle-alert" %}<span class="notice-text">{{ message }}</span></div>
+      {% endfor %}
+    {% endif %}
+
     {% if locked_out %}
-      <p class="notice notice--error">{% blocktranslate count minutes=lockout_minutes %}Too many failed attempts. Please wait a minute and try again.{% plural %}Too many failed attempts. Please wait {{ minutes }} minutes and try again.{% endblocktranslate %}</p>
-    {% elif form.errors %}
-      {% comment %}Deliberately the same sentence whether the account exists or
-      not — two different messages are an account-enumeration oracle, and it
-      costs nothing to not have one.{% endcomment %}
-      <p class="notice notice--error">{% translate "Wrong username or password. Please try again." %}</p>
+      <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{% blocktranslate count minutes=lockout_minutes %}Too many failed attempts. Wait a minute and try again.{% plural %}Too many failed attempts. Wait {{ minutes }} minutes and try again.{% endblocktranslate %}</span></div>
+    {% elif request.GET.next and not form.errors %}
+      {% comment %}Django sends somebody here with ?next= when they asked for a
+      page without being signed in. It cannot say whether they never were or
+      whether the session ended, so the sentence covers both.{% endcomment %}
+      <div class="notice notice--info">{% icon "info" %}<span class="notice-text">{% translate "Sign in to continue. If you were signed in before, your session has ended." %}</span></div>
     {% endif %}
 
     {% if oidc_enabled %}
-      {% comment %}The way in. A link rather than a form because the OIDC
-      handshake is a redirect the browser follows — there is nothing to post.{% endcomment %}
+      {% comment %}The way in. A link rather than a form: the OIDC handshake is a
+      redirect the browser follows, so there is nothing to post.{% endcomment %}
       <div class="login-sso">
-        <a class="button button--big" href="{% url 'oidc_authentication_init' %}?next={{ next|urlencode }}">
-          {% translate "Sign in with SSO" %}
-        </a>
+        <a class="button button--big" href="{% url 'oidc_authentication_init' %}?next={{ next|urlencode }}">{% translate "Sign in with SSO" %}</a>
       </div>
       {% if not show_local %}
+        {% comment %}The fallback is present and visibly secondary. An SSO-only
+        app is unreachable exactly when SSO is broken, including its own
+        settings page, and it is folded away so nobody gets into the habit of
+        keeping passwords in two places.{% endcomment %}
         <p class="login-divider">{% translate "or" %}</p>
-        {% comment %}The fallback is present and visibly secondary. It exists
-        because an OIDC-only app is unreachable exactly when SSO is broken —
-        including its administration — and it is folded away because an organisation
-        that gets into the habit of using it is an organisation keeping passwords in
-        two places.{% endcomment %}
-        <a class="login-local-toggle" href="?local=1{% if next %}&next={{ next|urlencode }}{% endif %}">
-          {% translate "Sign in with a local account" %}
-        </a>
+        <a class="button button--quiet button--big" href="?local=1{% if next and next != '/' %}&amp;next={{ next|urlencode }}{% endif %}">{% translate "Sign in with a local account" %}</a>
       {% endif %}
     {% endif %}
 
     {% if show_local or not oidc_enabled %}
       {% if oidc_enabled %}<p class="login-divider">{% translate "or" %}</p>{% endif %}
-      <form method="post" action="{% url 'accounts:login' %}" class="login-form">
+      <form method="post" action="{% url 'accounts:login' %}" class="login-form"{% if form.errors %} data-login-failed{% endif %}>
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ next }}">
-        <p>
+        <div class="field">
           <label for="{{ form.username.id_for_label }}">{% translate "Username" %}</label>
-          {{ form.username }}
-        </p>
-        <p>
+          {{ form.username|control }}
+        </div>
+        <div class="field">
           <label for="{{ form.password.id_for_label }}">{% translate "Password" %}</label>
           <span class="pw-wrap">
-            {{ form.password }}
-            <button type="button" class="pw-reveal" data-pw-reveal
-                    aria-label="{% translate 'Show password (hold)' %}" title="{% translate 'Show password (hold)' %}">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
-                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+            {{ form.password|control }}
+            <button type="button" class="pw-reveal" data-pw-reveal aria-label="{% translate 'Show password (hold)' %}" title="{% translate 'Show password (hold)' %}">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
                 <circle cx="12" cy="12" r="3"></circle>
               </svg>
             </button>
           </span>
-        </p>
+          {% comment %}Deliberately one sentence whether the account exists or
+          not: two different messages are an account enumeration oracle, and it
+          costs nothing to not have one. Under the password, where the eye is
+          when the press fails.{% endcomment %}
+          {% if form.errors and not locked_out %}
+            <div class="field-error" role="alert">{% icon "circle-alert" %}<span>{% translate "Wrong username or password. Try again." %}</span></div>
+          {% endif %}
+        </div>
         <button class="button button--big" type="submit">{% translate "Sign in" %}</button>
       </form>
     {% endif %}
 
-    {% comment %}The language choice, on the login page too: somebody who cannot
-    read the sign-in form cannot sign in to change it. Plain links rather than
-    the topbar's globe menu — there is no topbar here, and a white-on-terracotta
-    icon button would be invisible on this card.{% endcomment %}
+    {% comment %}The language choice, on the sign-in page too: somebody who cannot
+    read the form cannot sign in to change it. Plain buttons rather than the
+    topbar's globe menu, because there is no topbar and no script here.{% endcomment %}
     {% get_current_language as CURRENT_LANGUAGE %}
     {% get_available_languages as AVAILABLE_LANGUAGES %}
     {% get_language_info_list for AVAILABLE_LANGUAGES as languages %}
@@ -87,7 +98,7 @@
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <input type="hidden" name="language" value="{{ language.code }}">
-          <button type="submit" class="link-button{% if language.code == CURRENT_LANGUAGE %} login-lang--active{% endif %}">{{ language.name_local|capfirst }}</button>
+          <button type="submit" class="link-button{% if language.code == CURRENT_LANGUAGE %} login-lang--active{% endif %}"{% if language.code == CURRENT_LANGUAGE %} aria-current="true"{% endif %}>{{ language.name_local|capfirst }}</button>
         </form>
       {% endfor %}
     </div>

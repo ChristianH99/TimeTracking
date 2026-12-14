@@ -181,9 +181,9 @@
     const taken = breakInput ? parseInt(breakInput.value, 10) || 0 : required;
     const net = Math.max(0, gross - taken);
 
-    if (grossOut) grossOut.textContent = gross ? hours.clock(gross) : "—";
-    if (requiredOut) requiredOut.textContent = gross ? required + " min" : "—";
-    if (netOut) netOut.textContent = gross ? hours.clock(net) : "—";
+    if (grossOut) grossOut.textContent = gross ? hours.clock(gross) : "";
+    if (requiredOut) requiredOut.textContent = gross ? required + " min" : "";
+    if (netOut) netOut.textContent = gross ? hours.clock(net) : "";
 
     if (manualBlock && automatic) {
       // Not `hidden`: a hidden container makes its input unfocusable, and a

@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}The four pages of Settings, Working time. Include with current= one of
+rules, leave, holidays, closures.{% endcomment %}
+<nav class="subnav" aria-label="{% translate 'Working time settings' %}">
+  <a class="subnav-item{% if current == 'rules' %} is-current{% endif %}" href="{% url 'organisation:settings' %}"{% if current == 'rules' %} aria-current="page"{% endif %}>{% translate "Rules" %}</a>
+  <a class="subnav-item{% if current == 'leave' %} is-current{% endif %}" href="{% url 'organisation:leave-types' %}"{% if current == 'leave' %} aria-current="page"{% endif %}>{% translate "Special leave" %}</a>
+  <a class="subnav-item{% if current == 'holidays' %} is-current{% endif %}" href="{% url 'organisation:holidays' %}"{% if current == 'holidays' %} aria-current="page"{% endif %}>{% translate "Public holidays" %}</a>
+  <a class="subnav-item{% if current == 'closures' %} is-current{% endif %}" href="{% url 'organisation:closures' %}"{% if current == 'closures' %} aria-current="page"{% endif %}>{% translate "Closures" %}</a>
+</nav>

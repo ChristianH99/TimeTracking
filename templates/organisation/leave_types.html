@@ -1,93 +1,85 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Special leave" %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% translate "Special leave" %}{% endblock %}
+{% block page_title %}{% translate "Working time" %}{% endblock %}
+{% block page_subtitle %}{% translate "Special leave" %}{% endblock %}
+{% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}
+{% block help_anchor %}#settings-rules{% endblock %}
 
-{% block page_actions %}
-  {% comment %}**The one type the app ships the numbers for.** Regenerationstage
-  are an ordinary threshold type with two rows in its table — nothing in the code
-  knows about them once they exist — but deriving `2 → 1, 4 → 2` from a
-  collective agreement with this form open is how a house ends up reaching for
-  the pro-rata mode instead, which is the obvious choice and gives different
-  numbers on every part-time contract.
-
-  Gone once it is there, rather than left to refuse: an offer whose only
-  possible outcome is "that already exists" is worse than no offer, and it is
-  the same rule the Time off page's Sonderurlaub button follows.{% endcomment %}
-  {% if not has_regeneration %}
-    <form method="post" action="{% url 'organisation:leave-type-regeneration' %}" class="inline-form">
-      {% csrf_token %}
-      <button type="submit" class="button button--secondary button--small"
-              title="{% translate 'Two days a calendar year on a five-day week, fewer on fewer days — the table the TVöD gives for the Sozial- und Erziehungsdienst.' %}">
-        {% blocktranslate with name=regeneration_name %}Add {{ name }}{% endblocktranslate %}
-      </button>
-    </form>
-  {% endif %}
-  <a class="button button--small" href="{% url 'organisation:leave-type-add' %}">{% translate "New type" %}</a>
-{% endblock %}
+{% block page_actions %}{% if rows %}<a class="button" href="{% url 'organisation:leave-type-add' %}">{% icon "plus" %}{% translate "New type" %}</a>{% endif %}{% endblock %}
 
 {% block content %}
-  <p class="page-lead">
-    {% translate "Leave that is not the annual entitlement — a long-service day, a day for a child’s first school morning, whatever the agreement here says. Defining a type does not give it to anybody: it is granted on each employee’s contract, which is what makes it possible to offer it to some people and not others." %}
-  </p>
+  {% include "organisation/_subnav.html" with current="leave" %}
 
-  <nav class="subnav">
-    <a class="subnav-item" href="{% url 'organisation:settings' %}">{% translate "Rules" %}</a>
-    <a class="subnav-item is-current" href="{% url 'organisation:leave-types' %}">{% translate "Special leave" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:holidays' %}">{% translate "Public holidays" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:closures' %}">{% translate "Closures" %}</a>
-  </nav>
+  <p class="page-lead">{% translate "Leave beyond the yearly entitlement. A type is granted on each employee’s contract, so it can be offered to some people and not others." %}</p>
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th scope="col">{% translate "Name" %}</th>
-        <th scope="col">{% translate "Worked out" %}</th>
-        <th scope="col" class="numeric">{% translate "A full week gets" %}</th>
-        <th scope="col" class="numeric">{% translate "Granted to" %}</th>
-        <th scope="col"></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-        <tr{% if not row.type.is_active %} class="is-off"{% endif %}>
-          <th scope="row">
-            {{ row.type.name }}
-            {% if not row.type.is_active %}<span class="pill pill--off">{% translate "not offered" %}</span>{% endif %}
-            {% comment %}What the type is, and anything about it the app does not
-            work out for itself. Under the name rather than in a column of its
-            own: it is a sentence, and a sentence in a table of numbers is a
-            column that makes every other one narrow.{% endcomment %}
-            {% if row.type.note %}<span class="people-sub">{{ row.type.note }}</span>{% endif %}
-          </th>
-          <td>
-            {{ row.type.get_mode_display }}
-            {% if row.type.mode == 'threshold' %}
-              <span class="hint">
-                {% for step in row.type.thresholds.all %}
-                  {% blocktranslate with days=step.min_days_per_week gets=step.days %}{{ days }} days a week → {{ gets }}{% endblocktranslate %}{% if not forloop.last %}; {% endif %}
-                {% endfor %}
-              </span>
-            {% endif %}
-          </td>
-          <td class="numeric">{{ row.full_time_days }}</td>
-          <td class="numeric">{{ row.granted_to }}</td>
-          <td class="people-actions">
-            <div class="people-actions-group">
-              <a class="link-button" href="{% url 'organisation:leave-type-edit' row.type.pk %}">{% translate "Edit" %}</a>
-              <form method="post" action="{% url 'organisation:leave-type-delete' row.type.pk %}" class="inline-form"
-                    data-confirm-title="{% translate 'Delete this leave type?' %}"
-                    data-confirm="{% translate 'If leave has already been taken against it the app will refuse, because the record of it would lose its name. Switching it off is the version that always works.' %}"
-                    data-confirm-accept="{% translate 'Delete' %}" data-confirm-danger>
-                {% csrf_token %}
-                <button type="submit" class="link-button">{% translate "Delete" %}</button>
-              </form>
-            </div>
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="5" class="hint">{% translate "No special leave types yet." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  {% comment %}**The one type the app ships the numbers for.** Regenerationstage
+  are an ordinary threshold type with two rows in its table; nothing in the code
+  knows about them once they exist. Deriving 2 and 1, 4 and 2 from a collective
+  agreement with this form open is how a house ends up reaching for the pro-rata
+  mode, which gives different numbers on every part-time contract.
+
+  Gone once it is there, rather than left to refuse: an offer whose only
+  possible outcome is "that already exists" is worse than no offer.{% endcomment %}
+  {% if not has_regeneration %}
+    <form method="post" action="{% url 'organisation:leave-type-regeneration' %}" class="preset">
+      {% csrf_token %}
+      <p class="preset-text">{% blocktranslate with name=regeneration_name %}{{ name }}: two days a calendar year on a five-day week, fewer on fewer days (TVöD, Sozial- und Erziehungsdienst).{% endblocktranslate %}</p>
+      <button type="submit" class="button button--secondary button--small">{% blocktranslate with name=regeneration_name %}Add {{ name }}{% endblocktranslate %}</button>
+    </form>
+  {% endif %}
+
+  {% if rows %}
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Name" %}</th>
+            <th scope="col">{% translate "Worked out" %}</th>
+            <th scope="col" class="numeric">{% translate "Full week" %}</th>
+            <th scope="col" class="numeric">{% translate "Granted to" %}</th>
+            <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr{% if not row.type.is_active %} class="is-off"{% endif %}>
+              <th scope="row">
+                {{ row.type.name }}
+                {% if not row.type.is_active %}<span class="pill pill--muted">{% translate "not offered" %}</span>{% endif %}
+                {% if row.type.note %}<span class="row-sub">{{ row.type.note }}</span>{% endif %}
+              </th>
+              <td>
+                {{ row.type.get_mode_display }}
+                {% if row.type.mode == 'threshold' %}
+                  <span class="row-sub">
+                    {% for step in row.type.thresholds.all %}{% blocktranslate with days=step.min_days_per_week gets=step.days %}from {{ days }} days a week: {{ gets }} days{% endblocktranslate %}{% if not forloop.last %}; {% endif %}{% endfor %}
+                  </span>
+                {% endif %}
+              </td>
+              <td class="numeric">{{ row.full_time_days }}</td>
+              <td class="numeric">{{ row.granted_to }}</td>
+              <td class="row-actions">
+                <a class="button button--quiet button--small" href="{% url 'organisation:leave-type-edit' row.type.pk %}">{% icon "pencil" %}{% translate "Edit" %}</a>
+                {% blocktranslate with name=row.type.name asvar delete_body %}“{{ name }}” is removed from every contract it is granted on. If leave has been taken against it, deleting is refused; switch it off instead.{% endblocktranslate %}
+                <form method="post" action="{% url 'organisation:leave-type-delete' row.type.pk %}" class="inline-form"
+                      data-confirm-title="{% translate 'Delete this leave type?' %}"
+                      data-confirm="{{ delete_body }}"
+                      data-confirm-accept="{% translate 'Delete type' %}" data-confirm-danger>
+                  {% csrf_token %}
+                  <button type="submit" class="button button--danger-quiet button--small">{% icon "trash-2" %}{% translate "Delete" %}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>{% translate "No special leave types yet" %}</h3>
+      <p>{% translate "Add the leave your agreement gives beyond the yearly entitlement, such as a day for a move or a long-service day." %}</p>
+      <a class="button" href="{% url 'organisation:leave-type-add' %}">{% icon "plus" %}{% translate "New type" %}</a>
+    </div>
+  {% endif %}
 {% endblock %}

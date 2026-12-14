@@ -1,177 +1,147 @@
 {% extends "base.html" %}
-{% load static i18n hours %}
+{% load static i18n hours fieldui %}
 {% block title %}{{ date|date:"d.m.Y" }} – {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{{ date|date:"l, d.m.Y" }}{% endblock %}
-{% block page_subtitle %}{% translate "Hours for this day" %}{% if not is_own %} · {{ employee.full_name }}{% endif %}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="day-form">{% translate "Save" %}</button>
-{% endblock %}
+{% block page_subtitle %}{% if not is_own %}{{ employee.full_name }}{% endif %}{% endblock %}
+{% block help %}{% include "help/_timesheet.html" %}{% endblock %}
+{% block help_anchor %}#timesheet{% endblock %}
 
 {% block content %}
+  <a class="back-link" href="{% if is_own %}{% url 'timesheets:mine' %}?month={{ date|date:'Y-m' }}{% else %}{% url 'timesheets:employee' employee.pk %}?month={{ date|date:'Y-m' }}{% endif %}">{% icon "chevron-left" %}{% translate "Back to the timesheet" %}</a>
 
   {% if date > today %}
-    {% comment %}Said before the form rather than after the Save. A booking is a
-    record of when somebody was demonstrably at work and nobody has been at work
-    tomorrow — but a *status* can be set for a future day, which is where this
-    sends them.{% endcomment %}
-    <p class="notice notice--info">
-      {% blocktranslate with date=date|date:"d.m.Y" %}{{ date }} has not happened yet, so there are no hours to record for it. Time off and sickness can be booked in advance from the timesheet's status column.{% endblocktranslate %}
-    </p>
+    {% comment %}Said before the form rather than after the Save. Hours are a
+    record of when somebody was at work, and nobody has been at work tomorrow.
+    A status can be set for a future day, which is where this sends them.{% endcomment %}
+    <div class="notice notice--info">{% icon "info" %}<span class="notice-text">{% blocktranslate with date=date|date:"d.m.Y" %}{{ date }} has not happened yet, so no hours can be entered for it. Time off and sickness can be set in advance in the timesheet’s Absence column.{% endblocktranslate %}</span></div>
   {% endif %}
 
   {% if shifts %}
-    <div class="card card--quiet rostered">
-      <h2>{% translate "What was rostered" %}</h2>
-      <p class="rostered-times">
+    <div class="day-rostered">
+      <span class="day-rostered-label">{% translate "Roster" %}</span>
+      <span class="day-rostered-times">
         {% for shift in shifts %}
-          <span class="timesheet-span">{{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</span>
-          {% if shift.note %}<span class="hint">{{ shift.note }}</span>{% endif %}
+          <span class="num">{% blocktranslate with start=shift.start|time:"H:i" end=shift.end|time:"H:i" %}{{ start }} to {{ end }}{% endblocktranslate %}</span>{% if shift.note %} <span class="hint">{{ shift.note }}</span>{% endif %}{% if not forloop.last %}, {% endif %}
         {% endfor %}
-        <span class="rostered-total">{{ planned_minutes|hhmm }}&nbsp;{% translate "h" %}</span>
-      </p>
+        <span class="num">({{ planned_minutes|hhmm }}&nbsp;{% translate "h" %})</span>
+      </span>
       {% if not record %}
-        {% comment %}The one-tap path, offered here as well as on the month: this
-        page is where somebody lands when they meant to confirm and clicked
-        Edit, and making them retype what is printed above it is the app asking
-        for work it already has the answer to.{% endcomment %}
+        {% comment %}The one-press path, offered here as well as on the month:
+        this is where somebody lands who meant to confirm and pressed Change.{% endcomment %}
         <form method="post" class="inline-form"
               action="{% if is_own %}{% url 'timesheets:confirm-day' employee.pk date|date:'Y-m-d' %}{% else %}{% url 'timesheets:employee-confirm-day' employee.pk date|date:'Y-m-d' %}{% endif %}">
           {% csrf_token %}
-          <button type="submit" class="button button--secondary button--small">
-            {% translate "I worked exactly this" %}
-          </button>
+          <button type="submit" class="button button--secondary button--small">{% icon "check" %}{% translate "Confirm" %}</button>
         </form>
       {% endif %}
     </div>
-  {% else %}
-    <p class="page-lead">{% translate "Nothing was rostered on this day, so enter the hours below." %}</p>
   {% endif %}
 
-  <form method="post" id="day-form" data-unsaved-guard data-day-form>
+  {% if record and record.is_confirmed %}
+    <div class="notice notice--info">{% icon "info" %}<span class="notice-text">{% translate "This day is confirmed. Saving a change withdraws the confirmation, so it never says somebody agreed to hours they have not seen." %}</span></div>
+  {% endif %}
+
+  <form method="post" id="day-form" class="settings-form" data-unsaved-guard data-day-form novalidate>
     {% csrf_token %}
     {{ formset.management_form }}
 
-    {% if formset.non_form_errors %}
-      <ul class="messages" role="status">
-        {% for error in formset.non_form_errors %}<li class="notice notice--error">{{ error }}</li>{% endfor %}
-      </ul>
-    {% endif %}
+    {% for error in formset.non_form_errors %}
+      <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{{ error }}</span></div>
+    {% endfor %}
 
-    <h2 class="form-section">{% translate "When you worked" %}</h2>
-    <p class="help">{% translate "One row per stretch of work. A split shift — in for the morning, back in the afternoon — is two rows, and the break between them is not a break you enter below: it is simply time you were not here." %}</p>
-    <p class="help">{% translate "Leave the end empty to record a start and stop later — the day then counts as still running and cannot be confirmed until it has an end. A stretch that ends at or before it starts runs past midnight, so 23:00 to 03:00 is four hours." %}</p>
+    <fieldset class="day-section">
+      <legend class="day-legend">{% translate "Times" %}</legend>
 
-    {% comment %}Raised by timesheet_day.js the moment two stretches cover
-    the same minute, rather than on save. 08:30-17:30 beside 17:00-18:30 is a
-    typo somebody spots instantly when the row goes red, and an hour of hunting
-    once it comes back as a form error on a page they have already left. The
-    server checks it again in _SegmentFormSet.clean.{% endcomment %}
-    <p class="notice notice--error" data-overlap-notice hidden>
-      {% translate "Two of those stretches overlap. The overlapping time would be counted twice, so this cannot be saved until one of them is corrected." %}
-    </p>
+      {% comment %}Raised by timesheet_day.js the moment two stretches cover the
+      same minute, not on save: a typo is cheap to fix while the row is under
+      the cursor. The server checks again in _SegmentFormSet.clean.{% endcomment %}
+      <div class="notice notice--error" data-overlap-notice role="alert" hidden>{% icon "circle-alert" %}<span class="notice-text">{% translate "Two of these times overlap, so the overlap would be counted twice. Correct one of them to save." %}</span></div>
 
-    <div class="segment-rows" data-rows="segments">
-      {% for form in formset.forms %}
-        <div class="segment-row" data-row>
-          {{ form.id }}
-          <label class="sr-only" for="{{ form.start.id_for_label }}">{% translate "From" %}</label>
-          {{ form.start }}
-          <span class="roster-dash" aria-hidden="true">–</span>
-          <label class="sr-only" for="{{ form.end.id_for_label }}">{% translate "To" %}</label>
-          {{ form.end }}
-          <span class="segment-length" data-segment-length aria-live="off"></span>
-          <label class="row-delete">
-            {{ form.DELETE }}
-            <span class="sr-only">{% translate "Remove this stretch" %}</span>
-          </label>
-          {% for field in form %}
-            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-          {% endfor %}
-        </div>
-      {% endfor %}
-    </div>
-
-    <template data-rows-template="segments">
-      <div class="segment-row" data-row>
-        {{ formset.empty_form.id }}
-        {{ formset.empty_form.start }}
-        <span class="roster-dash" aria-hidden="true">–</span>
-        {{ formset.empty_form.end }}
-        <span class="segment-length" data-segment-length aria-live="off"></span>
-        <label class="row-delete">
-          {{ formset.empty_form.DELETE }}
-          <span class="sr-only">{% translate "Remove this stretch" %}</span>
-        </label>
+      <div class="segment-head" aria-hidden="true"><span>{% translate "In" %}</span><span></span><span>{% translate "Out" %}</span></div>
+      <div class="segment-rows" data-rows="segments">
+        {% for form in formset.forms %}
+          <div class="segment-row" data-row>
+            {{ form.id }}
+            <label class="sr-only" for="{{ form.start.id_for_label }}">{% translate "In" %}</label>
+            {{ form.start|control }}
+            <span class="segment-arrow" aria-hidden="true">{% icon "arrow-right" %}</span>
+            <label class="sr-only" for="{{ form.end.id_for_label }}">{% translate "Out" %}</label>
+            {{ form.end|control }}
+            <span class="segment-length num" data-segment-length aria-live="off"></span>
+            <label class="checkbox-row segment-remove">{{ form.DELETE }}<span>{% translate "Remove" %}</span></label>
+            {% for field in form %}
+              {% for error in field.errors %}<div class="field-error segment-error" role="alert">{% icon "circle-alert" %}<span>{{ error }}</span></div>{% endfor %}
+            {% endfor %}
+          </div>
+        {% endfor %}
       </div>
-    </template>
 
-    <button type="button" class="button button--secondary button--small" data-rows-add="segments">
-      + {% translate "Another stretch" %}
-    </button>
+      <template data-rows-template="segments">
+        <div class="segment-row" data-row>
+          {{ formset.empty_form.id }}
+          <label class="sr-only" for="{{ formset.empty_form.start.id_for_label }}">{% translate "In" %}</label>
+          {{ formset.empty_form.start }}
+          <span class="segment-arrow" aria-hidden="true">{% icon "arrow-right" %}</span>
+          <label class="sr-only" for="{{ formset.empty_form.end.id_for_label }}">{% translate "Out" %}</label>
+          {{ formset.empty_form.end }}
+          <span class="segment-length num" data-segment-length aria-live="off"></span>
+          <label class="checkbox-row segment-remove">{{ formset.empty_form.DELETE }}<span>{% translate "Remove" %}</span></label>
+        </div>
+      </template>
 
-    <h2 class="form-section">{% translate "Break" %}</h2>
-    <div class="break-block">
+      <button type="button" class="button button--quiet button--small" data-rows-add="segments">{% icon "plus" %}{% translate "Add another time" %}</button>
+      <p class="help">{% translate "For example 8:30, 830 or 8,5. Leave Out empty while you are still at work. A stretch that ends at or before it starts runs past midnight." %}</p>
+    </fieldset>
+
+    <fieldset class="day-section break-block">
+      <legend class="day-legend">{% translate "Break" %}</legend>
       <label class="checkbox-row">
         {{ form.automatic_break }}
-        <span>{{ form.automatic_break.label }}</span>
+        <span>{{ form.automatic_break.label|capfirst }}</span>
       </label>
-      <p class="help">{{ form.automatic_break.help_text }}</p>
+      <div class="field-help">{{ form.automatic_break.help_text }}</div>
 
       <div class="break-manual" data-break-manual>
         <label for="{{ form.break_minutes.id_for_label }}">{{ form.break_minutes.label }} ({% translate "minutes" %})</label>
-        {{ form.break_minutes }}
-        {% for error in form.break_minutes.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        {{ form.break_minutes|control }}
+        {% if form.break_minutes.errors %}<div class="field-error" id="{{ form.break_minutes.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ form.break_minutes.errors|join:" " }}</span></div>{% endif %}
       </div>
 
-      {% comment %}The running answer, updated as the times are typed. It is
-      the one thing on this page somebody cannot work out in their head, and
-      showing it after the save is showing it too late.{% endcomment %}
-      <dl class="break-summary" data-break-summary>
-        <div><dt>{% translate "Time here" %}</dt><dd data-summary-gross>—</dd></div>
-        <div><dt>{% translate "Break the rules require" %}</dt><dd data-summary-required>—</dd></div>
-        <div><dt>{% translate "Counted as worked" %}</dt><dd data-summary-net>—</dd></div>
+      {% comment %}The running answer, updated as the times are typed. It is the
+      one figure nobody can work out in their head, and showing it after the
+      save is showing it too late.{% endcomment %}
+      <dl class="day-sum" data-break-summary>
+        <div><dt>{% translate "Present" %}</dt><dd class="num" data-summary-gross></dd></div>
+        <div><dt>{% translate "Break required" %}</dt><dd class="num" data-summary-required></dd></div>
+        <div class="day-sum-total"><dt>{% translate "Worked" %}</dt><dd class="num" data-summary-net></dd></div>
       </dl>
-    </div>
+    </fieldset>
 
-    <h2 class="form-section">{% translate "Correction" %}</h2>
-    <p class="help">{% translate "Time that belongs on this day and was never read off a clock — a forgotten going, a drive to a second site, an afternoon that was paid. It is added after the break, so it can never push the day over a break threshold and deduct a break nobody took. A minus takes time off." %}</p>
-    <div class="field-grid">
-      <div class="field">
-        <label for="{{ form.correction_minutes.id_for_label }}">{{ form.correction_minutes.label }}</label>
-        {{ form.correction_minutes }}
-        <span class="help">{{ form.correction_minutes.help_text }}</span>
-        {% for error in form.correction_minutes.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    <fieldset class="day-section">
+      <legend class="day-legend">{% translate "Correction" %}{% include "_tip.html" with label=_("Correction") text=_("Time that belongs on this day and was never read off a clock. It is added after the break, and a minus takes time off.") %}</legend>
+      <div class="settings-grid settings-grid--narrow">
+        {% include "settings/_field.html" with field=form.correction_minutes css="input--short" %}
+        {% include "settings/_field.html" with field=form.correction_reason %}
       </div>
-      <div class="field">
-        <label for="{{ form.correction_reason.id_for_label }}">{{ form.correction_reason.label }}</label>
-        {{ form.correction_reason }}
-        {% for error in form.correction_reason.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-      </div>
-    </div>
+    </fieldset>
 
-    <h2 class="form-section">{% translate "Note" %}</h2>
-    <label class="sr-only" for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
-    {{ form.note }}
-    {% for error in form.note.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-
-    {% if record and record.is_confirmed %}
-      <p class="notice notice--info">
-        {% translate "This day is confirmed. Saving a change here withdraws that confirmation, so the record never says somebody agreed to figures they have not seen." %}
-      </p>
-    {% endif %}
+    <fieldset class="day-section">
+      <legend class="day-legend">{% translate "Note" %}</legend>
+      <label class="sr-only" for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+      {{ form.note|control }}
+      {% if form.note.errors %}<div class="field-error" id="{{ form.note.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ form.note.errors|join:" " }}</span></div>{% endif %}
+    </fieldset>
 
     <div class="form-actions">
       <button type="submit" class="button">{% translate "Save the day" %}</button>
-      <a class="link-button" href="{% if is_own %}{% url 'timesheets:mine' %}?month={{ date|date:'Y-m' }}{% else %}{% url 'timesheets:employee' employee.pk %}?month={{ date|date:'Y-m' }}{% endif %}">{% translate "Back to the timesheet" %}</a>
+      <a class="button button--quiet" href="{% if is_own %}{% url 'timesheets:mine' %}?month={{ date|date:'Y-m' }}{% else %}{% url 'timesheets:employee' employee.pk %}?month={{ date|date:'Y-m' }}{% endif %}">{% translate "Cancel" %}</a>
     </div>
   </form>
 
   {% comment %}The break table, so the page can work the answer out in the
   browser while somebody types rather than only on save. The same rule as the
-  server's OrgSettings.required_break, and the two are checked against each
-  other by apps/timesheets/tests.py — if they ever disagree it will be about
-  the four lines in hours.js.{% endcomment %}
+  server's OrgSettings.required_break; apps/timesheets/tests.py checks the two
+  against each other.{% endcomment %}
   {{ break_rules_json|json_script:"break-rules" }}
 {% endblock %}
 

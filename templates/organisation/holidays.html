@@ -1,71 +1,70 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Public holidays" %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% translate "Public holidays" %}{% endblock %}
-{% block page_subtitle %}{{ year }} · {{ land_label }}{% endblock %}
+{% block page_title %}{% translate "Working time" %}{% endblock %}
+{% block page_subtitle %}{% translate "Public holidays" %} {{ year }}{% endblock %}
+{% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}
+{% block help_anchor %}#settings-rules{% endblock %}
 
 {% block content %}
-  <p class="page-lead">
-    {% blocktranslate with land=land_label %}Worked out for {{ land }} — nine of the thirteen German public holidays depend on the Land, and the Land is set on the Rules page. A public holiday is never taken off anybody’s leave, and nobody is expected in on one.{% endblocktranslate %}
-  </p>
+  {% include "organisation/_subnav.html" with current="holidays" %}
 
-  <nav class="subnav">
-    <a class="subnav-item" href="{% url 'organisation:settings' %}">{% translate "Rules" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:leave-types' %}">{% translate "Special leave" %}</a>
-    <a class="subnav-item is-current" href="{% url 'organisation:holidays' %}">{% translate "Public holidays" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:closures' %}">{% translate "Closures" %}</a>
-  </nav>
-
-  <div class="list-toolbar">
-    <form method="get" class="inline-form">
-      <label class="sr-only" for="year-select">{% translate "Year" %}</label>
-      <select id="year-select" name="year">
-        {% for option in years %}
-          <option value="{{ option }}"{% if option == year %} selected{% endif %}>{{ option }}</option>
-        {% endfor %}
-      </select>
-      <button type="submit" class="button button--secondary button--small">{% translate "Show" %}</button>
-    </form>
-    <form method="post" action="{% url 'organisation:holidays-generate' %}" class="inline-form"
-          data-confirm-title="{% translate 'Generate this year’s holidays?' %}"
-          data-confirm="{% translate 'Previously generated rows for this year are replaced. Anything you added by hand is left exactly as it is — which is how a holiday that is decided municipally, and that this app cannot know about, survives.' %}"
-          data-confirm-accept="{% translate 'Generate' %}">
-      {% csrf_token %}
-      <input type="hidden" name="year" value="{{ year }}">
-      <button type="submit" class="button">{% blocktranslate %}Generate {{ year }}{% endblocktranslate %}</button>
-    </form>
+  <div class="toolbar">
+    <nav class="picker" aria-label="{% translate 'Year' %}">
+      <a class="icon-button" href="?year={{ year|add:'-1' }}" aria-label="{% blocktranslate with year=year|add:'-1' %}Previous year, {{ year }}{% endblocktranslate %}">{% icon "chevron-left" %}</a>
+      <span class="picker-toggle picker-static">{{ year }}</span>
+      <a class="icon-button" href="?year={{ year|add:'1' }}" aria-label="{% blocktranslate with year=year|add:'1' %}Next year, {{ year }}{% endblocktranslate %}">{% icon "chevron-right" %}</a>
+    </nav>
+    <span class="toolbar-spacer"></span>
+    {% if holidays %}
+      {% comment %}Said before the press: what is replaced and what is not. The
+      hand-added rows survive, which is how a municipal holiday this app cannot
+      know about stays.{% endcomment %}
+      <form method="post" action="{% url 'organisation:holidays-generate' %}"
+            data-confirm-title="{% blocktranslate %}Work out {{ year }} again?{% endblocktranslate %}"
+            data-confirm="{% translate 'The days worked out earlier for this year are replaced. Days you added by hand stay as they are.' %}"
+            data-confirm-accept="{% translate 'Work out again' %}">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ year }}">
+        <button type="submit" class="button button--secondary">{% blocktranslate %}Work out {{ year }} again{% endblocktranslate %}</button>
+      </form>
+    {% endif %}
   </div>
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th scope="col">{% translate "Date" %}</th>
-        <th scope="col">{% translate "Day" %}</th>
-        <th scope="col">{% translate "Name" %}</th>
-        <th scope="col">{% translate "Where it came from" %}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for holiday in holidays %}
-        <tr>
-          <td>{{ holiday.date|date:"d.m.Y" }}</td>
-          <td>{{ holiday.date|date:"l" }}</td>
-          <th scope="row">{{ holiday.name }}</th>
-          <td>
-            {% if holiday.is_generated %}
-              <span class="hint">{% translate "worked out" %}</span>
-            {% else %}
-              <span class="pill pill--gold">{% translate "added by hand" %}</span>
-            {% endif %}
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="4" class="hint">{% translate "Nothing for this year yet — press Generate." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  {% if holidays %}
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Date" %}</th>
+            <th scope="col">{% translate "Day" %}</th>
+            <th scope="col">{% translate "Name" %}</th>
+            <th scope="col">{% translate "Source" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for holiday in holidays %}
+            <tr>
+              <td class="numeric">{{ holiday.date|date:"d.m.Y" }}</td>
+              <td>{{ holiday.date|date:"l" }}</td>
+              <th scope="row">{{ holiday.name }}</th>
+              <td>{% if holiday.is_generated %}{% translate "worked out" %}{% else %}<span class="pill pill--muted">{% icon "pencil" %}{% translate "added by hand" %}</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>{% blocktranslate %}No public holidays for {{ year }} yet{% endblocktranslate %}</h3>
+      <p>{% blocktranslate with land=land_label %}The app works them out for {{ land }}. Nobody is expected in on a public holiday and it never costs leave.{% endblocktranslate %}</p>
+      <form method="post" action="{% url 'organisation:holidays-generate' %}">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ year }}">
+        <button type="submit" class="button">{% blocktranslate %}Work out {{ year }}{% endblocktranslate %}</button>
+      </form>
+    </div>
+  {% endif %}
 
-  <p class="help">
-    {% translate "Fronleichnam in parts of Saxony and Thuringia, and Mariä Himmelfahrt in Catholic Bavaria, are decided by the municipality rather than the Land. This app answers at Land level, so in those four places check the list against your own town’s and add anything missing through the Django administration — generating the year again will not remove it." %}
-  </p>
+  <p class="help settings-note">{% blocktranslate with land=land_label %}Worked out for {{ land }}, which you set under Rules. Fronleichnam in parts of Saxony and Thuringia and Mariä Himmelfahrt in Catholic Bavaria are decided by the town, so check those against your own and add a missing day in the Django administration.{% endblocktranslate %}</p>
 {% endblock %}
