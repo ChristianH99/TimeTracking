@@ -195,3 +195,31 @@ def test_the_start_page_keeps_the_month_it_was_given(org, anna, client):
     response = client.get("/?month=2025-09")
     assert response.status_code == 302
     assert response["Location"].endswith("/timesheet/?month=2025-09")
+
+
+class TestHelpShowsWhatTheRoleNeeds:
+    """Each role sees its own sections of /help/ and no others (design D8)."""
+
+    def _sections(self, client):
+        import re
+        return set(re.findall(r'<section class="help-section" id="([a-z-]+)"', client.get("/help/").content.decode()))
+
+    def test_an_employee_sees_their_own_time(self, org, anna, client):
+        sections = self._sections(client)
+        assert {"timesheet", "time-off", "history", "general"} <= sections
+        assert not sections & {"roster", "people", "export", "manager-requests", "settings-rules", "settings-sso"}
+
+    def test_a_manager_also_sees_the_team(self, org, anna, client):
+        anna.is_manager = True
+        anna.save()
+        sections = self._sections(client)
+        assert {"roster", "people", "export", "manager-requests", "manager-year-end"} <= sections
+        assert not sections & {"settings-rules", "settings-sso"}
+
+    def test_staff_see_the_settings_and_only_a_superuser_sees_sign_on(self, org, staff_client, staff):
+        sections = self._sections(staff_client)
+        assert {"settings-rules", "settings-accounts", "settings-retention"} <= sections
+        assert "settings-sso" not in sections
+        staff.is_superuser = True
+        staff.save()
+        assert "settings-sso" in self._sections(staff_client)
