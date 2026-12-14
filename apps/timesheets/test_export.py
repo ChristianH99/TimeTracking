@@ -275,16 +275,18 @@ class TestThePrintableSheet:
         assert pages(export.to_pdf(anna, *september)) == 1
         assert pages(export.to_pdf(anna, dt.date(2025, 1, 1), dt.date(2025, 12, 31))) > 3
 
-    def test_a_range_is_written_in_words_and_an_empty_cell_stays_empty(self, anna, september):
-        """No dash as punctuation on the sheet: a range is "bis"/"to", the status
-        and its state are joined by a comma, and a nought is not a placeholder."""
+    def test_a_range_is_written_in_words_and_the_figures_are_the_rows(self, anna, september):
+        """No dash as punctuation on the sheet: a range is "bis"/"to" and the
+        status and its state are joined by a comma. The figures are the rows'
+        own: empty where there is no answer, 00:00 where the answer is nought,
+        as on the screen."""
         first, last = september
         rows = export.rows_for(anna, first, last)
         assert export._stretches("08:00-12:00, 13:00-", "to") == "08:00 to 12:00, 13:00 to"
         assert export._pdf_cell("status", {"status": "Holiday – Approved"}, "to") == "Holiday, Approved"
         for row in rows:
             for key in export._PDF_NUMERIC:
-                assert export._pdf_cell(key, row, "to") not in ("00:00", "0:00")
+                assert export._pdf_cell(key, row, "to") == row[key]
         assert "–" not in export._pdf_cell("bookings", rows[0], "to")
 
 

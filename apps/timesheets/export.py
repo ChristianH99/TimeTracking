@@ -395,12 +395,12 @@ def _pdf_cell(key, row, to_word):
     if key == "confirmed":
         return row["confirmed_at"][:10] if row["confirmed_at"] else ""
     if key in _PDF_NUMERIC:
-        # **A nought is left blank on the printed sheet and written out in the
-        # spreadsheet**, and the two are right for their own readers. A machine
-        # sums a column and wants a number in every cell; a person reads down
-        # one, and 00:00 on every Saturday and Sunday is nine figures a month
-        # that say only "this is a weekend".
-        return _blank_if_zero(row[key])
+        # **Exactly what the row says, as the screen shows it.** Empty where
+        # there is no answer (a weekend nobody worked), 00:00 where the answer
+        # is nought (a day that came out level). "They worked none of it" and
+        # "nobody has said" are different statements, and the printed sheet must
+        # not disagree with the screen it came from (CLAUDE.md).
+        return row[key]
     return row[key]
 
 
@@ -645,11 +645,6 @@ def to_pdf(employee, first, last, rows_source=None, requested_by=""):
 
     document.build(story, canvasmaker=_Stamped)
     return buffer.getvalue()
-
-
-def _blank_if_zero(value):
-    text = str(value)
-    return "" if text in ("00:00", "0:00", "+00:00", "-00:00") else text
 
 
 def _weekend_names():
