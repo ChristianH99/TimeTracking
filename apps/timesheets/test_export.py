@@ -209,6 +209,15 @@ class TestTheSpreadsheet:
         body = table[table.index(header) + 1]
         assert len(body) == len(export.COLUMNS)
 
+    def test_the_headings_use_the_app_s_own_words(self):
+        """The printed and the spreadsheet headings are the screen's glossary:
+        Times, Worked, Target, Difference, Balance, Note, Absence."""
+        headings = [str(header) for _key, header in export.COLUMNS]
+        for word in ("Times", "Worked", "Target", "Difference", "Balance", "Note", "Absence"):
+            assert word in headings
+        for old in ("Bookings", "Actual", "Supposed", "Saldo", "Running", "Comment"):
+            assert old not in headings
+
     def test_it_is_semicolon_delimited(self, anna, september):
         first, last = september
         assert export.DELIMITER == ";"
@@ -254,6 +263,29 @@ class TestThePrintableSheet:
         written by hand and wrong on exactly the ranges nobody tests."""
         body = export.to_pdf(anna, dt.date(2025, 1, 1), dt.date(2025, 12, 31))
         assert body.startswith(b"%PDF")
+
+    def test_a_year_is_several_pages_and_a_month_is_one(self, anna, org, september):
+        """The month is the sheet handed across a desk and must not spill its
+        totals onto a page of their own; a year must break and say so."""
+        import re
+
+        def pages(body):
+            return int(re.search(rb"/Count (\d+)", body).group(1))
+
+        assert pages(export.to_pdf(anna, *september)) == 1
+        assert pages(export.to_pdf(anna, dt.date(2025, 1, 1), dt.date(2025, 12, 31))) > 3
+
+    def test_a_range_is_written_in_words_and_an_empty_cell_stays_empty(self, anna, september):
+        """No dash as punctuation on the sheet: a range is "bis"/"to", the status
+        and its state are joined by a comma, and a nought is not a placeholder."""
+        first, last = september
+        rows = export.rows_for(anna, first, last)
+        assert export._stretches("08:00-12:00, 13:00-", "to") == "08:00 to 12:00, 13:00 to"
+        assert export._pdf_cell("status", {"status": "Holiday – Approved"}, "to") == "Holiday, Approved"
+        for row in rows:
+            for key in export._PDF_NUMERIC:
+                assert export._pdf_cell(key, row, "to") not in ("00:00", "0:00")
+        assert "–" not in export._pdf_cell("bookings", rows[0], "to")
 
 
 # --------------------------------------------------------------------------
