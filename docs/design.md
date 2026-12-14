@@ -176,8 +176,7 @@ sight when the edited day is near the bottom).
 
 **D18. German uses "du".** The staff of a kindergarten use "du" with each other
 and the app is their tool, not a letter from the employer. The catalogue used
-"Sie" before the overhaul; the timesheet, Time off, the shell and Help are
-converted in Phase 1 and everything else in Phase 2.
+"Sie" before the overhaul; the whole catalogue is in "du" now.
 
 **D19. Checkpoint feedback (26.11.2026).** Phase 1 approved. Decided by the
 product owner:
@@ -199,6 +198,74 @@ product owner:
   Text). The first example was "Was ist es?" above the kinds in the request
   dialog.
 - Proposal 2 (confirm all open days at once) was not taken up.
+
+**D20. The roster says what state the week is in, in words.** Saved, draft
+(copied from an earlier week and not saved yet) and unsaved changes are named
+in the bar above the grid; a draft's frame is dashed as well, because a draft
+that looks saved is the week nobody presses Save on. While a name is dragged,
+every cell it can land in is marked and a cell it cannot is not. A refused save
+names the problem at the cell or row it is about, not only at the top. Away is
+still red on the roster (CLAUDE.md), and now carries a mark and the hourglass as
+well, so red is never the only difference. A name's own times read "from 07:30"
+/ "until 11:30" rather than a range with a dash. An open areas menu closes on
+Escape or a click outside, but not when its own area dialog closes, because
+that is where somebody goes on working.
+
+**D21. Manager pages lead with what needs attention.** The team overview, month
+end, who is off, requests and year end put first what is waiting, which days
+have no times and which months are open. Every decision says its consequence
+before the button: deciding a request says what it leaves of the person's
+holiday; locking, closing, expiring and extending say what happens and to whom;
+expiring says it cannot be undone. A cancellation is drawn striped here as on
+Time off (D14).
+
+**D22. Long forms are grouped, and every field says whether it is required.**
+The contract form is in sections (person, employment, working week, holiday,
+special leave, earlier balances); "required" or "optional" is in the label;
+an error sits under its own field, which is marked `aria-invalid` and points at
+its help and error with `aria-describedby` (`fieldui.control`); only an error
+about the whole form is at the top. One partial, `templates/settings/_field.html`, draws a field
+everywhere so the rule cannot be forgotten on one page. A person who cannot be
+deleted is told why before any delete button is offered.
+
+**D23. The audit trail is read in words.** `apps/audit/views.py` names records
+and fields by their verbose names, shows a stored choice by its label and dates
+the German way. Only the presentation changed: what is stored is untouched and
+a secret is still only "changed" (`REDACTED_HINTS`).
+
+**D24. Settings explain the legal options in one sentence each, and Retention
+says it deletes nothing.** Working time settings are grouped; each option with
+a legal or accounting meaning has one sentence beside it and the rest is in
+Help. The Retention page says on the page that it only saves periods and
+reports, and that deleting is a command (`apply_retention --apply`).
+
+**D25. Error pages say what happened and the way back.** 404, 403, 500 and the
+CSRF failure have their own templates. 404 and 403 render inside the shell, so
+the way back is the menu. A permission failure answers 404 on purpose (the app
+does not confirm that somebody else's page exists), so the 404 sentence covers
+both: "This page does not exist, or you may not open it." The 500 page stands
+alone (no shell, no database, no context processors), because whatever failed
+may be what the shell needs. The CSRF page says nothing was saved and why that
+happens (a page left open a long time, blocked cookies).
+
+**D26. The printed sheet is the screen on paper.** `apps/timesheets/export.py`
+`to_pdf`: a header with person, period, who exported it and when; the table
+with the glossary's column names; weekends shaded; a header row repeated on
+every page; totals kept together; "Seite 1 von 3". An empty cell means no
+answer, `00:00` means nought, as on screen. The CSV's format is fixed
+(separator, BOM, column order, decimal column) and only its header words follow
+the glossary.
+
+**D27. The Help page shows each role what that role can open.** Everybody:
+timesheet, Time off, history, getting around. A manager adds the roster, the
+team pages, employees and export; staff add the settings; a superuser adds
+single sign-on. Tested per role in `apps/timesheets/test_ui.py`.
+
+**D28. No dashes as punctuation, in English either.** Model labels, help texts,
+choices and messages were reworded, with migrations that change labels only and
+emit no SQL. A page `<title>` separates with a middle dot. New audit notes
+write a range as "to"/"bis"; entries already stored are left as written,
+because the trail cannot be edited.
 
 ## Tokens
 
@@ -384,7 +451,8 @@ happen and to whom, in the title and body; the button names the action
 timesheet folds columns into a second line rather than dropping them; dialogs
 sit at the top on touch screens.
 
-**PDF**: to be written in Phase 2.
+**PDF**: see D26. Built with reportlab from `rows_for`, so the sheet cannot
+disagree with the screen; test the figures, not the drawing.
 
 ## Text
 

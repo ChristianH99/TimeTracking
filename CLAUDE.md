@@ -19,16 +19,15 @@ same product. Treat them as settled: a change to any of them is a change to the
 house style rather than a change to this app, and it wants a reason of that size.
 
 **The topbar says where you are; the page head says what can be done to it.**
-The bar carries the page's heading and its subtitle as one line — "My timesheet
-– September 2026" — plus the "?" for the page's help, Start and Stop, and the
-language menu. `{% block page_title %}` and `{% block page_subtitle %}` are what
+The bar carries the page's heading and its subtitle as one line ("Timesheet
+September 2026", the two set apart by weight and space, never by a dash), plus
+Help, clocking in and out (Kommen and Gehen), and the language menu. `{% block page_title %}` and `{% block page_subtitle %}` are what
 fill it, and it is the page's `<h1>`: **the heading is not written anywhere
 else.** It said "Time Tracking" until the day somebody noticed the brand in the
 corner of the sidebar was already saying that two inches away, so the one strip
 of chrome that is on screen at every moment was spending it repeating itself
 rather than answering which page this is. The subtitle is a second span with
-`:empty` on it — which is why base.html leaves no whitespace inside that tag,
-and why the " – " between them is drawn by CSS.
+`:empty` on it, which is why base.html leaves no whitespace inside that tag.
 
 The help button is rendered by `base.html` on *every* page and `hidden`;
 `shell.js` reveals it on the pages that turn out to define `{% block help_modal %}`.
@@ -109,9 +108,10 @@ same leave** — that is the pro-rata-by-days rule, and it is the thing that loo
 like a bug until you know why.
 
 To see the app working: open the roster, drag a card to another day, press Save,
-then open that person's timesheet — the month — and press the ✓ beside the
-rostered times on that row. There is no Save on the timesheet: the ✓ writes the
-day and the break appears by itself.
+then open that person's timesheet (the month) and press **Bestätigen** beside
+the rostered times on that row. It copies the roster in as confirmed and the
+break appears by itself. Any other day is entered in the day editor, which
+opens from the row and saves times, break, correction and note together.
 
 Since the contract became a history, a fixture or a seeder creates an employee
 and then calls `employee.set_hours([...], valid_from=...)`. A period dated today
@@ -149,9 +149,10 @@ both, and `config/tests.py` checks they have not been written over each other �
 which is not hypothetical, it happened.
 
 **The German catalogue is generated from a table, not hand-edited.**
-`tools/translations_de.py`, `tools/translations_de_pages.py`,
-`tools/translations_de_year.py` and `tools/translations_de_team.py` hold
-`msgid -> msgstr`; `tools/apply_translations.py` merges the four and writes the
+The `tools/translations_de*.py` tables (the original four, `_ui` for the
+overhaul's shell, timesheet and Time off, `_export`, and `_p2_settings`,
+`_p2_people`, `_p2_team` for the rest) hold
+`msgid -> msgstr`; `tools/apply_translations.py` merges them and writes the
 `.po`, refusing a msgid that appears in more than one — which would otherwise be
 a translation that changes when somebody reorders two imports. It exists
 because of two failures that hand-editing a `.po` on Windows reliably produces:
@@ -285,13 +286,13 @@ Each of these is here because breaking it produces a page that still renders.
   ends up with a month they cannot correct.
 - **A status is set from the status cell, and the cell *is* the control.** Sick,
   a day off, time in lieu — without opening the Time off page and without a
-  dialog. A `<select>` is laid over the cell at zero opacity, so what is read is
-  the pills and what is clicked is the dropdown: opacity does not affect hit
-  testing, and the option list is drawn by the browser over the page regardless
-  of the opacity of the control it belongs to. `.status-cell--editable` is what
-  the hover and the focus ring key off — **the ring has to be redrawn on the
-  cell**, because the app's own `:focus-visible` outline lands on something
-  transparent.
+  dialog. The cell is drawn as a field (`.status-field`): a face showing the
+  current absence as a label and a caret, with the native `<select>` laid over
+  it at zero opacity, so what is read is the label and what is pressed is the
+  dropdown. Opacity does not affect hit testing, and the option list is drawn by
+  the browser regardless of the opacity of the control it belongs to. **The
+  focus ring is drawn on the field** (`:focus-within`), because the app's own
+  `:focus-visible` outline would land on something transparent.
 - **Every status in the list has its half day directly under it, and each
   granted special leave type is its own option.** That pair of decisions is what
   let the dialog go: special leave cannot be saved without naming which
@@ -324,8 +325,10 @@ Each of these is here because breaking it produces a page that still renders.
   that could refuse. One belongs to everybody at once, and the other would have
   to be split. A locked day is the same shape; `can_set_status` is
   `status_editable` and the lock together, the way `can_edit_hours` is.
-- **An undecided absence is a dotted edge on its own pill, not a second pill
-  beside it.** "waiting" was a word costing most of a column nine and a half
+- **An undecided absence is marked on its own label, not by a second label
+  beside it.** Since the overhaul the mark is a dashed outline *and* an
+  hourglass (docs/design.md D14), so the state is never carried by an edge
+  alone; what follows is why it is on the label at all. "waiting" was a word costing most of a column nine and a half
   rems wide, and it pushed the thing it qualified out of sight — a state belongs
   to the thing it is a state of. `.pill.is-pending` draws it as an *inset
   outline* rather than a border, so the pill is not two pixels taller than a
@@ -336,22 +339,28 @@ Each of these is here because breaking it produces a page that still renders.
   **`status_pending_note` is built in `_day_row`, not in the template** —
   `{% translate … as x %}` does not unset itself between rows of a loop, so the
   first undecided day would make every day after it look undecided too.
-- **The timesheet is a month, and it has no Save button.** Ten columns — day,
-  status, bookings, break, correction, actual, supposed, saldo, running saldo,
-  comment — and a row per date. A comment is written when the box is left; the
-  bookings and the correction when their pop-up is accepted. Each is one POST to
-  `save_day`, which **answers with the whole month recomputed** — editing the
+- **The timesheet is a month, edited a day at a time.** Columns for day,
+  absence, times, break, correction, worked, target (Soll), plus/minus, saldo
+  and note, and a row per date. The day editor (`_day_editor.html`,
+  `timesheet_day.js`) holds one day's times, break, correction and note and
+  saves them together; **Bestätigen** confirms a rostered day through
+  `confirm_day`. Each save is one POST to `save_day`, which **answers with the
+  whole month recomputed**, the changed cells already rendered from the page's
+  own partials (docs/design.md D12) — editing the
   third moves the running total on every row below it and all six figures in the
   footer, so a reply carrying only the edited row would leave the column stale,
   and the alternative is repeating the prefix sum, the break rules and the
   credited-hours branches in JavaScript. `build_month` and `day_rows` are two
   windows onto one `_day_row`, so the timesheet, the team overview and anything
   else that reads a day cannot say different things about one Tuesday.
-- **The grid never changes shape.** `table-layout: fixed` with a width on every
-  column, a height on every cell, and **four bookings shown per day** with the
-  rest behind a `+n` that opens the pop-up (`BOOKINGS_SHOWN`, and the template
-  reads it from the context so the two cannot disagree about how many four is).
-  A day that gained a fifth chip would be a taller row, and this is a grid read
+- **At a given width, every row is the same shape.** `table-layout: fixed`
+  with a width on every column, a height on every cell, and **two pairs of
+  times shown per day** with the rest behind "+n more", which opens the day
+  editor (`PAIRS_SHOWN` is `BOOKINGS_SHOWN // 2`, read from the context). The
+  table chooses its columns by the room it has, with a container query
+  (docs/design.md D13): on a narrower frame the note, then break and
+  correction, move into a second line of every row alike. A day that gained a
+  third pair would be a taller row, and this is a grid read
   *down* a column — a row that grows pushes every figure below it out of the
   place the eye last found it. Saturday and Sunday have a ground of their own,
   `--weekend-bg`, and not `--snow`: snow is the page's own background, which
@@ -381,7 +390,11 @@ Each of these is here because breaking it produces a page that still renders.
   meant Consolas. Both halves of the pair are load-bearing: the family alone
   gives proportional digits and 7:30 stops lining up over 12:15, and
   `tabular-nums` on the mono family is a terminal with aligned digits.
-- **An empty cell says it can be filled with colour, not with a word.** The
+- **An empty cell says it can be filled.** *Partly reversed by the overhaul:*
+  an empty Times cell now says **Enter times** (or offers Bestätigen and Change
+  when the day was rostered), because a first-time user did not know the cell
+  was a control (docs/design.md D9). The reasoning below still holds for the
+  quieter cells. The
   status and bookings cells printed "set" and "add" in every empty row, which is
   thirty-one words saying what an empty cell already says, in German wider than
   the column, in a grid whose columns cannot move. `is-empty` draws the wash and
@@ -792,19 +805,19 @@ Each of these is here because breaking it produces a page that still renders.
   point: a break not deducted *overstates* hours worked, which is the side an
   employer is answerable for. The cost is that "no breaks at all" cannot be
   expressed, and in Germany that is not a configuration anybody needs.
-- **An overridden break is never recomputed, and always drawn in `--amber`.**
+- **An overridden break is never recomputed, and always marked.**
   A break of 30 the rules produced and a break of 30 somebody typed are the same
   number and mean entirely different things to whoever signs the timesheet off.
-  `break_is_override` is what stops the recomputation; `break_differs_from_rules`
-  is what drives the colour, and the two are deliberately *different questions* —
-  a typed break that happens to equal the computed one needs no highlight, and a
-  break the rules produced under an older table does need one once the table
-  changes.
+  `break_is_override` is what stops the recomputation, and since the overhaul it
+  is also what draws the mark: a pencil labelled "entered by hand" beside the
+  figure, replacing the amber colour (colour alone was the only difference
+  between the two states). `break_differs_from_rules` is still computed and is
+  not drawn on the month.
 - **A break typed over from its cell has to say why**, the way a correction
-  does. `DayRecord.break_reason`, asked for by the month's break pop-up and
+  does. `DayRecord.break_reason`, asked for by the day editor when the break is typed over, and
   required by `save_day` on every new override. **It is not refused in
   `clean`**, which is the one place this differs from `correction_reason`:
-  overrides made before the pop-up asked have no reason and must stay saveable.
+  overrides made before the reason was asked for have no reason and must stay saveable.
   Handing the break back to the rules clears the reason with the flag, and the
   CSV writes it only beside "by hand", because a reason left over from an
   override that has gone would explain a computed figure as somebody's choice.
@@ -1060,8 +1073,8 @@ Each of these is here because breaking it produces a page that still renders.
   superuser), which still needs telling so and, if it may manage, what is
   waiting. The week table, its totals and "confirm the week" went with the old
   start page: a week of the same hours beside the month was a second reading of
-  one thing, and the month already takes a rostered day in one tap (the ✓
-  beside its rostered times). **The roster is the one page that is a week**,
+  one thing, and the month already takes a rostered day in one tap
+  (Bestätigen beside its rostered times). **The roster is the one page that is a week**,
   because a plan is made a week at a time. Saving the month does not confirm —
   it withdraws confirmation on any day whose hours changed, and a comment is
   not hours.
@@ -1151,6 +1164,8 @@ Each of these is here because breaking it produces a page that still renders.
   means "this is what I worked", and a day with an open stretch has no such
   figure yet.
 - **Start and Stop are one route, and the page offers exactly one of them.**
+  The buttons in the top bar read Kommen and Gehen (clock in and clock out in
+  English); the code still says start and stop.
   `apps/timesheets/clocking.py`. Which one it is is decided from the database
   and not from what the form said, so a tab left open overnight cannot start a
   second shift by being the older of the two. There is no second representation
