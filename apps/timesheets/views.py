@@ -1656,7 +1656,7 @@ def set_status(request, pk, date):
         if existing.start_date != existing.end_date:
             messages.error(request, _(
                 "That absence runs from %(from)s to %(to)s. Change it where it was "
-                "booked — taking one day out of a range from here would have to split "
+                "booked: taking one day out of a range from here would have to split "
                 "it, and a split nobody asked for is worse than an extra click."
             ) % {
                 "from": existing.start_date.strftime("%d.%m.%Y"),
@@ -1678,7 +1678,7 @@ def set_status(request, pk, date):
         if kind:
             messages.error(request, _(
                 "%(date)s is already booked and approved. Ask for that to be cancelled "
-                "first — this cell cannot swap one for another."
+                "first: this cell cannot swap one for another."
             ) % {"date": the_date.strftime("%d.%m.%Y")})
             return redirect(back)
         if existing.status == RequestStatus.CANCELLING:
@@ -1824,8 +1824,8 @@ def save_day(request, pk, date):
             )
             if len(open_days) > 1:
                 raise _DayRejected(date, _(
-                    "There is more than one day with a coming and no going — %(dates)s. "
-                    "Only one stretch can be left open at a time, or Stop has no way "
+                    "There is more than one day with an In and no Out: %(dates)s. "
+                    "Only one stretch can be left open at a time, or Clock out has no way "
                     "of knowing which one it ended."
                 ) % {"dates": ", ".join(d.strftime("%d.%m.") for d in sorted(open_days))})
     except _DayRejected as rejected:
@@ -1973,7 +1973,7 @@ def lock_month(request):
     if blocked:
         messages.error(request, _(
             "%(names)s still have time off waiting for a decision in that month. "
-            "Decide it first — approving it afterwards would change hours the month "
+            "Decide it first: approving it afterwards would change hours the month "
             "had already been signed off on."
         ) % {"names": ", ".join(person.full_name for person in blocked)})
         return redirect(f"{reverse('timesheets:month-end')}?month={first:%Y-%m}")
@@ -2074,7 +2074,9 @@ def _export_response(request, employee, kind):
 
     first, last = _export_range(request)
     rows = export.rows_for(employee, first, last)
-    span = f"{first:%d.%m.%Y}–{last:%d.%m.%Y}"
+    span = _("%(start)s to %(end)s") % {
+        "start": first.strftime("%d.%m.%Y"), "end": last.strftime("%d.%m.%Y"),
+    }
 
     # **Recorded before the file is built, not after.** An export that fell over
     # half way through has still put the data in front of somebody, and a trail
@@ -2162,7 +2164,7 @@ def export_run(request):
     if not who:
         if kind == "pdf":
             messages.error(request, _(
-                "A printable sheet is one person at a time — it is the copy somebody "
+                "A printable sheet is one person at a time: it is the copy somebody "
                 "is handed, and eleven of them stapled together cannot be handed to "
                 "any one of them. Choose a person, or take the spreadsheet."
             ))
@@ -2188,7 +2190,9 @@ def export_everybody(request):
 
     first, last = _export_range(request)
     people = list(Employee.objects.filter(is_active=True).order_by("last_name", "first_name"))
-    span = f"{first:%d.%m.%Y}–{last:%d.%m.%Y}"
+    span = _("%(start)s to %(end)s") % {
+        "start": first.strftime("%d.%m.%Y"), "end": last.strftime("%d.%m.%Y"),
+    }
     record_export(request, note=_("everybody") + f" · CSV {span} ({len(people)})")
 
     out = io.StringIO()

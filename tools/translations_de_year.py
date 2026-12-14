@@ -93,19 +93,19 @@ YEAR_END = {
     "The first date these hours apply. Everything before it keeps the previous ones.":
         "Das erste Datum, an dem diese Stunden gelten. Alles davor behält die bisherigen.",
     "why it changed": "Grund der Änderung",
-    "Shown beside the change on their contract — “went to three days”, “parental leave”.":
+    "Shown beside the change on their contract, for example “went to three days”, “parental leave”.":
         "Wird neben der Änderung im Vertrag angezeigt, zum Beispiel „auf drei Tage reduziert“ oder „Elternzeit“.",
     "contract": "Vertrag",
     "contracts": "Verträge",
     "That is before %(name)s started on %(started)s. A contract cannot begin before the employment does.":
         "Das liegt vor dem Eintritt von %(name)s am %(started)s. Ein Vertrag kann nicht vor dem Arbeitsverhältnis beginnen.",
-    "This contract has no working hours in it. Give at least one day some hours — a contract of nothing is not how somebody stops working here.":
+    "This contract has no working hours in it. Give at least one day some hours: a contract of nothing is not how somebody stops working here.":
         "Dieser Vertrag enthält keine Arbeitsstunden. Trage mindestens einem Tag Stunden ein. Ein Vertrag über nichts ist nicht der Weg, ein Arbeitsverhältnis zu beenden.",
-    "%(name)s is on the new hours from %(date)s. %(days)s day(s) they had already confirmed fall inside that, so the hours those days are measured against have changed — the hours worked have not.":
+    "%(name)s is on the new hours from %(date)s. %(days)s day(s) they had already confirmed fall inside that, so the hours those days are measured against have changed; the hours worked have not.":
         "%(name)s arbeitet ab dem %(date)s nach den neuen Stunden. %(days)s bereits bestätigte(r) Tag(e) fallen in diesen Zeitraum. Das Soll dieser Tage hat sich damit geändert, die geleisteten Stunden nicht.",
     "%(name)s is on the new hours from %(date)s. Everything before that keeps the old ones.":
         "%(name)s arbeitet ab dem %(date)s nach den neuen Stunden. Alles davor behält die alten.",
-    "That is the only contract %(name)s has, not a change to one. Edit the hours instead — an employee with no contract has no working days at all.":
+    "That is the only contract %(name)s has, not a change to one. Edit the hours instead: an employee with no contract has no working days at all.":
         "Das ist der einzige Vertrag von %(name)s, keine Änderung daran. Bearbeite stattdessen die Stunden. Ohne Vertrag hat eine Person überhaupt keine Arbeitstage.",
     "The change from %(date)s was removed. The contract before it applies again.":
         "Die Änderung vom %(date)s wurde entfernt. Der vorherige Vertrag gilt wieder.",
@@ -147,11 +147,11 @@ YEAR_END = {
     "statutory leave expires": "gesetzlicher Urlaub verfällt",
     "Switch off to carry it indefinitely, which is what an employer who does not send the reminder should assume.":
         "Ausschalten, um ihn unbefristet zu übertragen. Davon sollte ein Arbeitgeber ausgehen, der keinen Hinweis versendet.",
-    "statutory carry-over deadline — month": "Frist für gesetzlichen Übertrag, Monat",
-    "statutory carry-over deadline — day": "Frist für gesetzlichen Übertrag, Tag",
+    "statutory carry-over deadline, month": "Frist für gesetzlichen Übertrag, Monat",
+    "statutory carry-over deadline, day": "Frist für gesetzlichen Übertrag, Tag",
     "the employer’s extra expires": "der zusätzliche Urlaub verfällt",
-    "the employer’s deadline — month": "Frist des Arbeitgebers, Monat",
-    "the employer’s deadline — day": "Frist des Arbeitgebers, Tag",
+    "the employer’s deadline, month": "Frist des Arbeitgebers, Monat",
+    "the employer’s deadline, day": "Frist des Arbeitgebers, Tag",
     "Everybody’s leave is this many days scaled by how much of a full week they work — by days, never by hours, so somebody on three ten-hour days gets exactly as many days off as somebody on three six-hour days.":
         "Der Urlaub aller ergibt sich aus dieser Zahl, skaliert nach dem Anteil einer vollen Woche, nach Tagen und niemals nach Stunden. Wer an drei Zehnstundentagen arbeitet, hat also genau so viele freie Tage wie jemand mit drei Sechsstundentagen.",
     "The statutory part is protected: it carries over only until the deadline below, and under German case law it does not lapse at all unless the employee was told beforehand what was left. Whatever the employer grants on top follows the employer’s own deadline, which most contracts set at the end of the year it was earned in.":

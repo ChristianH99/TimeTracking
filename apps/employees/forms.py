@@ -366,7 +366,7 @@ class ContractChangeForm(FieldStateMixin, forms.ModelForm):
         if worked <= 0:
             self.add_error(None, _(
                 "This contract has no working hours in it. Give at least one day some "
-                "hours — a contract of nothing is not how somebody stops working here."
+                "hours: a contract of nothing is not how somebody stops working here."
             ))
         start = data.get("valid_from")
         if self.is_editing and start and self._starts_another_range(start):

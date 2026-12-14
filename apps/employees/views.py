@@ -359,7 +359,7 @@ def contract_change(request, pk, period_pk=None):
                 messages.warning(request, _(
                     "%(name)s is on the new hours from %(date)s. %(days)s day(s) they "
                     "had already confirmed fall inside that, so the hours those days "
-                    "are measured against have changed — the hours worked have not."
+                    "are measured against have changed; the hours worked have not."
                 ) % {
                     "name": employee.full_name,
                     "date": period.valid_from.strftime("%d.%m.%Y"),
@@ -414,7 +414,7 @@ def contract_delete(request, pk, period_pk):
     if employee.contract_periods.count() <= 1:
         messages.error(request, _(
             "That is the only contract %(name)s has, not a change to one. Edit the "
-            "hours instead — an employee with no contract has no working days at all."
+            "hours instead: an employee with no contract has no working days at all."
         ) % {"name": employee.full_name})
         return redirect("employees:edit", pk=employee.pk)
     period.delete()

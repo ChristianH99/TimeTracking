@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n fieldui %}
-{% block title %}{% if person %}{% firstof person.get_full_name person.get_username %}{% else %}{% translate "New account" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% if person %}{% firstof person.get_full_name person.get_username %}{% else %}{% translate "New account" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Accounts" %}{% endblock %}
 {% block page_subtitle %}{% if person %}{% firstof person.get_full_name person.get_username %}{% else %}{% translate "New account" %}{% endif %}{% endblock %}
 {% block help %}{% include "help/_settings.html" with topic="accounts" %}{% endblock %}

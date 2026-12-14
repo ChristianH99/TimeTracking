@@ -141,15 +141,15 @@ SINGULAR = {
         "Gib die Adresse des SSO-Servers an oder trage Autorisierungs- und Token-Endpunkt von Hand ein.",
     "RS256 verifies the token against the provider’s key, so the JWKS address is needed and could not be read from this server. Check the address, fill the endpoints in by hand below, or choose HS256, which signs with the client secret instead.":
         "RS256 prüft das Token gegen den Schlüssel des Anbieters. Dafür wird die JWKS-Adresse gebraucht, sie konnte von diesem Server nicht gelesen werden. Prüfe die Adresse, trage die Endpunkte unten von Hand ein oder wähle HS256, das stattdessen mit dem Client-Secret signiert.",
-    "RS256 — signed with the provider’s key (needs the JWKS endpoint)":
+    "RS256: signed with the provider’s key (needs the JWKS endpoint)":
         "RS256, signiert mit dem Schlüssel des Anbieters (braucht den JWKS-Endpunkt)",
-    "HS256 — signed with the client secret (no key fetch)":
+    "HS256: signed with the client secret (no key fetch)":
         "HS256, signiert mit dem Client-Secret (kein Schlüsselabruf)",
     "offer single sign-on": "Single Sign-on anbieten",
     "With this off, the local password form is the only way in.":
         "Ist das aus, ist das lokale Passwortformular der einzige Weg hinein.",
     "SSO server": "SSO-Server",
-    "The issuer, e.g. https://sso.example.org — or paste the full …/.well-known/openid-configuration address if that is what your provider gives you.":
+    "The issuer, e.g. https://sso.example.org, or paste the full …/.well-known/openid-configuration address if that is what your provider gives you.":
         "Der Issuer, z. B. https://sso.example.org. Oder füge die vollständige Adresse …/.well-known/openid-configuration ein, wenn dein Anbieter dir diese nennt.",
     "authorisation endpoint": "Autorisierungs-Endpunkt",
     "token endpoint": "Token-Endpunkt",
@@ -295,10 +295,10 @@ SINGULAR = {
     "Saxony-Anhalt": "Sachsen-Anhalt",
     "Schleswig-Holstein": "Schleswig-Holstein",
     "Thuringia": "Thüringen",
-    "always up — 16.8 days becomes 17": "immer auf: aus 16,8 Tagen werden 17",
-    "to the nearest half day — 16.8 becomes 17, 16.6 becomes 16.5":
+    "always up: 16.8 days becomes 17": "immer auf: aus 16,8 Tagen werden 17",
+    "to the nearest half day: 16.8 becomes 17, 16.6 becomes 16.5":
         "auf den halben Tag: aus 16,8 werden 17, aus 16,6 werden 16,5",
-    "leave the fraction — 16.8 stays 16.8": "Bruchteil behalten: 16,8 bleibt 16,8",
+    "leave the fraction: 16.8 stays 16.8": "Bruchteil behalten: 16,8 bleibt 16,8",
     "full-time working days per week": "Arbeitstage pro Woche bei Vollzeit",
     "The divisor for everybody’s leave. Five for a Monday-to-Friday business.":
         "Der Teiler für den Urlaub aller. Fünf für einen Betrieb von Montag bis Freitag.",
@@ -353,7 +353,7 @@ SINGULAR = {
     # -- roster ----------------------------------------------------------
     "That day is not in the week being planned.": "Dieser Tag liegt nicht in der geplanten Woche.",
     "A shift needs a length.": "Eine Schicht braucht eine Dauer.",
-    "Shown on the card — “group 2”, “outing”, anything the shift needs saying about.":
+    "Shown on the card, for example “group 2”, “outing”, anything the shift needs saying about.":
         "Erscheint auf der Karte: „Gruppe 2“, „Ausflug“, was zur Schicht zu sagen ist.",
     "shift": "Schicht",
     "shifts": "Schichten",
@@ -480,7 +480,7 @@ SINGULAR = {
         "Kommen und Gehen um %(time)s sind derselbe Zeitpunkt, dieser Abschnitt hat also keine Länge.",
     "Two of those stretches overlap. The overlapping time would be counted twice, so the day cannot be added up.":
         "Zwei dieser Abschnitte überschneiden sich. Die überschneidende Zeit würde doppelt zählen, der Tag lässt sich so nicht summieren.",
-    "There is more than one day with a coming and no going — %(dates)s. Only one stretch can be left open at a time, or Stop has no way of knowing which one it ended.":
+    "There is more than one day with an In and no Out: %(dates)s. Only one stretch can be left open at a time, or Clock out has no way of knowing which one it ended.":
         "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen: %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet.",
 
     "A correction cannot be longer than a day.": "Eine Korrektur kann nicht länger als ein Tag sein.",
@@ -489,7 +489,7 @@ SINGULAR = {
     "why": "Grund",
     "Minutes, or 0:30. A minus takes time off the day.":
         "Minuten oder 0:30. Ein Minus zieht Zeit vom Tag ab.",
-    "Minutes added to — or taken off — this day by hand.":
+    "Minutes added to or taken off this day by hand.":
         "Minuten, die diesem Tag von Hand hinzugefügt (oder abgezogen) werden.",
     "Required whenever there is a correction.": "Erforderlich, sobald eine Korrektur eingetragen ist.",
     "Say why the day was corrected.": "Bitte angeben, warum der Tag korrigiert wurde.",
@@ -501,7 +501,7 @@ SINGULAR = {
     # -- a status, set from the timesheet's own cell ----------------------
     "That day is a workplace closure, which is the employer's to declare and not something one timesheet can take back.":
         "Dieser Tag ist eine Betriebsschließung. Die erklärt der Betrieb, und ein einzelner Stundenzettel kann sie nicht zurücknehmen.",
-    "That absence runs from %(from)s to %(to)s. Change it where it was booked — taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click.":
+    "That absence runs from %(from)s to %(to)s. Change it where it was booked: taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click.":
         "Diese Abwesenheit läuft vom %(from)s bis zum %(to)s. Bitte dort ändern, wo sie eingetragen wurde. Einen einzelnen Tag von hier aus herauszunehmen würde sie teilen, und eine Teilung, die niemand wollte, ist schlimmer als ein Klick mehr.",
     "%(date)s has no status any more.": "%(date)s hat keinen Status mehr.",
     "%(date)s was recorded as %(status)s.": "%(date)s wurde als %(status)s eingetragen.",
@@ -516,7 +516,7 @@ SINGULAR = {
         "%(dates)s ist gesperrt, dort kann nichts eingetragen werden. Bitte deinen Vorgesetzten, den Tag zu entsperren.",
     "Nobody was ticked, so nothing was changed.":
         "Es war niemand angehakt, es wurde also nichts geändert.",
-    "%(names)s still have time off waiting for a decision in that month. Decide it first — approving it afterwards would change hours the month had already been signed off on.":
+    "%(names)s still have time off waiting for a decision in that month. Decide it first: approving it afterwards would change hours the month had already been signed off on.":
         "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden. Eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde.",
     "%(date)s was unlocked and can be changed again.":
         "%(date)s wurde entsperrt und kann wieder geändert werden.",

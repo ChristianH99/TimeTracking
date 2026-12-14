@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{{ employee.full_name }} – {% translate "Leave" %}{% endblock %}
+{% block title %}{{ employee.full_name }} · {% translate "Leave" %}{% endblock %}
 {% block page_title %}{{ employee.full_name }}{% endblock %}
 {% block page_subtitle %}{% translate "Leave" %} {{ year }}{% endblock %}
 {% block help %}{% include "help/_people.html" with topic="people" %}{% endblock %}

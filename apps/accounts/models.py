@@ -53,8 +53,8 @@ SYNOLOGY_DISCOVERY = "/webman/sso" + WELL_KNOWN
 
 
 class SignAlgorithm(models.TextChoices):
-    RS256 = "RS256", _("RS256 — signed with the provider’s key (needs the JWKS endpoint)")
-    HS256 = "HS256", _("HS256 — signed with the client secret (no key fetch)")
+    RS256 = "RS256", _("RS256: signed with the provider’s key (needs the JWKS endpoint)")
+    HS256 = "HS256", _("HS256: signed with the client secret (no key fetch)")
 
 
 class SSOConfiguration(models.Model):
@@ -86,7 +86,7 @@ class SSOConfiguration(models.Model):
     op_base = models.URLField(
         _("SSO server"), max_length=500, blank=True,
         help_text=_(
-            "The issuer, e.g. https://sso.example.org — or paste the full "
+            "The issuer, e.g. https://sso.example.org, or paste the full "
             "…/.well-known/openid-configuration address if that is what your provider gives you."
         ),
     )

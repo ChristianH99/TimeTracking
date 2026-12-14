@@ -225,8 +225,8 @@ CLASSES = [
         floor_years=FLOOR_ROSTER,
         why=_(
             "What people were asked to work. No statute requires keeping a plan; "
-            "it is kept because “you were rostered 08:00–14:00 and entered "
-            "08:00–15:30” is the sentence this app exists to be able to say — and "
+            "it is kept because “you were rostered 08:00 to 14:00 and entered "
+            "08:00 to 15:30” is the sentence this app exists to be able to say, and "
             "that stops mattering once the timesheet beside it has gone."
         ),
         matcher=_roster,
@@ -251,7 +251,7 @@ CLASSES = [
         floor_years=FLOOR_SECURITY_LOG,
         why=_(
             "Who signed in, who was refused, who signed out. Art. 32 DSGVO wants "
-            "the log to exist and no statute says how long — so this is the one "
+            "the log to exist and no statute says how long, so this is the one "
             "period where longer is harder to defend rather than easier, and it "
             "is the only class that is short by default."
         ),
@@ -389,7 +389,7 @@ def _people_row(settings, today):
         "key": "people",
         "label": _("People who have left"),
         "why": _(
-            "Somebody who has left is erased once nothing about them is left — no "
+            "Somebody who has left is erased once nothing about them is left: no "
             "day, no time off, no roster entry and no audit entry. Their name is "
             "written into the audit trail and that cannot be edited, so the only "
             "way to remove it is to let the trail expire first. The longest period "

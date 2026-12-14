@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% if editing %}{% translate "Edit hours" %}{% else %}{% translate "Change hours" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% if editing %}{% translate "Edit hours" %}{% else %}{% translate "Change hours" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% if editing %}{% translate "Edit hours" %}{% else %}{% translate "Change hours" %}{% endif %}{% endblock %}
 {% block page_subtitle %}{{ employee.full_name }}{% endblock %}
 {% block help %}{% include "help/_people.html" with topic="people" %}{% endblock %}

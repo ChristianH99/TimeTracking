@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 20:39+0100\n"
+"POT-Creation-Date: 2026-12-14 20:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,7 +20,7 @@ msgstr ""
 #: .\apps\absences\carryover.py:61 .\apps\absences\models.py:264
 #: .\apps\employees\models.py:218 .\apps\employees\models.py:666
 #: .\apps\roster\models.py:291 .\apps\timesheets\models.py:71
-#: .\apps\timesheets\models.py:255
+#: .\apps\timesheets\models.py:258
 msgid "employee"
 msgstr "Mitarbeiter/in"
 
@@ -77,7 +77,7 @@ msgid "lost on"
 msgstr "verfallen am"
 
 #: .\apps\absences\carryover.py:119 .\apps\absences\models.py:305
-#: .\apps\roster\models.py:297 .\apps\timesheets\models.py:312
+#: .\apps\roster\models.py:297 .\apps\timesheets\models.py:315
 msgid "note"
 msgstr "Notiz"
 
@@ -207,7 +207,7 @@ msgstr "Zurückgezogen"
 
 #: .\apps\absences\models.py:117 .\apps\roster\models.py:259
 #: .\apps\roster\models.py:293 .\apps\timesheets\models.py:73
-#: .\apps\timesheets\models.py:257
+#: .\apps\timesheets\models.py:260
 msgid "date"
 msgstr "Datum"
 
@@ -231,13 +231,13 @@ msgstr "Feiertage"
 
 #: .\apps\absences\models.py:211 .\apps\absences\models.py:281
 #: .\apps\roster\models.py:185 .\apps\roster\models.py:294
-#: .\apps\timesheets\models.py:762
+#: .\apps\timesheets\models.py:765
 msgid "from"
 msgstr "von"
 
 #: .\apps\absences\models.py:212 .\apps\absences\models.py:282
 #: .\apps\roster\models.py:186 .\apps\roster\models.py:295
-#: .\apps\timesheets\export.py:445 .\apps\timesheets\models.py:771
+#: .\apps\timesheets\export.py:445 .\apps\timesheets\models.py:774
 #: .\templates\timesheets\_times_cell.html:14
 #: .\templates\timesheets\_times_cell.html:17
 #: .\templates\timesheets\_times_cell.html:28
@@ -306,8 +306,10 @@ msgid "You work %(days)s days a week. A full week here is %(full)s days with %(e
 msgstr "Du arbeitest %(days)s Tage pro Woche. Eine volle Woche hat hier %(full)s Tage mit %(entitlement)s Urlaubstagen im Jahr, und du bekommst deinen Anteil davon. Dieses Jahr sind es %(this_year)s Tage, berechnet aus allen Verträgen, die in diesem Jahr galten. Übertragene Tage sind enthalten. Wochenenden, Feiertage und Tage, an denen du nicht arbeitest, kosten nie Urlaub."
 
 #: .\apps\absences\views.py:319 .\apps\organisation\views.py:101
-#: .\templates\absences\_absence_when.html:1 .\templates\roster\plan.html:5
-#: .\templates\roster\plan.html:118 .\templates\timesheets\day.html:25
+#: .\apps\timesheets\models.py:171 .\apps\timesheets\views.py:2077
+#: .\apps\timesheets\views.py:2193 .\templates\absences\_absence_when.html:1
+#: .\templates\roster\plan.html:5 .\templates\roster\plan.html:118
+#: .\templates\timesheets\day.html:25
 #, python-format
 msgid "%(start)s to %(end)s"
 msgstr "%(start)s bis %(end)s"
@@ -623,11 +625,11 @@ msgid "RS256 verifies the token against the provider’s key, so the JWKS addres
 msgstr "RS256 prüft das Token gegen den Schlüssel des Anbieters. Dafür wird die JWKS-Adresse gebraucht, sie konnte von diesem Server nicht gelesen werden. Prüfe die Adresse, trage die Endpunkte unten von Hand ein oder wähle HS256, das stattdessen mit dem Client-Secret signiert."
 
 #: .\apps\accounts\models.py:56
-msgid "RS256 — signed with the provider’s key (needs the JWKS endpoint)"
+msgid "RS256: signed with the provider’s key (needs the JWKS endpoint)"
 msgstr "RS256, signiert mit dem Schlüssel des Anbieters (braucht den JWKS-Endpunkt)"
 
 #: .\apps\accounts\models.py:57
-msgid "HS256 — signed with the client secret (no key fetch)"
+msgid "HS256: signed with the client secret (no key fetch)"
 msgstr "HS256, signiert mit dem Client-Secret (kein Schlüsselabruf)"
 
 #: .\apps\accounts\models.py:73
@@ -643,7 +645,7 @@ msgid "SSO server"
 msgstr "SSO-Server"
 
 #: .\apps\accounts\models.py:89
-msgid "The issuer, e.g. https://sso.example.org — or paste the full …/.well-known/openid-configuration address if that is what your provider gives you."
+msgid "The issuer, e.g. https://sso.example.org, or paste the full …/.well-known/openid-configuration address if that is what your provider gives you."
 msgstr "Der Issuer, z. B. https://sso.example.org. Oder füge die vollständige Adresse …/.well-known/openid-configuration ein, wenn dein Anbieter dir diese nennt."
 
 #: .\apps\accounts\models.py:93 .\apps\accounts\sso_views.py:326
@@ -983,7 +985,7 @@ msgid "The roster"
 msgstr "Dienstplan"
 
 #: .\apps\audit\retention.py:227
-msgid "What people were asked to work. No statute requires keeping a plan; it is kept because “you were rostered 08:00–14:00 and entered 08:00–15:30” is the sentence this app exists to be able to say — and that stops mattering once the timesheet beside it has gone."
+msgid "What people were asked to work. No statute requires keeping a plan; it is kept because “you were rostered 08:00 to 14:00 and entered 08:00 to 15:30” is the sentence this app exists to be able to say, and that stops mattering once the timesheet beside it has gone."
 msgstr "Wozu die Mitarbeitenden eingeteilt waren. Kein Gesetz verlangt, einen Plan aufzubewahren. Er wird behalten, weil „Du warst von 08:00 bis 14:00 eingeteilt und hast von 08:00 bis 15:30 eingetragen“ der Satz ist, für den es diese Anwendung gibt. Das zählt nicht mehr, sobald der Stundenzettel daneben weg ist."
 
 #: .\apps\audit\retention.py:236
@@ -999,7 +1001,7 @@ msgid "Sign-ins"
 msgstr "Anmeldungen"
 
 #: .\apps\audit\retention.py:253
-msgid "Who signed in, who was refused, who signed out. Art. 32 DSGVO wants the log to exist and no statute says how long — so this is the one period where longer is harder to defend rather than easier, and it is the only class that is short by default."
+msgid "Who signed in, who was refused, who signed out. Art. 32 DSGVO wants the log to exist and no statute says how long, so this is the one period where longer is harder to defend rather than easier, and it is the only class that is short by default."
 msgstr "Wer sich angemeldet hat, wer abgewiesen wurde, wer sich abgemeldet hat. Art. 32 DSGVO will, dass es dieses Protokoll gibt, und kein Gesetz sagt, wie lange. Hier ist länger also schwerer zu rechtfertigen statt leichter, und es ist die einzige Kategorie, die standardmäßig kurz ist."
 
 #: .\apps\audit\retention.py:390 .\apps\audit\retention.py:513
@@ -1007,7 +1009,7 @@ msgid "People who have left"
 msgstr "Ausgeschiedene Personen"
 
 #: .\apps\audit\retention.py:392
-msgid "Somebody who has left is erased once nothing about them is left — no day, no time off, no roster entry and no audit entry. Their name is written into the audit trail and that cannot be edited, so the only way to remove it is to let the trail expire first. The longest period above is what decides when."
+msgid "Somebody who has left is erased once nothing about them is left: no day, no time off, no roster entry and no audit entry. Their name is written into the audit trail and that cannot be edited, so the only way to remove it is to let the trail expire first. The longest period above is what decides when."
 msgstr "Wer ausgeschieden ist, wird gelöscht, sobald nichts mehr über die Person vorhanden ist: kein Tag, keine Abwesenheit, kein Dienstplaneintrag und kein Protokolleintrag. Der Name steht im Änderungsprotokoll, und das lässt sich nicht bearbeiten. Ihn zu entfernen geht nur, indem das Protokoll zuerst verfällt. Die längste Frist oben entscheidet, wann."
 
 #: .\apps\audit\views.py:110 .\apps\timesheets\export.py:250
@@ -1149,7 +1151,7 @@ msgid "That is before %(name)s started on %(started)s. A contract cannot begin b
 msgstr "Das liegt vor dem Eintritt von %(name)s am %(started)s. Ein Vertrag kann nicht vor dem Arbeitsverhältnis beginnen."
 
 #: .\apps\employees\forms.py:368
-msgid "This contract has no working hours in it. Give at least one day some hours — a contract of nothing is not how somebody stops working here."
+msgid "This contract has no working hours in it. Give at least one day some hours: a contract of nothing is not how somebody stops working here."
 msgstr "Dieser Vertrag enthält keine Arbeitsstunden. Trage mindestens einem Tag Stunden ein. Ein Vertrag über nichts ist nicht der Weg, ein Arbeitsverhältnis zu beenden."
 
 #: .\apps\employees\forms.py:376
@@ -1239,7 +1241,7 @@ msgid "sign-in name"
 msgstr "Anmeldename"
 
 #: .\apps\employees\models.py:133
-msgid "The name from the directory — usually firstname.surname. This is what recognises them the first time they sign in."
+msgid "The name from the directory, usually firstname.surname. This is what recognises them the first time they sign in."
 msgstr "Der Name aus dem Verzeichnis, üblicherweise vorname.nachname. Daran wird die Person bei der ersten Anmeldung erkannt."
 
 #: .\apps\employees\models.py:143
@@ -1323,7 +1325,7 @@ msgid "why it changed"
 msgstr "Grund der Änderung"
 
 #: .\apps\employees\models.py:690
-msgid "Shown beside the change on their contract — “went to three days”, “parental leave”."
+msgid "Shown beside the change on their contract, for example “went to three days”, “parental leave”."
 msgstr "Wird neben der Änderung im Vertrag angezeigt, zum Beispiel „auf drei Tage reduziert“ oder „Elternzeit“."
 
 #: .\apps\employees\models.py:699
@@ -1339,7 +1341,7 @@ msgid "leave type"
 msgstr "Urlaubsart"
 
 #: .\apps\employees\models.py:746 .\apps\organisation\models.py:666
-#: .\apps\organisation\models.py:785 .\apps\timesheets\models.py:353
+#: .\apps\organisation\models.py:785 .\apps\timesheets\models.py:356
 #: .\templates\absences\mine.html:99 .\templates\absences\requests.html:74
 msgid "days"
 msgstr "Tage"
@@ -1348,7 +1350,7 @@ msgstr "Tage"
 msgid "Leave empty to use the type’s own rule."
 msgstr "Leer lassen, um die Regel der Urlaubsart zu verwenden."
 
-#: .\apps\employees\models.py:751 .\apps\timesheets\models.py:301
+#: .\apps\employees\models.py:751 .\apps\timesheets\models.py:304
 msgid "why"
 msgstr "Grund"
 
@@ -1361,7 +1363,7 @@ msgid "special leave"
 msgstr "Sonderurlaub"
 
 #: .\apps\employees\models.py:787
-msgid "Say why this is set by hand — “two days already taken at a previous employer”, for instance. A figure typed over the rule with no reason beside it is one nobody can account for later."
+msgid "Say why this is set by hand, for example “two days already taken at a previous employer”. A figure typed over the rule with no reason beside it is one nobody can account for later."
 msgstr "Gib an, warum hier von Hand eingetragen wird, etwa „zwei Tage bereits beim vorherigen Arbeitgeber genommen“. Eine Zahl, die ohne Begründung über die Regel gesetzt wird, kann später niemand mehr erklären."
 
 #: .\apps\employees\views.py:154
@@ -1394,7 +1396,7 @@ msgstr "%(name)s arbeitet ab %(date)s mit den neuen Stunden und ab %(back)s wied
 
 #: .\apps\employees\views.py:360
 #, python-format
-msgid "%(name)s is on the new hours from %(date)s. %(days)s day(s) they had already confirmed fall inside that, so the hours those days are measured against have changed — the hours worked have not."
+msgid "%(name)s is on the new hours from %(date)s. %(days)s day(s) they had already confirmed fall inside that, so the hours those days are measured against have changed; the hours worked have not."
 msgstr "%(name)s arbeitet ab dem %(date)s nach den neuen Stunden. %(days)s bereits bestätigte(r) Tag(e) fallen in diesen Zeitraum. Das Soll dieser Tage hat sich damit geändert, die geleisteten Stunden nicht."
 
 #: .\apps\employees\views.py:370
@@ -1404,7 +1406,7 @@ msgstr "%(name)s arbeitet ab dem %(date)s nach den neuen Stunden. Alles davor be
 
 #: .\apps\employees\views.py:416
 #, python-format
-msgid "That is the only contract %(name)s has, not a change to one. Edit the hours instead — an employee with no contract has no working days at all."
+msgid "That is the only contract %(name)s has, not a change to one. Edit the hours instead: an employee with no contract has no working days at all."
 msgstr "Das ist der einzige Vertrag von %(name)s, keine Änderung daran. Bearbeite stattdessen die Stunden. Ohne Vertrag hat eine Person überhaupt keine Arbeitstage."
 
 #: .\apps\employees\views.py:422
@@ -1518,7 +1520,7 @@ msgid "In hours. 6 means “more than six hours of work”."
 msgstr "In Stunden. 6 bedeutet „mehr als sechs Stunden Arbeit“."
 
 #: .\apps\organisation\forms.py:133 .\apps\organisation\models.py:615
-#: .\apps\timesheets\models.py:260
+#: .\apps\timesheets\models.py:263
 msgid "break"
 msgstr "Pause"
 
@@ -1655,15 +1657,15 @@ msgid "Thuringia"
 msgstr "Thüringen"
 
 #: .\apps\organisation\models.py:68
-msgid "always up — 16.8 days becomes 17"
+msgid "always up: 16.8 days becomes 17"
 msgstr "immer auf: aus 16,8 Tagen werden 17"
 
 #: .\apps\organisation\models.py:69
-msgid "to the nearest half day — 16.8 becomes 17, 16.6 becomes 16.5"
+msgid "to the nearest half day: 16.8 becomes 17, 16.6 becomes 16.5"
 msgstr "auf den halben Tag: aus 16,8 werden 17, aus 16,6 werden 16,5"
 
 #: .\apps\organisation\models.py:70
-msgid "leave the fraction — 16.8 stays 16.8"
+msgid "leave the fraction: 16.8 stays 16.8"
 msgstr "Bruchteil behalten: 16,8 bleibt 16,8"
 
 #: .\apps\organisation\models.py:92
@@ -1707,11 +1709,11 @@ msgid "Switch off to carry it indefinitely, which is what an employer who does n
 msgstr "Ausschalten, um ihn unbefristet zu übertragen. Davon sollte ein Arbeitgeber ausgehen, der keinen Hinweis versendet."
 
 #: .\apps\organisation\models.py:144
-msgid "statutory carry-over deadline — month"
+msgid "statutory carry-over deadline, month"
 msgstr "Frist für gesetzlichen Übertrag, Monat"
 
 #: .\apps\organisation\models.py:148
-msgid "statutory carry-over deadline — day"
+msgid "statutory carry-over deadline, day"
 msgstr "Frist für gesetzlichen Übertrag, Tag"
 
 #: .\apps\organisation\models.py:153
@@ -1719,11 +1721,11 @@ msgid "the employer’s extra expires"
 msgstr "der zusätzliche Urlaub verfällt"
 
 #: .\apps\organisation\models.py:156
-msgid "the employer’s deadline — month"
+msgid "the employer’s deadline, month"
 msgstr "Frist des Arbeitgebers, Monat"
 
 #: .\apps\organisation\models.py:160
-msgid "the employer’s deadline — day"
+msgid "the employer’s deadline, day"
 msgstr "Frist des Arbeitgebers, Tag"
 
 #: .\apps\organisation\models.py:165
@@ -1775,7 +1777,7 @@ msgid "keep the audit trail for (years)"
 msgstr "Änderungsprotokoll aufbewahren (Jahre)"
 
 #: .\apps\organisation\models.py:235
-msgid "It cannot be kept for less than the records it explains — a trail that expires first leaves them unaccounted for. A shorter figure is raised to the longest of the three above."
+msgid "It cannot be kept for less than the records it explains: a trail that expires first leaves them unaccounted for. A shorter figure is raised to the longest of the three above."
 msgstr "Es lässt sich nicht kürzer aufbewahren als die Daten, die es erklärt. Ein Protokoll, das zuerst verfällt, lässt sie unbelegt zurück. Ein kürzerer Wert wird auf die längste der drei Fristen oben angehoben."
 
 #: .\apps\organisation\models.py:241
@@ -1783,7 +1785,7 @@ msgid "keep sign-ins for (years)"
 msgstr "Anmeldungen aufbewahren (Jahre)"
 
 #: .\apps\organisation\models.py:244
-msgid "Who signed in, who was refused. Art. 32 DSGVO wants the log to exist and no statute says how long — the one period here where longer is harder to defend rather than easier."
+msgid "Who signed in, who was refused. Art. 32 DSGVO wants the log to exist and no statute says how long. It is the one period here where longer is harder to defend rather than easier."
 msgstr "Wer sich angemeldet hat und wer abgewiesen wurde. Art. 32 DSGVO will, dass es dieses Protokoll gibt, und kein Gesetz sagt, wie lange. Es ist die einzige Frist hier, bei der länger schwerer zu rechtfertigen ist statt leichter."
 
 #: .\apps\organisation\models.py:251 .\apps\organisation\models.py:252
@@ -1795,14 +1797,14 @@ msgid "Working time settings"
 msgstr "Arbeitszeit-Einstellungen"
 
 #: .\apps\organisation\models.py:559
-msgid "Two days a calendar year on a five-day week (TVöD SuE, Anlage D.12 Nr. 1a); fewer days a week gives fewer, rounded up from half a day. Set the days by hand for anybody who has already taken some of them elsewhere this year, who had less than four months of pay entitlement in it, or whose days were carried past 31 December — the app does not work those three out."
+msgid "Two days a calendar year on a five-day week (TVöD SuE, Anlage D.12 Nr. 1a); fewer days a week gives fewer, rounded up from half a day. Set the days by hand for anybody who has already taken some of them elsewhere this year, who had less than four months of pay entitlement in it, or whose days were carried past 31 December. The app does not work those three out."
 msgstr "Zwei Tage pro Kalenderjahr bei einer Fünf-Tage-Woche (TVöD SuE, Anlage D.12 Nr. 1a). Weniger Wochenarbeitstage ergeben weniger, ab einem halben Tag aufgerundet. Trage die Tage von Hand ein für alle, die in diesem Jahr bereits welche anderswo genommen haben, die weniger als vier Monate Entgeltanspruch im Jahr hatten oder deren Tage über den 31. Dezember hinaus übertragen wurden. Diese drei Fälle rechnet die App nicht aus."
 
 #: .\apps\organisation\models.py:612
 msgid "In minutes. 360 is six hours."
 msgstr "In Minuten. 360 sind sechs Stunden."
 
-#: .\apps\organisation\models.py:615 .\apps\timesheets\models.py:260
+#: .\apps\organisation\models.py:615 .\apps\timesheets\models.py:263
 msgid "In minutes."
 msgstr "In Minuten."
 
@@ -1847,7 +1849,7 @@ msgid "what this is"
 msgstr "worum es sich handelt"
 
 #: .\apps\organisation\models.py:677
-msgid "Where the entitlement comes from, and anything about it the app does not work out for itself. Shown to a manager beside the grant on somebody’s contract — which is the moment they need to know it."
+msgid "Where the entitlement comes from, and anything about it the app does not work out for itself. Shown to a manager beside the grant on somebody’s contract, which is the moment they need to know it."
 msgstr "Woher der Anspruch stammt und alles daran, was die App nicht selbst ausrechnet. Wird dem Vorgesetzten im Vertrag der Person neben der Gewährung angezeigt, genau dann, wenn er es wissen muss."
 
 #: .\apps\organisation\models.py:685
@@ -2160,7 +2162,7 @@ msgid "cell texts"
 msgstr "Zellentexte"
 
 #: .\apps\roster\models.py:298
-msgid "Shown on the card — “group 2”, “outing”, anything the shift needs saying about."
+msgid "Shown on the card, for example “group 2”, “outing”, anything the shift needs saying about."
 msgstr "Erscheint auf der Karte: „Gruppe 2“, „Ausflug“, was zur Schicht zu sagen ist."
 
 #: .\apps\roster\models.py:315
@@ -2375,7 +2377,7 @@ msgstr "von Hand"
 msgid "rules"
 msgstr "Regeln"
 
-#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2199
+#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2203
 #: .\templates\absences\requests.html:236
 #: .\templates\absences\requests.html:287
 #: .\templates\absences\team_calendar.html:97
@@ -2385,12 +2387,12 @@ msgid "Employee"
 msgstr "Mitarbeiter/in"
 
 #: .\apps\timesheets\export.py:311 .\apps\timesheets\export.py:482
-#: .\apps\timesheets\views.py:2196
+#: .\apps\timesheets\views.py:2200
 msgid "Period"
 msgstr "Zeitraum"
 
 #: .\apps\timesheets\export.py:312 .\apps\timesheets\export.py:448
-#: .\apps\timesheets\views.py:2197
+#: .\apps\timesheets\views.py:2201
 msgid "Exported"
 msgstr "Exportiert"
 
@@ -2436,7 +2438,7 @@ msgstr "Eine Pause kann nicht länger als ein Tag sein."
 msgid "A correction cannot be longer than a day."
 msgstr "Eine Korrektur kann nicht länger als ein Tag sein."
 
-#: .\apps\timesheets\forms.py:43 .\apps\timesheets\models.py:801
+#: .\apps\timesheets\forms.py:43 .\apps\timesheets\models.py:804
 msgid "This stretch has no length."
 msgstr "Dieser Abschnitt hat keine Dauer."
 
@@ -2510,70 +2512,70 @@ msgstr "gesperrter Tag"
 msgid "locked days"
 msgstr "gesperrte Tage"
 
-#: .\apps\timesheets\models.py:201 .\apps\timesheets\views.py:57
+#: .\apps\timesheets\models.py:204 .\apps\timesheets\views.py:57
 #, python-format
 msgid "%(date)s is locked, so it cannot be changed. Ask your manager to unlock the day."
 msgstr "Der %(date)s ist gesperrt und lässt sich nicht ändern. Bitte deinen Vorgesetzten, den Tag zu entsperren."
 
-#: .\apps\timesheets\models.py:239 .\apps\timesheets\views.py:66
+#: .\apps\timesheets\models.py:242 .\apps\timesheets\views.py:66
 #, python-format
 msgid "%(date)s is still to come. You can enter times from that day on. An absence can be entered in advance."
 msgstr "Der %(date)s liegt noch in der Zukunft. Zeiten kannst du ab diesem Tag eintragen. Eine Abwesenheit kannst du schon vorher eintragen."
 
-#: .\apps\timesheets\models.py:267
+#: .\apps\timesheets\models.py:270
 msgid "break entered by hand"
 msgstr "Pause von Hand eingetragen"
 
-#: .\apps\timesheets\models.py:276
+#: .\apps\timesheets\models.py:279
 msgid "why the break was entered by hand"
 msgstr "Begründung für die von Hand eingetragene Pause"
 
-#: .\apps\timesheets\models.py:297
+#: .\apps\timesheets\models.py:300
 msgid "correction"
 msgstr "Korrektur"
 
-#: .\apps\timesheets\models.py:298
-msgid "Minutes added to — or taken off — this day by hand."
+#: .\apps\timesheets\models.py:301
+msgid "Minutes added to or taken off this day by hand."
 msgstr "Minuten, die diesem Tag von Hand hinzugefügt (oder abgezogen) werden."
 
-#: .\apps\timesheets\models.py:302
+#: .\apps\timesheets\models.py:305
 msgid "Required whenever there is a correction."
 msgstr "Erforderlich, sobald eine Korrektur eingetragen ist."
 
-#: .\apps\timesheets\models.py:309
+#: .\apps\timesheets\models.py:312
 msgid "how it was entered"
 msgstr "Art der Erfassung"
 
-#: .\apps\timesheets\models.py:315
+#: .\apps\timesheets\models.py:318
 msgid "confirmed at"
 msgstr "Bestätigt am"
 
-#: .\apps\timesheets\models.py:347
+#: .\apps\timesheets\models.py:350
 msgid "hours first recorded at"
 msgstr "Stunden erstmals erfasst am"
 
-#: .\apps\timesheets\models.py:352 .\templates\absences\mine.html:99
+#: .\apps\timesheets\models.py:355 .\templates\absences\mine.html:99
 #: .\templates\absences\requests.html:74
 msgid "day"
 msgstr "Tag"
 
-#: .\apps\timesheets\models.py:404
+#: .\apps\timesheets\models.py:407
 msgid "Say why the day was corrected. A correction nobody can account for is the one entry on a timesheet that cannot be defended."
 msgstr "Bitte angeben, warum der Tag korrigiert wurde. Eine Korrektur, die niemand begründen kann, ist der eine Eintrag auf einem Stundenzettel, der sich nicht verteidigen lässt."
 
-#: .\apps\timesheets\models.py:613
+#: .\apps\timesheets\models.py:616
 msgid "That day is still running. Clock out first, then confirm it."
 msgstr "Dieser Tag läuft noch. Trag zuerst das Gehen ein und bestätige den Tag danach."
 
-#: .\apps\timesheets\models.py:772
+#: .\apps\timesheets\models.py:775
 msgid "Leave empty while the shift is still running."
 msgstr "Leer lassen, solange die Schicht noch läuft."
 
-#: .\apps\timesheets\models.py:777
+#: .\apps\timesheets\models.py:780
 msgid "work segment"
 msgstr "Arbeitsabschnitt"
 
-#: .\apps\timesheets\models.py:778
+#: .\apps\timesheets\models.py:781
 msgid "work segments"
 msgstr "Arbeitsabschnitte"
 
@@ -2671,12 +2673,12 @@ msgstr "Dieser Tag ist eine Betriebsschließung. Die erklärt der Betrieb, und e
 
 #: .\apps\timesheets\views.py:1658
 #, python-format
-msgid "That absence runs from %(from)s to %(to)s. Change it where it was booked — taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click."
+msgid "That absence runs from %(from)s to %(to)s. Change it where it was booked: taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click."
 msgstr "Diese Abwesenheit läuft vom %(from)s bis zum %(to)s. Bitte dort ändern, wo sie eingetragen wurde. Einen einzelnen Tag von hier aus herauszunehmen würde sie teilen, und eine Teilung, die niemand wollte, ist schlimmer als ein Klick mehr."
 
 #: .\apps\timesheets\views.py:1680
 #, python-format
-msgid "%(date)s is already booked and approved. Ask for that to be cancelled first — this cell cannot swap one for another."
+msgid "%(date)s is already booked and approved. Ask for that to be cancelled first: this cell cannot swap one for another."
 msgstr "Für %(date)s ist bereits etwas genehmigt eingetragen. Bitte zuerst die Rücknahme beantragen. Diese Zelle kann nicht das eine gegen das andere tauschen."
 
 #: .\apps\timesheets\views.py:1690
@@ -2701,7 +2703,7 @@ msgstr "%(date)s wurde als %(status)s eingetragen."
 
 #: .\apps\timesheets\views.py:1827
 #, python-format
-msgid "There is more than one day with a coming and no going — %(dates)s. Only one stretch can be left open at a time, or Stop has no way of knowing which one it ended."
+msgid "There is more than one day with an In and no Out: %(dates)s. Only one stretch can be left open at a time, or Clock out has no way of knowing which one it ended."
 msgstr "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen: %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet."
 
 #: .\apps\timesheets\views.py:1951
@@ -2717,7 +2719,7 @@ msgstr[1] "%(count)s Tage wurden entsperrt."
 
 #: .\apps\timesheets\views.py:1975
 #, python-format
-msgid "%(names)s still have time off waiting for a decision in that month. Decide it first — approving it afterwards would change hours the month had already been signed off on."
+msgid "%(names)s still have time off waiting for a decision in that month. Decide it first: approving it afterwards would change hours the month had already been signed off on."
 msgstr "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden. Eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde."
 
 #: .\apps\timesheets\views.py:1985
@@ -2737,11 +2739,11 @@ msgstr "%(date)s wurde entsperrt und kann wieder geändert werden."
 msgid "%(date)s was locked."
 msgstr "%(date)s wurde gesperrt."
 
-#: .\apps\timesheets\views.py:2165
-msgid "A printable sheet is one person at a time — it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet."
+#: .\apps\timesheets\views.py:2167
+msgid "A printable sheet is one person at a time: it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet."
 msgstr "Ein Ausdruck umfasst immer eine Person. Er ist die Kopie, die jemandem ausgehändigt wird, und elf zusammengeheftete lassen sich niemandem aushändigen. Bitte eine Person auswählen oder die Tabelle nehmen."
 
-#: .\apps\timesheets\views.py:2192
+#: .\apps\timesheets\views.py:2196
 msgid "everybody"
 msgstr "alle"
 
@@ -3022,8 +3024,8 @@ msgid "Who"
 msgstr "Person"
 
 #: .\templates\absences\mine.html:3 .\templates\absences\mine.html:4
-#: .\templates\base.html:61 .\templates\help\index.html:13
-#: .\templates\help\index.html:20
+#: .\templates\base.html:61 .\templates\help\index.html:20
+#: .\templates\help\index.html:34
 msgid "Time off"
 msgstr "Abwesenheit"
 
@@ -4042,6 +4044,7 @@ msgid "Audit trail"
 msgstr "Änderungsprotokoll"
 
 #: .\templates\audit\log.html:4 .\templates\base.html:68
+#: .\templates\help\index.html:21 .\templates\help\index.html:36
 msgid "My history"
 msgstr "Mein Verlauf"
 
@@ -4161,13 +4164,14 @@ msgid "My time"
 msgstr "Meine Zeit"
 
 #: .\templates\base.html:58 .\templates\employees\employee_leave.html:11
-#: .\templates\employees\employee_list.html:101 .\templates\help\index.html:12
-#: .\templates\help\index.html:18 .\templates\timesheets\month.html:3
+#: .\templates\employees\employee_list.html:101 .\templates\help\index.html:19
+#: .\templates\help\index.html:32 .\templates\timesheets\month.html:3
 #: .\templates\timesheets\month.html:4
 msgid "Timesheet"
 msgstr "Stundenzettel"
 
-#: .\templates\base.html:71
+#: .\templates\base.html:71 .\templates\help\index.html:24
+#: .\templates\help\index.html:41
 msgid "Team"
 msgstr "Team"
 
@@ -4175,7 +4179,8 @@ msgstr "Team"
 msgid "waiting:"
 msgstr "wartend:"
 
-#: .\templates\base.html:77 .\templates\roster\plan.html:3
+#: .\templates\base.html:77 .\templates\help\index.html:23
+#: .\templates\help\index.html:39 .\templates\roster\plan.html:3
 #: .\templates\roster\plan.html:4 .\templates\timesheets\_day_editor.html:34
 #: .\templates\timesheets\day.html:22
 msgid "Roster"
@@ -4192,7 +4197,8 @@ msgid "Month end"
 msgstr "Monatsende"
 
 #: .\templates\base.html:92 .\templates\employees\employee_list.html:3
-#: .\templates\employees\employee_list.html:4
+#: .\templates\employees\employee_list.html:4 .\templates\help\index.html:25
+#: .\templates\help\index.html:43
 msgid "Employees"
 msgstr "Mitarbeitende"
 
@@ -4201,7 +4207,8 @@ msgstr "Mitarbeitende"
 msgid "Export"
 msgstr "Export"
 
-#: .\templates\base.html:110
+#: .\templates\base.html:110 .\templates\help\index.html:27
+#: .\templates\help\index.html:48
 msgid "Settings"
 msgstr "Einstellungen"
 
@@ -4686,8 +4693,8 @@ msgstr "Von Hand im Vertrag festgelegt"
 msgid "Nobody matches that."
 msgstr "Dazu passt niemand."
 
-#: .\templates\help\_general.html:4 .\templates\help\index.html:14
-#: .\templates\help\index.html:22
+#: .\templates\help\_general.html:4 .\templates\help\index.html:28
+#: .\templates\help\index.html:56
 msgid "Getting around"
 msgstr "Zurechtfinden"
 
@@ -4752,12 +4759,12 @@ msgid "Deciding requests"
 msgstr "Anträge entscheiden"
 
 #: .\templates\help\_manager.html:61
-msgid "Requests are grouped by person, whoever has waited longest first. Open a person to see their holiday, what is waiting and their calendar around it."
-msgstr "Die Anträge sind nach Person gruppiert, wer am längsten wartet, steht zuerst. Öffne eine Person, um ihren Urlaub, was wartet und ihren Kalender dazu zu sehen."
+msgid "Requests are grouped by person, the one whose time off starts soonest first. Open a person to see their holiday, what is waiting and their calendar around it."
+msgstr "Die Anträge sind nach Person gruppiert, wessen Abwesenheit am frühesten beginnt, steht zuerst. Öffne eine Person, um ihren Urlaub, was wartet und ihren Kalender dazu zu sehen."
 
 #: .\templates\help\_manager.html:62
 msgid "Every decision is confirmed in a dialog that says what will happen. Declining needs a reply, which they see on their Time off page. A declined request cannot be reopened: they have to ask again."
-msgstr "Jede Entscheidung wird in einem Dialog bestätigt, der sagt, was passiert. Beim Ablehnen ist eine Antwort nötig, die die Person auf ihrer Seite für die Abwesenheit sieht. Ein abgelehnter Antrag kann nicht wieder geöffnet werden: Die Person muss neu beantragen."
+msgstr "Jede Entscheidung wird in einem Dialog bestätigt, der sagt, was passiert. Beim Ablehnen ist eine Antwort nötig, die die Person auf der Seite Abwesenheit sieht. Ein abgelehnter Antrag kann nicht wieder geöffnet werden: Die Person muss neu beantragen."
 
 #: .\templates\help\_manager.html:64
 msgid "Requests to cancel"
@@ -5211,7 +5218,7 @@ msgstr "Ist ein Monat abgeschlossen, sperrt ihn dein Vorgesetzter. Ein gesperrte
 msgid "My history shows every change to your records and who made it, and when a manager looked at your hours."
 msgstr "Mein Verlauf zeigt jede Änderung an deinen Daten und wer sie gemacht hat, und wann ein Vorgesetzter deine Stunden angesehen hat."
 
-#: .\templates\help\index.html:10
+#: .\templates\help\index.html:17
 msgid "Topics"
 msgstr "Themen"
 

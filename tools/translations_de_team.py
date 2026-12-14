@@ -105,7 +105,7 @@ TEAM = {
     "Add %(name)s": "%(name)s hinzufügen",
     "Two days a calendar year on a five-day week, fewer on fewer days — the table the TVöD gives for the Sozial- und Erziehungsdienst.":
         "Zwei Tage pro Kalenderjahr bei einer Fünf-Tage-Woche, bei weniger Tagen entsprechend weniger. Das ist die Staffel, die der TVöD für den Sozial- und Erziehungsdienst vorsieht.",
-    "Two days a calendar year on a five-day week (TVöD SuE, Anlage D.12 Nr. 1a); fewer days a week gives fewer, rounded up from half a day. Set the days by hand for anybody who has already taken some of them elsewhere this year, who had less than four months of pay entitlement in it, or whose days were carried past 31 December — the app does not work those three out.":
+    "Two days a calendar year on a five-day week (TVöD SuE, Anlage D.12 Nr. 1a); fewer days a week gives fewer, rounded up from half a day. Set the days by hand for anybody who has already taken some of them elsewhere this year, who had less than four months of pay entitlement in it, or whose days were carried past 31 December. The app does not work those three out.":
         "Zwei Tage pro Kalenderjahr bei einer Fünf-Tage-Woche (TVöD SuE, Anlage D.12 Nr. 1a). Weniger Wochenarbeitstage ergeben weniger, ab einem halben Tag aufgerundet. Trage die Tage von Hand ein für alle, die in diesem Jahr bereits welche anderswo genommen haben, die weniger als vier Monate Entgeltanspruch im Jahr hatten oder deren Tage über den 31. Dezember hinaus übertragen wurden. Diese drei Fälle rechnet die App nicht aus.",
     "“%(name)s” already exists, so nothing was changed. Edit it if the days are not what your agreement says.":
         "„%(name)s“ gibt es bereits, es wurde nichts geändert. Bearbeite den Eintrag, wenn die Tage nicht dem entsprechen, was dein Tarifvertrag vorsieht.",
@@ -116,13 +116,13 @@ TEAM = {
 
     # -- a granted type, and the figure typed over its rule ----------------
     "what this is": "worum es sich handelt",
-    "Where the entitlement comes from, and anything about it the app does not work out for itself. Shown to a manager beside the grant on somebody’s contract — which is the moment they need to know it.":
+    "Where the entitlement comes from, and anything about it the app does not work out for itself. Shown to a manager beside the grant on somebody’s contract, which is the moment they need to know it.":
         "Woher der Anspruch stammt und alles daran, was die App nicht selbst ausrechnet. Wird dem Vorgesetzten im Vertrag der Person neben der Gewährung angezeigt, genau dann, wenn er es wissen muss.",
     "Only needed when the days above are set by hand.":
         "Nur nötig, wenn die Tage oben von Hand gesetzt sind.",
     "e.g. one day already taken at a previous employer":
         "z. B. ein Tag bereits beim vorherigen Arbeitgeber genommen",
-    "Say why this is set by hand — “two days already taken at a previous employer”, for instance. A figure typed over the rule with no reason beside it is one nobody can account for later.":
+    "Say why this is set by hand, for example “two days already taken at a previous employer”. A figure typed over the rule with no reason beside it is one nobody can account for later.":
         "Gib an, warum hier von Hand eingetragen wird, etwa „zwei Tage bereits beim vorherigen Arbeitgeber genommen“. Eine Zahl, die ohne Begründung über die Regel gesetzt wird, kann später niemand mehr erklären.",
     "Ask for this to be cancelled":
         "Rücknahme beantragen",

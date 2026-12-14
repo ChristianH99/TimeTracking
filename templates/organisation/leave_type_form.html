@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static i18n fieldui %}
-{% block title %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New leave type" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New leave type" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Special leave" %}{% endblock %}
 {% block page_subtitle %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New type" %}{% endif %}{% endblock %}
 {% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}

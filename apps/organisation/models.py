@@ -65,9 +65,9 @@ class LeaveRounding(models.TextChoices):
     the fraction is the employee's, not the employer's.
     """
 
-    UP = "up", _("always up — 16.8 days becomes 17")
-    HALF = "half", _("to the nearest half day — 16.8 becomes 17, 16.6 becomes 16.5")
-    EXACT = "exact", _("leave the fraction — 16.8 stays 16.8")
+    UP = "up", _("always up: 16.8 days becomes 17")
+    HALF = "half", _("to the nearest half day: 16.8 becomes 17, 16.6 becomes 16.5")
+    EXACT = "exact", _("leave the fraction: 16.8 stays 16.8")
 
 
 class OrgSettings(models.Model):
@@ -141,11 +141,11 @@ class OrgSettings(models.Model):
         help_text=_("Switch off to carry it indefinitely, which is what an employer who does not send the reminder should assume."),
     )
     statutory_deadline_month = models.PositiveSmallIntegerField(
-        _("statutory carry-over deadline — month"), default=3,
+        _("statutory carry-over deadline, month"), default=3,
         validators=[MinValueValidator(1), MaxValueValidator(12)],
     )
     statutory_deadline_day = models.PositiveSmallIntegerField(
-        _("statutory carry-over deadline — day"), default=31,
+        _("statutory carry-over deadline, day"), default=31,
         validators=[MinValueValidator(1), MaxValueValidator(31)],
     )
 
@@ -153,11 +153,11 @@ class OrgSettings(models.Model):
         _("the employer’s extra expires"), default=True,
     )
     employer_deadline_month = models.PositiveSmallIntegerField(
-        _("the employer’s deadline — month"), default=12,
+        _("the employer’s deadline, month"), default=12,
         validators=[MinValueValidator(1), MaxValueValidator(12)],
     )
     employer_deadline_day = models.PositiveSmallIntegerField(
-        _("the employer’s deadline — day"), default=31,
+        _("the employer’s deadline, day"), default=31,
         validators=[MinValueValidator(1), MaxValueValidator(31)],
     )
 
@@ -232,7 +232,7 @@ class OrgSettings(models.Model):
         _("keep the audit trail for (years)"), default=10,
         validators=[MinValueValidator(0), MaxValueValidator(30)],
         help_text=_(
-            "It cannot be kept for less than the records it explains — a trail "
+            "It cannot be kept for less than the records it explains: a trail "
             "that expires first leaves them unaccounted for. A shorter figure is "
             "raised to the longest of the three above."
         ),
@@ -242,7 +242,7 @@ class OrgSettings(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(30)],
         help_text=_(
             "Who signed in, who was refused. Art. 32 DSGVO wants the log to "
-            "exist and no statute says how long — the one period here where "
+            "exist and no statute says how long. It is the one period here where "
             "longer is harder to defend rather than easier."
         ),
     )
@@ -560,7 +560,7 @@ REGENERATION_NOTE = _(
     "fewer days a week gives fewer, rounded up from half a day. Set the days by "
     "hand for anybody who has already taken some of them elsewhere this year, "
     "who had less than four months of pay entitlement in it, or whose days were "
-    "carried past 31 December — the app does not work those three out."
+    "carried past 31 December. The app does not work those three out."
 )
 
 # The shortest pause that is a break at all. §4 ArbZG lets the break be split
@@ -676,7 +676,7 @@ class SpecialLeaveType(models.Model):
         help_text=_(
             "Where the entitlement comes from, and anything about it the app does "
             "not work out for itself. Shown to a manager beside the grant on "
-            "somebody’s contract — which is the moment they need to know it."
+            "somebody’s contract, which is the moment they need to know it."
         ),
     )
 

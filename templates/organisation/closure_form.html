@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n fieldui %}
-{% block title %}{% if closure %}{{ closure.name }}{% else %}{% translate "New closure" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% if closure %}{{ closure.name }}{% else %}{% translate "New closure" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Closures" %}{% endblock %}
 {% block page_subtitle %}{% if closure %}{{ closure.name }}{% else %}{% translate "New closure" %}{% endif %}{% endblock %}
 {% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}

@@ -295,7 +295,7 @@ class Shift(models.Model):
     end = models.TimeField(_("to"))
     note = models.CharField(
         _("note"), max_length=100, blank=True,
-        help_text=_("Shown on the card — “group 2”, “outing”, anything the shift needs saying about."),
+        help_text=_("Shown on the card, for example “group 2”, “outing”, anything the shift needs saying about."),
     )
     # CASCADE: a placement is drawn in a slot, and a slot the manager removes
     # takes its placements with it — that is what removing a row of the grid

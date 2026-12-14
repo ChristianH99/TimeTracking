@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n fieldui %}
-{% block title %}{% translate "Single sign-on" %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% translate "Single sign-on" %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Single sign-on" %}{% endblock %}
 {% block page_subtitle %}{% if configuration.enabled %}{% translate "On" %}{% else %}{% translate "Off" %}{% endif %}{% endblock %}
 {% block help %}{% include "help/_settings.html" with topic="sso" %}{% endblock %}

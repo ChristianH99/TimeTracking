@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static i18n hours fieldui %}
-{% block title %}{{ date|date:"d.m.Y" }} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{{ date|date:"d.m.Y" }} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{{ date|date:"l, d.m.Y" }}{% endblock %}
 {% block page_subtitle %}{% if not is_own %}{{ employee.full_name }}{% endif %}{% endblock %}
 {% block help %}{% include "help/_timesheet.html" %}{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% if subject %}{{ subject.full_name }}{% else %}{% translate "Audit trail" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% if subject %}{{ subject.full_name }}{% else %}{% translate "Audit trail" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% if is_own %}{% translate "My history" %}{% elif subject %}{{ subject.full_name }}{% else %}{% translate "Audit trail" %}{% endif %}{% endblock %}
 {% block page_subtitle %}{% if subject and not is_own %}{% translate "History" %}{% endif %}{% endblock %}
 {% block help %}{% include "help/_people.html" with topic="history" %}{% endblock %}

@@ -523,7 +523,7 @@ PAGES = {
         "Wartet auf eine Entscheidung. Bis zur Genehmigung wird nichts angerechnet und werden keine Tage verbraucht.",
     "Booked, and waiting for a manager to answer a request to cancel it.":
         "Eingetragen und wartet auf die Antwort des Vorgesetzten auf einen Rücknahmeantrag.",
-    "%(date)s is already booked and approved. Ask for that to be cancelled first — this cell cannot swap one for another.":
+    "%(date)s is already booked and approved. Ask for that to be cancelled first: this cell cannot swap one for another.":
         "Für %(date)s ist bereits etwas genehmigt eingetragen. Bitte zuerst die Rücknahme beantragen. Diese Zelle kann nicht das eine gegen das andere tauschen.",
     "Your manager has been asked to cancel %(date)s. It stays booked until they answer.":
         "Dein Vorgesetzter wurde um die Rücknahme für %(date)s gebeten. Bis zur Antwort bleibt der Eintrag bestehen.",
@@ -639,7 +639,7 @@ LATER = {
     # -- the sign-in name --------------------------------------------------
     "directory name": "Verzeichnisname",
     "sign-in name": "Anmeldename",
-    "The name from the directory — usually firstname.surname. This is what recognises them the first time they sign in.":
+    "The name from the directory, usually firstname.surname. This is what recognises them the first time they sign in.":
         "Der Name aus dem Verzeichnis, üblicherweise vorname.nachname. Daran wird die Person bei der ersten Anmeldung erkannt.",
     "Usually left alone: the link is made by itself the first time they sign in, matched on the sign-in name above. Set it by hand only when somebody signed in before they were added here, or when the directory calls them something other than what is on this contract.":
         "Meist unangetastet zu lassen: die Verknüpfung entsteht bei der ersten Anmeldung von selbst, anhand des Anmeldenamens oben. Nur von Hand setzen, wenn sich jemand angemeldet hat, bevor er hier angelegt wurde, oder wenn das Verzeichnis ihn anders nennt als dieser Vertrag.",
@@ -948,7 +948,7 @@ AUDIT = {
         "Ein Ausdruck umfasst immer eine Person. Die Tabelle kann alle auf einmal enthalten.",
     "Both files are built from exactly the figures the timesheet shows, so a printed sheet cannot disagree with the screen it came from. Durations are written hh:mm; the spreadsheet repeats every total as decimal hours in a column of its own, so nobody has to convert.":
         "Beide Dateien entstehen aus genau den Zahlen, die der Stundenzettel anzeigt. Ein Ausdruck kann dem Bildschirm, von dem er stammt, also nicht widersprechen. Dauern stehen als hh:mm. Die Tabelle wiederholt jede Summe zusätzlich als Dezimalstunden in einer eigenen Spalte, damit niemand umrechnen muss.",
-    "A printable sheet is one person at a time — it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet.":
+    "A printable sheet is one person at a time: it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet.":
         "Ein Ausdruck umfasst immer eine Person. Er ist die Kopie, die jemandem ausgehändigt wird, und elf zusammengeheftete lassen sich niemandem aushändigen. Bitte eine Person auswählen oder die Tabelle nehmen.",
     "PDF": "PDF",
     "CSV": "CSV",
@@ -1005,13 +1005,13 @@ RETENTION = {
         "Tage, Zeiten und gesperrte Monate. §16 Abs. 2 ArbZG und §17 MiLoG verlangen beide zwei Jahre. Das Lohnkonto, das sie stützen, sechs (§41 EStG, §147 Abs. 3 AO), und die Sozialversicherung bis zum Ende des Jahres nach der nächsten Prüfung. Das ist ein Datum, das sich im Voraus nicht berechnen lässt.",
     "Leave, sickness and what was carried over. Three years is the ordinary limitation period for a claim (§195 BGB); leave that was never expired for want of a reminder can outlive it, which is why the setting starts well above the floor.":
         "Urlaub, Krankheit und der Übertrag. Drei Jahre ist die regelmäßige Verjährungsfrist (§195 BGB). Urlaub, der mangels Hinweis nie verfallen ist, kann sie überdauern. Deshalb liegt die Voreinstellung deutlich über dem Minimum.",
-    "What people were asked to work. No statute requires keeping a plan; it is kept because “you were rostered 08:00–14:00 and entered 08:00–15:30” is the sentence this app exists to be able to say — and that stops mattering once the timesheet beside it has gone.":
+    "What people were asked to work. No statute requires keeping a plan; it is kept because “you were rostered 08:00 to 14:00 and entered 08:00 to 15:30” is the sentence this app exists to be able to say, and that stops mattering once the timesheet beside it has gone.":
         "Wozu die Mitarbeitenden eingeteilt waren. Kein Gesetz verlangt, einen Plan aufzubewahren. Er wird behalten, weil „Du warst von 08:00 bis 14:00 eingeteilt und hast von 08:00 bis 15:30 eingetragen“ der Satz ist, für den es diese Anwendung gibt. Das zählt nicht mehr, sobald der Stundenzettel daneben weg ist.",
     "Every change to a record, who made it, and who looked at whose hours. It cannot be set shorter than the records it explains: a trail that dies first leaves them unexplained, which is worse than having kept neither.":
         "Jede Änderung an einem Datensatz, von wem sie stammt, und wer wessen Stunden eingesehen hat. Es lässt sich nicht kürzer einstellen als die Daten, die es erklärt. Ein Protokoll, das zuerst verfällt, lässt sie unerklärt zurück, schlimmer, als beides nicht aufbewahrt zu haben.",
-    "Who signed in, who was refused, who signed out. Art. 32 DSGVO wants the log to exist and no statute says how long — so this is the one period where longer is harder to defend rather than easier, and it is the only class that is short by default.":
+    "Who signed in, who was refused, who signed out. Art. 32 DSGVO wants the log to exist and no statute says how long, so this is the one period where longer is harder to defend rather than easier, and it is the only class that is short by default.":
         "Wer sich angemeldet hat, wer abgewiesen wurde, wer sich abgemeldet hat. Art. 32 DSGVO will, dass es dieses Protokoll gibt, und kein Gesetz sagt, wie lange. Hier ist länger also schwerer zu rechtfertigen statt leichter, und es ist die einzige Kategorie, die standardmäßig kurz ist.",
-    "Somebody who has left is erased once nothing about them is left — no day, no time off, no roster entry and no audit entry. Their name is written into the audit trail and that cannot be edited, so the only way to remove it is to let the trail expire first. The longest period above is what decides when.":
+    "Somebody who has left is erased once nothing about them is left: no day, no time off, no roster entry and no audit entry. Their name is written into the audit trail and that cannot be edited, so the only way to remove it is to let the trail expire first. The longest period above is what decides when.":
         "Wer ausgeschieden ist, wird gelöscht, sobald nichts mehr über die Person vorhanden ist: kein Tag, keine Abwesenheit, kein Dienstplaneintrag und kein Protokolleintrag. Der Name steht im Änderungsprotokoll, und das lässt sich nicht bearbeiten. Ihn zu entfernen geht nur, indem das Protokoll zuerst verfällt. Die längste Frist oben entscheidet, wann.",
 
     # -- the settings -----------------------------------------------------
@@ -1025,9 +1025,9 @@ RETENTION = {
     "Leave, sickness and what was carried over.": "Urlaub, Krankheit und der Übertrag.",
     "What people were asked to work. No statute requires keeping a plan, and it stops being useful once the timesheet beside it has gone.":
         "Wozu die Mitarbeitenden eingeteilt waren. Kein Gesetz verlangt, einen Plan aufzubewahren, und er nützt nichts mehr, sobald der Stundenzettel daneben weg ist.",
-    "It cannot be kept for less than the records it explains — a trail that expires first leaves them unaccounted for. A shorter figure is raised to the longest of the three above.":
+    "It cannot be kept for less than the records it explains: a trail that expires first leaves them unaccounted for. A shorter figure is raised to the longest of the three above.":
         "Es lässt sich nicht kürzer aufbewahren als die Daten, die es erklärt. Ein Protokoll, das zuerst verfällt, lässt sie unbelegt zurück. Ein kürzerer Wert wird auf die längste der drei Fristen oben angehoben.",
-    "Who signed in, who was refused. Art. 32 DSGVO wants the log to exist and no statute says how long — the one period here where longer is harder to defend rather than easier.":
+    "Who signed in, who was refused. Art. 32 DSGVO wants the log to exist and no statute says how long. It is the one period here where longer is harder to defend rather than easier.":
         "Wer sich angemeldet hat und wer abgewiesen wurde. Art. 32 DSGVO will, dass es dieses Protokoll gibt, und kein Gesetz sagt, wie lange. Es ist die einzige Frist hier, bei der länger schwerer zu rechtfertigen ist statt leichter.",
     "The audit trail cannot be kept for less than the records it explains — %(floor)s years here. A trail that expires first leaves a timesheet nobody can account for, and the gap looks like an answer.":
         "Das Änderungsprotokoll lässt sich nicht kürzer aufbewahren als die Daten, die es erklärt, hier %(floor)s Jahre. Ein Protokoll, das zuerst verfällt, lässt einen Stundenzettel zurück, den niemand belegen kann, und die Lücke sieht aus wie eine Antwort.",

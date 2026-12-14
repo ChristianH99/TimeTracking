@@ -167,7 +167,10 @@ def _audit_lock(employee, dates, locked):
     first, last = ordered[0], ordered[-1]
     span = (
         first.strftime("%d.%m.%Y") if first == last
-        else f"{first:%d.%m.%Y} – {last:%d.%m.%Y}"
+        # A range in words, not with a dash (docs/design.md, Text).
+        else str(_("%(start)s to %(end)s") % {
+            "start": first.strftime("%d.%m.%Y"), "end": last.strftime("%d.%m.%Y"),
+        })
     )
     record(
         AuditAction.LOCKED if locked else AuditAction.UNLOCKED,
@@ -295,7 +298,7 @@ class DayRecord(models.Model):
     # defend it is usually not the person who typed it.
     correction_minutes = models.SmallIntegerField(
         _("correction"), default=0,
-        help_text=_("Minutes added to — or taken off — this day by hand."),
+        help_text=_("Minutes added to or taken off this day by hand."),
     )
     correction_reason = models.CharField(
         _("why"), max_length=200, blank=True,
