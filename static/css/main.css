@@ -64,7 +64,7 @@
   --c-info-soft: #E9EFF2;     /* a neutral notice */
 
   /* ---- absence kinds ---- the fill of a booked day, and its tag. */
-  --c-holiday: #3B7A4A;       /* holiday and special leave */
+  --c-holiday: #356F43;       /* holiday and special leave: 5.1:1 on its soft ground */
   --c-holiday-soft: #E4F0E6;
   --c-sick: #75508A;
   --c-sick-soft: #EFE8F3;
@@ -596,7 +596,7 @@ form [aria-invalid="true"], .input[aria-invalid="true"], .is-unreadable { border
 .required-marker { color: var(--c-danger); }
 .checkbox-row { display: flex; align-items: center; gap: var(--space-4); font-weight: 500; }
 
-.form-actions { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-8); }
+.form-actions { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-8); margin-bottom: var(--space-9); }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-6); }
 .form-grid > p, .form-grid > .field { margin: 0; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-5); }
@@ -839,7 +839,7 @@ th.numeric, td.numeric { text-align: right; }
 .data-table tbody tr:hover > * { background: var(--c-hover); }
 .data-table .group-row th { padding-top: var(--space-8); font-size: var(--text-base); font-weight: 600; color: var(--c-ink); border-bottom: 1px solid var(--c-line); }
 .data-table.compact th, .data-table.compact td { padding: var(--space-3) var(--space-4); }
-.data-table-wrap { border: 1px solid var(--c-line); border-radius: var(--radius-md); overflow: hidden; background: var(--c-surface); }
+.data-table-wrap { border: 1px solid var(--c-line); border-radius: var(--radius-md); overflow-x: auto; background: var(--c-surface); }
 .data-table-wrap > .data-table thead th:first-child { border-top-left-radius: var(--radius-md); }
 .catalogue-aliases { display: block; font-size: var(--text-xs); color: var(--c-ink-3); font-weight: 400; }
 .plain-list { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
@@ -1371,630 +1371,604 @@ button.cal-day:focus-visible { position: relative; }
 .book-facts dd { margin: 0; font-weight: 500; }
 .book-hint { margin: calc(-1 * var(--space-3)) 0 var(--space-6); }
 
-/* LEGACY: simple formset rows, day form, SSO, login, retention. Owner: settings agent. Rewrite with the new tokens, then delete this line. */
-/* ===== SIMPLE FORMSET ROWS =====
-   The alias and purchase-size rows on the catalogue page. Not the canvas: these
-   are a short list of like things with no geometry to them. */
-.simple-rows { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
-.simple-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-5); }
-.simple-row-field { flex: 1 1 8rem; min-width: 0; }
-.simple-row-field input, .simple-row-field select { width: 100%; }
-.simple-row--size .simple-row-field { flex: 0 0 7rem; }
-.simple-row--size .simple-row-field:last-of-type { flex: 1 1 8rem; }
-.simple-row-delete { flex: 0 0 auto; font-size: var(--text-2xs); }
-/* An "×" per row instead of a "remove" tick-box, and a "+" under the list. The
-   DELETE box is still there and still ticked — the formset needs it — it is
-   just not what anybody presses. */
-.simple-row[hidden] { display: none; }
-.row-drop {
-  flex: 0 0 auto;
-  width: 1.75rem; height: 1.75rem;
-  display: flex; align-items: center; justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--text-light);
-  font-size: var(--text-lg);
-  line-height: 1;
-  cursor: pointer;
-  transition: background var(--dur-3), color var(--dur-3);
-}
-.row-drop:hover { background: var(--danger-bg); color: var(--danger); }
+/* ===== SETTINGS, SIGN-IN, ERRORS, THE DAY FORM =====
+   Working time (rules, special leave, holidays, closures), Retention,
+   Accounts, Single sign-on, the sign-in page, the error pages, the start page
+   of an account with no timesheet, and the old single-day form. Owner: settings agent. */
 
-/* ===== SSO SETTINGS ===== */
-/* The redirect URI, which is a value people come to this page to copy into DSM
-   and which fails silently if it is mistyped. Given its own block for that
-   reason rather than being one field among fifteen. */
-.callback-box {
-  padding: var(--space-6) var(--space-7);
-  margin-bottom: var(--space-8);
-  background: var(--pine-bg);
-  border-left: 4px solid var(--pine);
-  border-radius: var(--radius-sm);
+/* -- shared by every settings form -- */
+.settings-form { max-width: 52rem; }
+.settings-section { margin: 0 0 var(--space-9); }
+.settings-section > .help, .settings-note { max-width: 46rem; margin: 0 0 var(--space-5); }
+.settings-note { margin-top: var(--space-8); }
+.settings-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-6) var(--space-7); align-items: start;
 }
-.callback-label {
-  display: block;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--pine);
-}
-.callback-url {
-  display: block;
-  margin: var(--space-3) 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
-  color: var(--text-dark);
-  word-break: break-all;
-}
-/* Said when the address shown is the app's configured public one rather than
-   the address in the bar — which is the normal case while somebody is setting
-   this up over the LAN, and the difference decides whether the login works. */
-.callback-note {
-  margin: var(--space-4) 0 0;
-  font-size: var(--text-sm);
-  color: var(--amber);
-}
+.settings-grid > .field { margin: 0; }
+.settings-grid--narrow { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+.settings-grid > .field--wide { grid-column: 1 / -1; max-width: 32rem; }
+.field-flag { font-weight: 400; color: var(--c-ink-3); }
+.input--short { width: 7rem; max-width: 100%; }
+.field > .checkbox-row { align-self: flex-start; }
+.field-error > .icon { flex: none; margin-top: var(--space-1); }
+.section-title .tip { margin-left: var(--space-1); }
 
-/* Every validation error, at the top, linked to its field. The fields these
-   belong to can be inside a closed <details>, and an error on a control nobody
-   can see is a Save that appears to do nothing. */
-.error-summary { margin: var(--space-4) 0 0; padding-left: var(--space-7); }
-.error-summary li { margin-bottom: var(--space-2); }
+/* Carry-over: one fieldset per half of the entitlement */
+.expiry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-7); }
+.expiry { border: 1px solid var(--c-line); border-radius: var(--radius-md); background: var(--c-surface); padding: var(--space-6); margin: 0; min-width: 0; }
+.expiry > legend { padding: 0 var(--space-3); font-weight: 600; color: var(--c-ink); }
+.expiry-date { margin-top: var(--space-5); }
+.expiry-date-label { display: block; margin-bottom: var(--space-3); font-size: var(--text-base); font-weight: 600; color: var(--c-ink); }
+.expiry-date-fields { display: flex; gap: var(--space-6); }
+.expiry-date-fields > .field { margin: 0; }
 
-/* The four endpoints as an answer rather than as four questions: what the
-   provider said when it was last asked. */
-.endpoint-readout {
-  margin: var(--space-6) 0;
-  padding: var(--space-6);
-  background: var(--snow);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-}
-.endpoint {
-  display: grid;
-  grid-template-columns: 1.25rem 9rem minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: baseline;
-  padding: var(--space-2) 0;
-}
-.endpoint-mark { color: var(--success); font-weight: 700; }
-.endpoint--missing .endpoint-mark { color: var(--text-muted); }
-.endpoint-label { font-size: var(--text-sm); color: var(--text-mid); }
-/* min-width: 0 so a long URL wraps inside its column instead of widening the
-   grid and pushing the page sideways. */
-.endpoint-url {
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-dark);
-  word-break: break-all;
-}
-.endpoint--missing .endpoint-url { color: var(--text-muted); font-style: italic; }
-.endpoint-provenance {
-  margin: var(--space-5) 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-light);
-}
-
-.endpoint-override { margin-bottom: var(--space-8); }
-.endpoint-override > summary {
-  cursor: pointer;
-  font-size: var(--text-sm);
-  color: var(--text-mid);
-  padding: var(--space-3) 0;
-}
-.endpoint-override > summary:hover { color: var(--text-dark); }
-
-.check-results {
-  padding: var(--space-7);
-  margin-bottom: var(--space-8);
-  background: var(--paper);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
-.check-list { list-style: none; margin: 0; padding: 0; }
-/* Two columns, not three. The version with the outcome in a third `auto`
-   column collapsed the middle one to a single character wide the first time a
-   real failure came back: the detail was a `requests` exception several hundred
-   characters long with no spaces to break at, so it took the whole row and left
-   the URL wrapping one letter per line. Anything holding text of unpredictable
-   length gets its own row and is allowed to break anywhere. */
-.check {
-  display: grid;
-  grid-template-columns: 1.5rem 1fr;
-  gap: var(--space-2) var(--space-5);
-  padding: var(--space-5) 0;
-  border-bottom: 1px solid var(--border-light);
-}
-.check:last-child { border-bottom: none; }
-.check > * { min-width: 0; }
-.check-mark { font-weight: 800; }
-.check--ok .check-mark { color: var(--success); }
-.check--bad .check-mark { color: var(--danger); }
-.check-label { display: block; font-weight: 600; color: var(--text-dark); font-size: var(--text-sm); }
-.check-url {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-light);
-  overflow-wrap: anywhere;
-}
-.check-detail {
-  grid-column: 2;
-  font-size: var(--text-sm);
-  color: var(--text-mid);
-  overflow-wrap: anywhere;
-}
-.check--bad .check-detail { color: var(--danger); }
-
-.sso-actions {
-  display: flex; flex-wrap: wrap; gap: var(--space-5);
-  margin-top: var(--space-9);
-  padding-top: var(--space-7);
-  border-top: 1px solid var(--border);
-}
-.sso-actions form { margin: 0; }
-
-/* ===== LOGIN =====
-   Its own page, outside the shell: there is no navigation to offer somebody
-   who is not signed in yet. */
-.login-body {
-  min-height: 100vh;
-  display: flex; align-items: center; justify-content: center;
-  padding: var(--space-8);
-  background: var(--pine);
-}
-.login-card {
-  width: 100%;
-  max-width: 24rem;
-  background: var(--white);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  padding: var(--space-9);
-}
-.login-brand { display: flex; justify-content: center; margin-bottom: var(--space-7); }
-.login-brand .brand { color: var(--pine); font-size: var(--text-2xl); }
-.login-brand .brand-mark { color: var(--ember); }
-.login-title { font-size: var(--text-xl); text-align: center; margin-bottom: var(--space-8); }
-.login-form { margin: 0; }
-/* The SSO button is the way in, so it is the filled one and it is first. The
-   local form below is the way *back* in when SSO is broken — present, and
-   visibly secondary. */
-.login-sso { margin-bottom: var(--space-7); }
-.login-sso .button { width: 100%; justify-content: center; }
-.login-divider {
-  display: flex; align-items: center; gap: var(--space-5);
-  margin: var(--space-7) 0;
-  color: var(--text-light);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-.login-local-toggle { display: block; margin: 0 auto; font-size: var(--text-sm); color: var(--text-light); }
-.login-local-toggle:hover { color: var(--text-dark); }
-.login-lang {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-6);
-  margin-top: var(--space-8);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border-light);
-}
-.login-lang form { margin: 0; }
-.login-lang .link-button { color: var(--text-light); text-decoration: none; font-size: var(--text-sm); }
-.login-lang .link-button:hover { color: var(--text-dark); }
-/* The current language is stated by weight rather than by being unclickable:
-   a disabled control here would look like the choice had failed. */
-.login-lang--active { color: var(--text-dark); font-weight: 700; }
-
-.pw-wrap { position: relative; display: flex; }
-.pw-wrap input { width: 100%; padding-right: var(--space-9); }
-.pw-reveal {
-  position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%);
-  border: none; background: transparent; color: var(--text-light);
-  cursor: pointer; padding: var(--space-2); display: flex;
-}
-.pw-reveal:hover { color: var(--text-dark); }
-
-/* ===== THE DAY FORM ===== */
-.rostered { margin-bottom: var(--space-8); }
-.rostered-times { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: baseline; }
-.rostered-total { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text-dark); }
-.segment-rows { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-5); }
-.segment-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-.segment-length { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; color: var(--text-light); font-size: var(--text-sm); min-width: var(--space-9); }
-.row-delete { display: inline-flex; align-items: center; gap: var(--space-2); }
-/* **Where a Remove link sits beside it, the box is the link's and not a second
-   control.** The formset still needs a ticked DELETE in the POST — the row is
-   never taken out of the DOM — so the box stays in the form and the script
-   ticks it; only the page stops showing an unlabelled checkbox that does what
-   the link beside it does. `display: none` rather than `.sr-only`: the link is
-   the accessible control, and an invisible box still in the tab order is a
-   stop with nothing on screen. A DELETE is never `required`, so a hidden one
-   cannot strand a validation error. The day form's stretches have no link, so
-   their box is the control and stays. */
+/* Tables of rows that can be added and removed (break rules, leave table) */
+.break-wrap { max-width: 36rem; margin-bottom: var(--space-5); }
+.break-table td { vertical-align: top; }
+.break-table .input { width: 100%; max-width: 10rem; }
+.break-table td.row-end { text-align: right; width: 1%; white-space: nowrap; }
+/* A table with no visible row says nothing but its headings: drop them */
+.break-table:not(:has([data-row]:not([hidden]))) { display: none; }
+.break-wrap:not(:has([data-row]:not([hidden]))) { display: none; }
+/* The DELETE box is still in the form (a formset is an index range, a row is
+   never taken out of the DOM); only the button beside it is what anybody
+   presses, so the box stops being shown. */
 .row-delete:has(~ [data-row-remove]) { display: none; }
-.break-block { display: flex; flex-direction: column; gap: var(--space-5); }
+
+/* Lists of things with their own page (leave types, closures, accounts) */
+.row-sub { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--c-ink-2); margin-top: var(--space-1); }
+.row-actions { text-align: right; white-space: nowrap; }
+.row-actions > * { vertical-align: middle; }
+.row-actions .inline-form { display: inline-flex; }
+.data-table tr.is-off > * { color: var(--c-ink-3); }
+.data-table tr.is-off > th a { color: var(--c-ink-2); }
+.accounts-table th[scope="row"] .pill { margin-left: var(--space-3); }
+
+/* An offer of something ready made, above a table */
+.preset { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; margin: 0 0 var(--space-7); max-width: 46rem; }
+.preset .preset-text { flex: 1 1 18rem; margin: 0; color: var(--c-ink-2); font-size: var(--text-base); }
+
+/* -- Retention -- */
+.retention-table { font-size: var(--text-base); }
+.retention-table th, .retention-table td { vertical-align: top; }
+.retention-table th[scope="row"] { min-width: 18rem; max-width: 30rem; }
+.retention-why { font-weight: 400; color: var(--c-ink-2); }
+.retention-table tr.has-error > * { background: var(--c-danger-soft); }
+.retention-table .input { text-align: right; }
+.retention-error { justify-content: flex-end; text-align: left; margin-top: var(--space-2); min-width: 14rem; }
+.retention-due { color: var(--c-breach); }
+.retention-raised { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-2); font-size: var(--text-sm); color: var(--c-caution); text-align: left; min-width: 14rem; }
+.retention-raised > .icon { flex: none; margin-top: var(--space-1); }
+.retention-safe { max-width: 60rem; }
+.retention-safe code { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--c-surface); padding: 0 var(--space-2); border-radius: var(--radius-xs); }
+.retention-status { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-8); font-weight: 500; }
+.retention-status > .icon { color: var(--c-ok); }
+.retention-status--due > .icon { color: var(--c-caution); }
+
+/* -- Single sign-on -- */
+.callback { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-5); padding: var(--space-5) var(--space-6); margin-bottom: var(--space-4); background: var(--c-surface); border: 1px solid var(--c-line-strong); border-radius: var(--radius-md); max-width: 46rem; }
+.callback-url { flex: 1 1 18rem; min-width: 0; font-family: var(--font-mono); font-size: var(--text-md); color: var(--c-ink); overflow-wrap: anywhere; }
+.callback-note { display: flex; gap: var(--space-3); color: var(--c-caution); }
+.callback-note > .icon { flex: none; margin-top: var(--space-1); }
+.error-summary { margin: var(--space-3) 0 0; padding-left: var(--space-7); }
+.error-summary li { margin-bottom: var(--space-2); }
+.endpoint-readout { margin: 0 0 var(--space-6); padding: var(--space-5) var(--space-6); max-width: 46rem; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-md); }
+.endpoint { display: grid; grid-template-columns: 1.25rem 7rem minmax(0, 1fr); gap: var(--space-4); align-items: baseline; padding: var(--space-2) 0; }
+.endpoint-mark { color: var(--c-ok); }
+.endpoint-label { font-size: var(--text-sm); color: var(--c-ink-2); }
+/* min-width 0 so a long URL wraps inside its column instead of widening the page */
+.endpoint-url { min-width: 0; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--c-ink); overflow-wrap: anywhere; }
+.endpoint--missing .endpoint-url { color: var(--c-ink-3); }
+.endpoint-provenance { margin: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--c-ink-2); }
+.sso-advanced { margin: 0 0 var(--space-8); max-width: 46rem; }
+.sso-advanced > summary { cursor: pointer; font-weight: 600; color: var(--c-primary); padding: var(--space-3) 0; }
+.sso-advanced[open] > summary { margin-bottom: var(--space-4); }
+.sso-checks { margin: 0 0 var(--space-9); max-width: 46rem; }
+.check-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--c-line); border-radius: var(--radius-md); background: var(--c-surface); }
+/* Two columns, not three: the detail of a failure can be several hundred
+   characters with no space to break at, so it gets a row of its own and is
+   allowed to break anywhere. */
+.check { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--space-2) var(--space-4); padding: var(--space-5) var(--space-6); }
+.check + .check { border-top: 1px solid var(--c-line-soft); }
+.check > * { min-width: 0; }
+.check--ok .check-mark { color: var(--c-ok); }
+.check--bad .check-mark { color: var(--c-danger); }
+.check-label { display: block; font-weight: 600; color: var(--c-ink); }
+.check-url { display: block; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--c-ink-2); overflow-wrap: anywhere; }
+.check-detail { grid-column: 2; font-size: var(--text-base); color: var(--c-ink-2); overflow-wrap: anywhere; }
+.check--bad .check-detail { color: var(--c-danger); font-weight: 500; }
+.sso-actions { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.sso-actions form { margin: 0; }
+.unlink { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; margin-top: var(--space-8); }
+
+/* -- Sign-in --
+   Its own page, outside the shell: there is no navigation to offer somebody
+   who is not signed in yet, and no shell script, so nothing here depends on one. */
+.login-body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--space-8); background: var(--c-canvas); }
+.login-card { width: 100%; max-width: 24rem; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-md); padding: var(--space-9); }
+.login-brand { display: flex; justify-content: center; margin-bottom: var(--space-7); }
+.login-brand .brand { font-size: var(--text-2xl); }
+.login-title { font-size: var(--text-3xl); text-align: center; margin: 0 0 var(--space-8); }
+.login-form { margin: 0; }
+.login-sso { margin-bottom: var(--space-6); }
+.login-divider { display: flex; align-items: center; gap: var(--space-5); margin: var(--space-6) 0; color: var(--c-ink-3); font-size: var(--text-sm); }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
+.login-card .notice { margin-bottom: var(--space-6); }
+.login-lang { display: flex; justify-content: center; gap: var(--space-6); margin-top: var(--space-8); padding-top: var(--space-6); border-top: 1px solid var(--c-line-soft); }
+.login-lang form { margin: 0; }
+.login-lang .link-button { color: var(--c-ink-2); text-decoration: none; font-size: var(--text-base); }
+.login-lang .link-button:hover { color: var(--c-ink); text-decoration: underline; }
+/* The current language is stated by weight and not by being unclickable: a
+   disabled control here would look like the choice had failed. */
+.login-lang--active { color: var(--c-ink); font-weight: 700; }
+.pw-wrap { position: relative; display: flex; }
+.pw-wrap input { width: 100%; padding-right: var(--space-10); }
+.pw-reveal {
+  position: absolute; right: var(--space-2); top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center;
+  min-width: var(--tap); min-height: var(--tap);
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--c-ink-2); cursor: pointer;
+}
+.pw-reveal:hover { color: var(--c-ink); background: var(--c-hover); }
+
+/* -- Error pages --
+   Standalone: the 500 page cannot depend on the shell, a context processor or
+   the database, so these pages carry their own frame. */
+.error-body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--space-8); background: var(--c-canvas); }
+.error-card { width: 100%; max-width: 32rem; }
+.error-brand { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-8); font-weight: 600; font-size: var(--text-xl); color: var(--c-ink); }
+.error-code { margin: 0 0 var(--space-3); font-size: var(--text-md); color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
+.error-title { margin: 0 0 var(--space-5); font-size: var(--text-3xl); }
+.error-text { margin: 0 0 var(--space-3); color: var(--c-ink); }
+.error-next { margin: 0 0 var(--space-8); color: var(--c-ink-2); }
+.error-actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.error-actions .button { width: auto; }
+
+/* -- The start page of an account with no timesheet -- */
+.home-section { margin: 0 0 var(--space-9); }
+.home-list { list-style: none; margin: 0 0 var(--space-5); padding: 0; border: 1px solid var(--c-line); border-radius: var(--radius-md); background: var(--c-surface); max-width: 46rem; }
+.home-list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); padding: var(--space-4) var(--space-6); }
+.home-list > li + li { border-top: 1px solid var(--c-line-soft); }
+
+/* -- The single-day form -- */
+.day-rostered { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0 0 var(--space-7); padding: var(--space-4) var(--space-6); background: var(--c-sunken); border-radius: var(--radius-md); max-width: 52rem; }
+.day-rostered-label { font-weight: 600; }
+.day-rostered-times { color: var(--c-ink-2); }
+.day-rostered .inline-form { margin-left: auto; }
+.settings-form .day-section { margin: 0 0 var(--space-8); }
+.segment-head, .segment-row {
+  display: grid; grid-template-columns: 7rem 1.25rem 7rem 4rem auto; gap: var(--space-4); align-items: center;
+}
+.segment-head { margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--c-ink-2); }
+.segment-head span:nth-child(3) { grid-column: 3; }
+.segment-rows { display: flex; flex-direction: column; gap: var(--space-4); margin-bottom: var(--space-4); }
+.segment-row input { width: 100%; }
+.segment-arrow { color: var(--c-ink-3); display: flex; justify-content: center; }
+.segment-length { color: var(--c-ink-2); font-size: var(--text-sm); }
+.segment-remove { font-size: var(--text-sm); }
+.segment-error { grid-column: 1 / -1; }
+.break-block { display: flex; flex-direction: column; gap: var(--space-4); }
 .break-manual { display: flex; flex-direction: column; gap: var(--space-3); max-width: 14rem; }
 .break-manual.is-automatic { opacity: 0.6; }
-.break-summary {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: var(--space-6); margin: 0;
-  background: var(--snow); border: 1px solid var(--border-light);
-  border-radius: var(--radius-md); padding: var(--space-6);
+.settings-form textarea { width: 100%; max-width: 40rem; }
+
+@media (max-width: 700px) {
+  .expiry-date-fields { flex-wrap: wrap; }
+  .retention-table th[scope="row"] { min-width: 14rem; }
+  .segment-head, .segment-row { grid-template-columns: 1fr 1rem 1fr; }
+  .segment-head span:nth-child(4), .segment-length { display: none; }
+  .row-actions { white-space: normal; }
 }
-.break-summary dt { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-light); font-weight: 700; }
-.break-summary dd { margin: var(--space-2) 0 0; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--text-xl); color: var(--text-dark); font-weight: 700; }
-.checkbox-row { display: inline-flex; align-items: center; gap: var(--space-3); }
 
-/* ===== RETENTION =====
-   Six rows and a paragraph of statute in the last column. The reason column is
-   the widest on purpose: a period without the reason beside it is a number
-   somebody rounds down on the way to being tidy, and every one of these has a
-   fine on the other end of it. */
-.retention-table { font-size: var(--text-sm); }
-.retention-table th, .retention-table td { vertical-align: top; }
-.retention-why { color: var(--text-light); min-width: 0; }
-.retention-due { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; color: var(--breach); }
-/* A figure the app raised to the statutory floor. `--breach` because that is
-   what it is: the setting on the page would have been unlawful, and the app is
-   saying so rather than obeying it. */
-.retention-raised { color: var(--breach); font-weight: 700; cursor: help; padding-left: var(--space-2); }
+/* ===== PEOPLE AND RECORDS =====
+   The employee list, the contract forms, divisions, the export page and the
+   audit trail. Forms are sections of a few short fields; the list is a table
+   that keeps a name readable at any length; the trail is a list of sentences
+   with the before and after under them. */
 
-/* LEGACY: people table, contract, audit trail, export. Owner: people agent. Rewrite with the new tokens, then delete this line. */
-/* ===== PEOPLE ===== */
-.people-table th[scope="row"] { font-weight: 600; text-transform: none; letter-spacing: normal; font-size: var(--text-base); background: transparent; color: var(--text-dark); }
-.people-sub { display: block; font-size: var(--text-xs); color: var(--text-light); font-weight: 400; }
-/* The sign-in name, in the machine face. `--font-mono` is for *machine text* —
-   a string that is copied and compared character by character rather than read
-   as a word — and a directory name is exactly that: `a.berger` matched against
-   `a.bergen` is a sign-in that silently links to nobody, and the one thing that
-   makes the difference findable is a face where the two characters do not look
-   alike. This is the same argument that keeps the mono stack *off* the
-   timesheet's columns, which are durations and want fixed-width digits in the
-   page's own family, not a terminal transcript. */
-.people-username {
-  font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-mid);
-  white-space: nowrap;
-}
-/* Four actions on one line push the table past the content width on a laptop,
-   and the fourth — Delete — is the one that falls off the right-hand edge. So
-   they wrap: the row is a little taller and every action is reachable without
-   discovering that the table scrolls sideways. */
-.people-actions { width: 1%; }
-.people-actions-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.people-actions form { margin: 0; }
-.people-table td, .people-table th { padding: var(--space-5); }
-.people-table tr.is-inactive td, .people-table tr.is-inactive th { opacity: 0.55; }
-.numeric { text-align: right; font-variant-numeric: tabular-nums; }
-.pill--off { background: var(--danger-bg); color: var(--danger); }
-.link-button--danger { color: var(--danger); }
-.link-button--danger:hover { color: var(--danger); }
+/* ---- forms ---- */
+.people-form { max-width: 52rem; }
+.people-form .form-section:first-of-type { margin-top: 0; }
+.people-summary + .field { margin-top: var(--space-6); }
+.people-subsection { margin: var(--space-8) 0 var(--space-4); font-size: var(--text-lg); font-weight: 600; color: var(--c-ink); display: flex; align-items: center; gap: var(--space-2); }
 
-/* ===== THE CONTRACT ===== */
-.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-6); margin-bottom: var(--space-7); }
-/* **The grid's gap is the only space between its fields.** Inside a form every
-   `.field` carries its own vertical margin, and a grid item's margins do not
-   collapse into the gap — so two fields that wrapped onto two lines (the date
-   pair in the Time off dialog, at any width under two columns) stood a margin,
-   a gap and a margin apart: three times the rhythm, and it read as two
-   unrelated sections. The grid takes the margin above it instead, so it sits
-   in the form's rhythm exactly where its first field used to. */
-form .field-grid { margin-top: var(--space-6); }
-form .field-grid > .field { margin: 0; }
-.field { display: flex; flex-direction: column; gap: var(--space-3); }
-.stacked-form { display: flex; flex-direction: column; gap: var(--space-6); }
-.week-fields { display: grid; grid-template-columns: repeat(7, minmax(4.5rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-7); }
-.week-field { display: flex; flex-direction: column; gap: var(--space-2); }
-.week-field label { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-light); font-weight: 700; }
-.contract-summary {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--space-6); margin: 0 0 var(--space-8);
-  background: var(--pine-bg); border-radius: var(--radius-md); padding: var(--space-6);
-}
-.contract-summary dt { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-mid); font-weight: 700; }
-.contract-summary dd { margin: var(--space-2) 0 0; font-family: "Manrope", sans-serif; font-size: var(--text-2xl); font-weight: 800; color: var(--text-dark); }
+.people-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0 var(--space-6); align-items: start; }
+.people-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 var(--space-6); }
+.people-fields > .field, .people-checks > .field { margin: 0 0 var(--space-6); }
+.people-form .field-help { display: block; }
+.field-need { font-weight: 400; color: var(--c-ink-3); font-size: var(--text-sm); }
+.people-form .checkbox-row { font-weight: 600; }
+.people-form .field-grid { margin-bottom: var(--space-6); }
+.people-note { margin-top: var(--space-5); }
 
-/* The seven days as a strip, so the shape of a contract is readable at a glance
-   down the whole list. A day with no hours is an empty box rather than left
-   out — the position is what says which weekday it is. */
-.pattern { display: flex; gap: var(--space-1); }
-.pattern-day {
-  font-size: var(--text-2xs); font-weight: 700; text-transform: uppercase;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-xs);
-  background: var(--border-light); color: var(--text-muted);
-}
-.pattern-day.is-on { background: var(--pine); color: var(--white); }
+/* The seven day boxes reflow: they are seven independent numbers and nothing is
+   compared across them. */
+.week-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--space-5); margin: 0 0 var(--space-4); padding: 0; border: 0; min-width: 0; }
+.week-field { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.week-field label { font-size: var(--text-sm); font-weight: 600; color: var(--c-ink-2); }
+.week-field input { width: 100%; }
+.week-field .field-error { margin: 0; }
 
-.danger-zone { margin-top: var(--space-10); padding-top: var(--space-7); border-top: 1px solid var(--border); }
-.danger-zone h2 { color: var(--danger); }
+/* What the hours come to, worked out as they are typed. Empty until there is
+   something to say; the space is kept so the page does not jump. */
+.people-summary { margin: var(--space-6) 0 0; }
+.people-summary .fact-value:empty::before { content: "\00a0"; }
 
-/* ===== THE AUDIT TRAIL =====
+/* ---- rows of a small formset: special leave, divisions ---- */
+.people-rows .data-table th, .people-rows .data-table td { vertical-align: top; }
+.people-rows td input, .people-rows td select { width: 100%; min-width: 7rem; }
+.people-rows td input[type="checkbox"] { width: 1.125rem; min-width: 0; }
+.people-rows .field-error { margin-top: var(--space-2); }
+.row-delete { display: inline-flex; align-items: center; gap: var(--space-3); font-weight: 500; }
+/* With the script running there is a Remove button, and the tick box it uses is
+   not offered as a second control. Without it, the tick box is the control. */
+.row-delete:has(~ [data-row-remove]) { display: none; }
+.people-rows-empty { margin: var(--space-4) 0 var(--space-5); }
+.people-rows:has(tbody > tr:not([hidden])) + .people-rows-empty { display: none; }
+.people-type-notes { margin: var(--space-6) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-3); color: var(--c-ink-2); font-size: var(--text-sm); }
+.people-type-notes strong { color: var(--c-ink); }
 
-   A list nobody reads for pleasure and everybody reads under pressure — an
-   auditor asking a question, an employee who thinks a figure is wrong. Three
-   decisions hold it together.
+/* ---- hours history ---- */
+.people-history th[scope="row"] { white-space: nowrap; }
+.people-history tr.is-editing > * { background: var(--c-primary-soft); }
+.people-days { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-variant-numeric: tabular-nums; }
+.people-day { white-space: nowrap; }
+.people-day-name { color: var(--c-ink-3); }
+.people-history .people-actions { white-space: nowrap; text-align: right; }
 
-   **The diff is the widest column and gets the room.** "08:00 → 09:00" folded
-   over three lines is the one thing on this page that must stay scannable, so
-   the four columns left of it are held to what their content actually needs.
+/* ---- the delete section ---- */
+.danger-zone { margin-top: var(--space-10); padding-top: var(--space-7); border-top: 1px solid var(--c-line); max-width: 52rem; }
+.danger-zone h2 { margin: 0 0 var(--space-4); font-size: var(--text-xl); color: var(--c-ink); }
+.danger-zone p { margin: 0 0 var(--space-5); color: var(--c-ink-2); max-width: 40rem; }
+.danger-zone form { margin: 0; }
 
-   **Old and new are both drawn, and the old one is not greyed out.** The
-   temptation is to make the previous value quiet because it is no longer true.
-   It is exactly backwards: the current value is on the record itself, and the
-   only reason to open this page at all is the other half.
+/* ---- the employee list ---- */
+.people-table th[scope="row"] { font-weight: 400; vertical-align: top; }
+.people-table td { vertical-align: top; }
+.people-name { font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; margin-right: var(--space-3); }
+.people-table .pill { vertical-align: middle; margin-right: var(--space-2); }
+.people-signin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); font-size: var(--text-sm); }
+/* The sign-in name is machine text: copied and compared character by character
+   against a directory, which is what --font-mono is for. */
+.people-username { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--c-ink-2); overflow-wrap: anywhere; }
+.people-link { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--c-ink-3); font-size: var(--text-sm); font-weight: 400; }
+.people-link--ok { color: var(--c-ok); }
+.people-table tr.is-off > * { color: var(--c-ink-3); }
+.people-table tr.is-off .people-name { color: var(--c-ink-2); font-weight: 500; }
+.people-week { display: inline-flex; align-items: center; gap: var(--space-5); }
+.people-strip { display: inline-flex; gap: var(--space-1); }
+.people-strip-day { padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: var(--c-sunken); color: var(--c-ink-3); font-size: var(--text-xs); font-weight: 600; line-height: 1.3; }
+.people-strip-day.is-on { background: var(--c-primary); color: var(--c-on-primary); }
+.people-hours { font-variant-numeric: tabular-nums; font-weight: 500; }
+.people-override { display: inline-flex; margin-left: var(--space-2); color: var(--c-wait); vertical-align: middle; }
+.people-leave .pill { margin-left: var(--space-3); }
+.people-leave-days { display: inline-block; min-width: 2rem; font-variant-numeric: tabular-nums; font-weight: 500; }
+.people-actions { white-space: nowrap; }
+.people-nomatch { margin-top: var(--space-6); }
+.people-table tr[hidden] { display: none; }
 
-   **A sign-in row is not coloured differently from a change.** Two vocabularies
-   on one table is a table somebody has to learn before reading, and the action
-   column already says which is which in words. */
-.audit-filters { align-items: flex-end; gap: var(--space-5); }
-.audit-filters .field { flex: 0 1 12rem; }
-.audit-filters > .button { margin-left: auto; }
-
-.audit-table { font-size: var(--text-sm); }
-.audit-table th, .audit-table td { vertical-align: top; }
-.audit-table .col-audit-when { width: 9rem; }
-.audit-table .col-audit-who { width: 10rem; }
-.audit-table .col-audit-what { width: 9rem; }
-.audit-table .col-audit-record { width: 14rem; }
-/* No width: what is left, which is most of it. A `min-width: 0` because this is
-   the column that can hold something wide, and the default `auto` would push the
-   table — and with it the topbar and the sidebar — sideways. */
-.audit-table .col-audit-detail { min-width: 0; }
-
-.audit-when { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.audit-action { font-weight: 600; }
-.audit-record { display: flex; flex-direction: column; gap: var(--space-2); }
-.audit-subject-person { font-weight: 600; }
-.audit-subject-date { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
-/* The model name. `--font-mono` is right here and almost nowhere else on a page
-   of figures: `timesheets.DayRecord` is machine text, copied into a search box
-   rather than read, and a character mistaken for another one is a wasted hour. */
-.audit-record .hint { font-family: var(--font-mono); font-size: var(--text-xs); }
-
-.audit-note { margin: 0 0 var(--space-3); }
-.audit-changes { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
-.audit-change { display: flex; gap: var(--space-4); align-items: baseline; }
-.audit-change dt { flex: 0 0 11rem; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-light); }
-.audit-change dd { margin: 0; display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; min-width: 0; }
-.audit-old { color: var(--text-light); text-decoration: line-through; }
-.audit-arrow { color: var(--text-light); }
-.audit-new { font-weight: 600; color: var(--text-dark); }
-
-/* Paging. Links and not a script, so it works before anything has loaded — the
-   same choice the month picker makes, and for the same reason. */
-.pager { display: flex; align-items: center; gap: var(--space-5); margin-top: var(--space-6); }
-.pager-state { color: var(--text-light); font-size: var(--text-sm); }
-
-/* ===== EXPORT ===== */
+/* ---- the export page ---- */
 .export-form { margin-bottom: var(--space-7); }
-.export-form .form-actions { margin-top: var(--space-6); }
+.export-formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-7); }
+.export-format { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.export-format .field-help { margin: 0; }
+.export-note { margin-top: var(--space-8); }
 
-/* The three links beside the month picker: this month as a file, and the trail
-   behind it. Pushed to the right so they sit at the far end of the toolbar,
-   away from the control that changes what is being looked at — they are about
-   taking the page away with you rather than about changing it. */
-.month-tools { display: flex; gap: var(--space-5); align-items: center; margin-left: auto; }
+/* ---- the audit trail ----
+   A list nobody reads for pleasure and everybody reads under pressure: an
+   auditor asking a question, an employee who thinks a figure is wrong. Each
+   entry is a sentence (who did what to which record) with the change under it,
+   old and new side by side. The old value is not greyed out: the current value
+   is on the record itself, and the only reason to open this page is the other
+   half. */
+.audit-filters { align-items: flex-end; gap: var(--space-4) var(--space-5); }
+.audit-filters .field { margin: 0; flex: 0 1 12rem; }
+.audit-filters input[type="date"] { width: 100%; }
+.audit-filters input[type="date"], .audit-filters select { height: var(--control-h); box-sizing: border-box; }
+.audit-filter-buttons { display: flex; align-items: center; gap: var(--space-3); }
 
-/* LEGACY: week navigation, roster, area dialog. Owner: roster agent. Rewrite with the new tokens, then delete this line. */
-/* ===== WEEK NAVIGATION ===== */
-.week-nav { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.toolbar-actions { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
-.inline-form { display: inline-flex; gap: var(--space-3); align-items: center; margin: 0; }
-.copy-week input[type="date"] { max-width: 10rem; }
+.audit-list { list-style: none; margin: 0; padding: 0; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-md); }
+.audit-entry { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5) var(--space-6); border-top: 1px solid var(--c-line-soft); }
+.audit-entry:first-child { border-top: 0; }
+.audit-when { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; color: var(--c-ink-2); font-size: var(--text-base); }
+.audit-time { color: var(--c-ink-3); font-size: var(--text-sm); }
+.audit-body { min-width: 0; }
+.audit-line { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: baseline; font-size: var(--text-md); }
+.audit-who { font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; }
+.audit-action { color: var(--c-ink-2); }
+.audit-person { font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; }
+.audit-record { color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
+.audit-note { margin: var(--space-2) 0 0; color: var(--c-ink-2); }
+.audit-changes { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-4) 0 0; }
+.audit-change { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: baseline; font-size: var(--text-base); }
+.audit-change dt { color: var(--c-ink-2); overflow-wrap: anywhere; }
+.audit-change dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); min-width: 0; }
+.audit-change dd .icon { align-self: center; color: var(--c-ink-3); }
+.audit-old { color: var(--c-ink); overflow-wrap: anywhere; }
+.audit-new { font-weight: 600; color: var(--c-ink); overflow-wrap: anywhere; }
+.audit-empty { color: var(--c-ink-3); font-weight: 400; font-style: normal; }
+.pager { display: flex; align-items: center; gap: var(--space-5); margin-top: var(--space-6); }
+.pager-state { color: var(--c-ink-2); font-size: var(--text-sm); }
+
+@media (max-width: 700px) {
+  .audit-entry { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .audit-when { flex-direction: row; gap: var(--space-4); }
+  .audit-change { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===== WEEK NAVIGATION =====
+   An arrow either side of the week, like the month picker. Also used by the
+   year-end page's year arrows (templates/absences/year_end.html). */
+.week-nav { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.roster-week {
+  display: inline-flex; align-items: center;
+  min-height: var(--tap); padding: 0 var(--space-4);
+  font-size: var(--text-md); font-weight: 600; color: var(--c-ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* The separator in the old day form (templates/timesheets/day.html). */
+.roster-dash { color: var(--c-ink-3); }
 
 /* ===== THE ROSTER =====
 
    A grid: the week's time ranges down the side, Monday to Friday across the
-   top, and the people placed in each cell. The columns never reflow to one at
-   a narrow width — a week that is not five columns side by side is not a week,
-   and the comparison across days is the whole reason somebody opens this page.
-   It scrolls sideways instead, which is why .rgrid-scroll carries overflow-x
-   and the page body never does.
+   top, and the people placed in each cell. The columns never reflow to one
+   at a narrow width: a week that is not five columns side by side is not a
+   week. Below the width the grid needs it scrolls sideways inside
+   .rgrid-scroll, and the page body never does.
 */
-.roster { margin-top: var(--space-6); }
-.roster-notice p { margin: 0 0 var(--space-3); }
-.roster-notice p:last-child { margin-bottom: 0; }
-.roster-outside { margin: var(--space-3) 0 0; padding-left: var(--space-7); font-size: var(--text-sm); }
+
+/* The bar: week, division, state and Save. It stays under the topbar while
+   the grid scrolls past, on the page's own ground so nothing shows through. */
+.roster-bar {
+  position: sticky; top: var(--topbar-h);
+  z-index: var(--z-sticky-heading);
+  margin: calc(-1 * var(--space-4)) 0 var(--space-5);
+  padding: var(--space-4) 0;
+  background: var(--c-canvas);
+}
+.roster-divisions { gap: var(--space-2); }
+.roster-state { display: inline-flex; align-items: center; }
+.roster-state .pill { padding: var(--space-2) var(--space-4); font-weight: 600; }
+
+.roster-notice { margin-bottom: var(--space-5); }
+.roster-errors, .roster-outside { margin: var(--space-3) 0 0; padding-left: var(--space-7); }
+.roster-errors li, .roster-outside li { margin: var(--space-1) 0; }
+.roster-empty { margin-bottom: var(--space-6); }
 
 .rgrid-scroll {
-  overflow-x: auto;
-  padding-bottom: var(--space-5);
   /* Never shrink below the content: a column holding the grid would otherwise
      let the *page* scroll sideways, taking the topbar and sidebar with it. */
   min-width: 0;
 }
+/* Fixed layout: five day columns of one width, so a week reads across
+   evenly and a long name wraps inside its cell instead of widening it. */
 .rgrid {
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
   min-width: 52rem;
-  background: var(--paper);
-  border: 1px solid var(--border);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
   border-radius: var(--radius-md);
+  font-size: var(--text-base);
 }
+/* A draft's frame is dashed in the colour of something not yet settled: the
+   same shape a waiting absence has everywhere else in the app. */
+.roster.is-draft .rgrid { border: 1px dashed var(--c-wait-line); }
+
+/* Below the width the sidebar leaves the grid, it scrolls in its own frame.
+   Above it nothing clips, so the areas menu and the name suggestions can
+   reach past the last row. */
+@media (max-width: 899px) {
+  .rgrid-scroll { overflow-x: auto; padding-bottom: var(--space-4); }
+}
+
+.rgrid-col-time { width: 9rem; }
+.rgrid-col-area { width: 0; }
+.rgrid.has-areas .rgrid-col-area { width: 2.5rem; }
+
 .rgrid th, .rgrid td {
-  border-bottom: 1px solid var(--border-light);
-  border-right: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--c-line-soft);
+  border-right: 1px solid var(--c-line-soft);
   vertical-align: top;
   text-align: left;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3);
 }
 .rgrid th:last-child, .rgrid td:last-child { border-right: none; }
-/* Headers here are names — days, rooms, a time — not the column labels the
-   app's other tables shout in capitals. */
-.rgrid th { text-transform: none; letter-spacing: normal; color: var(--text-dark); }
 .rgrid thead th {
-  background: var(--white);
-  border-bottom: 1px solid var(--border);
-  font-weight: 700;
+  background: var(--c-canvas);
+  border-bottom: 1px solid var(--c-line);
+  vertical-align: bottom;
+  white-space: normal;
 }
-.rgrid th.rgrid-corner { font-size: var(--text-xs); color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
-.rgrid-day { width: 17%; }
-.rgrid-day-name { display: block; font-family: "Manrope", sans-serif; font-weight: 800; color: var(--text-dark); font-size: var(--text-base); }
-.rgrid-day-date { font-size: var(--text-xs); color: var(--text-light); margin-right: var(--space-3); }
-.rgrid-day.is-today { background: var(--ember-bg); }
-.rgrid-day.is-holiday, .rgrid-cell.is-holiday { background: var(--gold-bg); }
+.rgrid thead th:first-child { border-top-left-radius: var(--radius-md); }
+.rgrid thead th:last-child { border-top-right-radius: var(--radius-md); }
+.rgrid th.rgrid-corner { font-weight: 500; color: var(--c-ink-3); }
+.rgrid-day-name { font-weight: 600; color: var(--c-ink); }
+.rgrid-day-date { margin-left: var(--space-2); font-weight: 400; color: var(--c-ink-2); }
+/* Today: the accent, and the word. */
+.rgrid-day.is-today { background: var(--c-accent-soft); }
+.rgrid-today { margin-left: var(--space-3); font-size: var(--text-sm); font-weight: 600; color: var(--c-accent); }
+.rgrid-holiday { display: flex; width: fit-content; margin-top: var(--space-2); }
+.rgrid-cell.is-holiday { background: var(--c-sunken); }
 
 /* A new time range starts with a heavier line, so the areas inside one range
    read as one block and the ranges read as rows. */
-.rgrid-row.is-first > * { border-top: 1px solid var(--border); }
+.rgrid-row.is-first > * { border-top: 1px solid var(--c-line); }
 .rgrid tbody[data-grid-body] tr:first-child > * { border-top: none; }
 
-.rgrid-time { width: 9.5rem; background: var(--white); }
+.rgrid-time { background: var(--c-surface); }
 /* An area is its icon alone, so the column is only as wide as one; the name
    is the header's tooltip and its screen-reader text. */
 .rgrid th.rgrid-area {
-  width: 2.75rem;
-  background: var(--white);
+  padding: var(--space-3) 0;
   text-align: center;
   vertical-align: middle;
-  color: var(--pine-light);
-  cursor: help;
+  color: var(--c-primary);
+  background: var(--c-surface);
 }
-.rgrid-area .ricon { width: 1.4em; height: 1.4em; }
+.rgrid-area .ricon { width: 1.25em; height: 1.25em; }
 
-.ricon { width: 1.1em; height: 1.1em; display: inline-block; flex: none; }
+/* An area's picture, from static/icons/areas.svg. */
+.ricon { width: 1.1em; height: 1.1em; display: inline-block; flex: none; vertical-align: -0.2em; }
 
-/* The time range itself, editable in place: two time boxes and a row of
-   tools under them. */
+/* The time range itself, editable in place: the two times, then its tools. */
 .rslot { display: flex; flex-direction: column; gap: var(--space-2); }
 .rslot-times { display: flex; align-items: center; gap: var(--space-2); }
 .rslot-times input[data-time-input] {
-  width: 3.9rem; max-width: 3.9rem;
-  padding: var(--space-2) var(--space-2);
-  font-size: var(--text-sm);
+  width: 3.4rem; min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-base);
   text-align: center;
 }
-.rslot-tools { display: flex; align-items: center; gap: var(--space-3); }
-.rslot.has-error .rslot-times input { border-color: var(--danger); }
-.rslot-areas { position: relative; font-size: var(--text-xs); }
-.rslot-areas summary {
-  cursor: pointer;
-  color: var(--text-light);
-  font-weight: 600;
-  list-style: none;
-  border-radius: var(--radius-xs);
-  padding: var(--space-1) var(--space-3);
-  transition: color var(--dur-3), background var(--dur-3);
+.rslot-arrow { color: var(--c-ink-3); }
+.rslot-tools { display: flex; align-items: center; gap: var(--space-2); }
+.rslot .field-error { font-size: var(--text-xs); }
+.rslot.has-error .rslot-times input { border-color: var(--c-danger); background: var(--c-danger-soft); }
+
+.rslot-areas { position: relative; }
+.rslot-areas-toggle {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--c-ink-2); font-size: var(--text-sm); font-weight: 500;
+  cursor: pointer; list-style: none;
+  transition: background var(--dur-3), color var(--dur-3);
 }
-.rslot-areas summary::-webkit-details-marker { display: none; }
-.rslot-areas summary::after { content: " \25BE"; }
-.rslot-areas summary:hover, .rslot-areas[open] summary { color: var(--ember); background: var(--ember-bg); }
+.rslot-areas-toggle::-webkit-details-marker { display: none; }
+.rslot-areas-toggle .icon { width: 1em; height: 1em; transition: transform var(--dur-4); }
+.rslot-areas-toggle:hover, .rslot-areas[open] > .rslot-areas-toggle { background: var(--c-hover); color: var(--c-ink); }
+.rslot-areas[open] > .rslot-areas-toggle .icon { transform: rotate(180deg); }
 .rslot-areas-list {
   position: absolute;
-  top: 100%; left: 0;
+  top: calc(100% + var(--space-2)); left: 0;
   z-index: var(--z-popover);
-  min-width: 12rem;
+  min-width: 13rem;
   display: flex; flex-direction: column; gap: var(--space-2);
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-md);
   padding: var(--space-4);
-  margin-top: var(--space-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
 }
-.rslot-area-lines { display: flex; flex-direction: column; gap: var(--space-2); }
+.rslot-area-lines { display: flex; flex-direction: column; gap: var(--space-1); }
 .rslot-area-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.rslot-area-line.is-inactive .rslot-area { color: var(--text-light); }
-.rslot-area { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-sm); color: var(--text-dark); cursor: pointer; min-width: 0; }
-.rslot-area .ricon { color: var(--pine-light); }
-.rslot-area-line.is-inactive .ricon { color: var(--text-muted); }
-.rslot-area-edit {
-  border: none; background: transparent; cursor: pointer;
-  color: var(--text-muted);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-xs);
-  line-height: 1;
-  transition: color var(--dur-3), background var(--dur-3);
+.rslot-area {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: var(--space-3);
+  min-height: var(--tap);
+  font-size: var(--text-base); font-weight: 500; color: var(--c-ink);
+  cursor: pointer;
 }
-.rslot-area-edit:hover { color: var(--ember); background: var(--ember-bg); }
-.rslot-area-new {
-  align-self: flex-start;
-  margin-top: var(--space-2);
-  padding-top: var(--space-3);
-  font-size: var(--text-sm);
-}
-.rslot-remove {
-  border: none; background: transparent; cursor: pointer;
-  color: var(--text-muted);
-  font-size: var(--text-lg); line-height: 1;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-xs);
-  transition: color var(--dur-3), background var(--dur-3);
-}
-.rslot-remove:hover { color: var(--danger); background: var(--danger-bg); }
+.rslot-area .ricon { color: var(--c-primary); }
+.rslot-area-line.is-inactive .rslot-area { color: var(--c-ink-3); }
+.rslot-area-line.is-inactive .ricon { color: var(--c-ink-faint); }
+.rslot-area-new { align-self: flex-start; margin-top: var(--space-2); }
+.rslot-remove { width: var(--control-h-sm); height: var(--control-h-sm); color: var(--c-ink-3); }
+.rslot-remove:hover { color: var(--c-danger); background: var(--c-danger-soft); }
 
-/* A cell: the names placed in it, then its text box. */
-.rgrid-cell { position: relative; min-width: 8.5rem; transition: background var(--dur-3); }
-.rgrid-cell.is-drop-target, .rgrid-pool-cell.is-drop-target { background: var(--pine-bg); box-shadow: inset 0 0 0 2px var(--pine-light); }
-.rcell-people { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.rcell-people:not(:empty) { margin-bottom: var(--space-2); }
+/* A cell: the names placed in it and its text box on one wrapping line, then
+   anything wrong with it. */
+.rgrid-cell { position: relative; transition: background var(--dur-3), box-shadow var(--dur-3); }
+.rcell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.rcell-people { display: contents; }
+.rnote { flex: 1 1 7rem; min-width: 0; display: flex; flex-direction: column; }
 
-/* The text box looks like text until it is used: a cell reading "Break" must
-   read as a word, not as a form. */
+/* The text box looks like text until it is used: a cell reading "Break"
+   must read as a word, not as a form. On hover and focus it shows itself as
+   the place to type a name. */
 .rnote input[data-cell-input] {
-  width: 100%;
+  width: 100%; min-width: 0;
+  min-height: var(--control-h-sm);
   border: 1px solid transparent;
   background: transparent;
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  font-style: italic;
-  color: var(--text-dark);
-  border-radius: var(--radius-xs);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-base);
+  color: var(--c-ink-2);
+  border-radius: var(--radius-sm);
   transition: border-color var(--dur-3), background var(--dur-3);
 }
-.rgrid-cell:hover .rnote input[data-cell-input] { border-color: var(--border-light); background: var(--white); }
-.rnote input[data-cell-input]:focus { border-color: var(--border); background: var(--white); font-style: normal; }
+.rgrid-cell:hover .rnote input[data-cell-input] { border-color: var(--fillable-line); background: var(--fillable-bg); }
+.rnote input[data-cell-input]:focus { border-color: var(--c-primary); background: var(--c-surface); color: var(--c-ink); box-shadow: none; }
 
-/* A name in a cell. `touch-action: none` is what lets a finger drag it rather
-   than scroll the grid; everywhere else on the page a finger still scrolls. */
+/* A name in a cell, and a name in the list below. `touch-action: none` is
+   what lets a finger drag it rather than scroll the grid; everywhere else on
+   the page a finger still scrolls. */
 .rchip, .rpool-chip {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-dark);
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-4);
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  max-width: 100%;
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--c-ink);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: none;
-  white-space: nowrap;
   transition: border-color var(--dur-3), background var(--dur-3), opacity var(--dur-3);
 }
-.rchip { box-shadow: var(--shadow-sm); padding-right: var(--space-2); }
-.rchip:hover { border-color: var(--pine-light); }
+.rchip { gap: var(--space-1); padding-right: 0; }
+.rchip:hover, .rpool-chip:hover { border-color: var(--c-primary); background: var(--c-primary-soft); }
+.rchip-label { min-width: 0; }
+.rchip-name { font-weight: 600; }
+.rchip-time { color: var(--c-ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rchip-flag { width: 1em; height: 1em; }
 .rchip-remove {
-  border: none; background: transparent; cursor: pointer;
-  color: var(--text-muted); font-size: var(--text-sm); line-height: 1;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none;
+  width: 1.25rem; height: 1.25rem;
+  padding: 0; border: 0;
+  background: transparent; color: var(--c-ink-3);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
 }
-.rchip-remove:hover { color: var(--danger); background: var(--danger-bg); }
-.rchip .field-error { display: none; }
-.rchip.is-dragging, .rpool-chip.is-dragging { opacity: 0.35; }
+.rchip-remove .icon { width: 0.95em; height: 0.95em; }
+.rchip-remove:hover { color: var(--c-danger); background: var(--c-danger-soft); }
+.rchip.is-dragging, .rpool-chip.is-dragging { opacity: 0.4; }
 
-/* Away: red, as the people planning the week asked for, on the list and in a
-   cell alike. A request nobody has decided yet is the same red with a dashed
-   edge — still something to plan around, not yet something certain. */
-.rchip.is-away, .rpool-chip.is-away { color: var(--away); background: var(--away-bg); border-color: var(--away); }
+@media (pointer: coarse) {
+  .rchip, .rpool-chip { min-height: var(--tap); }
+  .rchip-remove { width: var(--tap); height: var(--tap); }
+}
+
+/* Away: red, as the people planning the week asked for, in the list and in
+   a cell alike, with a mark beside the name. Asked for but not decided: the
+   same red with a dashed edge and an hourglass. */
+.rchip.is-away, .rpool-chip.is-away { color: var(--c-danger); background: var(--c-danger-soft); border-color: var(--c-danger); }
+.rchip.is-away .rchip-time { color: inherit; }
 .rchip.is-pending, .rpool-chip.is-pending { border-style: dashed; }
-/* No hours that day under the contract: lighter, and still placeable. */
-.rpool-chip.is-off { color: var(--text-light); background: var(--snow); border-style: dashed; font-weight: 500; }
-/* Somebody in two places at once. Amber, not red: red here already means
-   "away", and this is a statement about two cells, not about the person. */
-.rchip.is-clash { border-color: var(--amber); background: var(--amber-bg); }
-.rchip.has-error { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+/* No hours that day under the contract: lighter and dashed, still placeable. */
+.rpool-chip.is-off { color: var(--c-ink-3); background: var(--c-canvas); border-color: var(--c-line); border-style: dashed; font-weight: 400; }
+/* Somebody in two places at once, seen before any save: the caution colour,
+   because red already means "away" here. Said in words under the cell. */
+.rchip.is-clash { border-color: var(--c-caution); background: var(--c-caution-soft); box-shadow: inset 0 0 0 1px var(--c-caution); }
+/* Refused by the server: the error colour, and the reason under the cell. */
+.rchip.has-error { border-color: var(--c-danger); box-shadow: inset 0 0 0 1px var(--c-danger); }
 
+/* Why a cell is a problem, under its names. */
+.rcell-messages { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.rcell-message {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  font-size: var(--text-sm); font-weight: 500; line-height: 1.35;
+}
+.rcell-message .icon { margin-top: var(--space-1); width: 1em; height: 1em; }
+.rcell-message--error { color: var(--c-danger); }
+.rcell-message--clash { color: var(--c-caution); }
+.rgrid-cell:has(.rcell-message--error) { background: var(--c-danger-soft); }
+
+/* Dragging. Every cell a name can land in is marked as one while a drag is
+   under way, the one under the pointer is marked strongly, and a cell where
+   the drop would do nothing is left plain. */
 .rdrag-ghost {
   position: fixed; top: 0; left: 0;
   z-index: var(--z-dragging);
@@ -2003,12 +1977,30 @@ form .field-grid > .field { margin: 0; }
   cursor: grabbing;
 }
 .roster.is-dragging, .roster.is-dragging * { cursor: grabbing; }
+.roster.is-dragging .rgrid-cell:not(.is-drop-blocked),
+.roster.is-dragging-placed .rgrid-pool-cell {
+  background: var(--fillable-bg);
+  box-shadow: inset 0 0 0 1px var(--fillable-line);
+}
+.roster.is-dragging .rgrid-cell.is-drop-blocked { cursor: not-allowed; }
+.roster.is-dragging .rnote input[data-cell-input] { border-color: transparent; background: transparent; }
+.roster.is-dragging .rgrid-cell.is-drop-target,
+.roster.is-dragging .rgrid-pool-cell.is-drop-target {
+  background: var(--c-primary-soft);
+  box-shadow: inset 0 0 0 2px var(--c-primary);
+}
 
 /* Who could still be placed, per day. */
-.rgrid-pool > tr > * { background: var(--snow); border-top: 2px solid var(--border); border-bottom: none; }
-.rgrid th.rgrid-pool-head { font-size: var(--text-xs); color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
-.rgrid-legend { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); text-transform: none; letter-spacing: 0; }
-.rgrid-legend .rpool-chip { cursor: default; font-size: var(--text-2xs); touch-action: auto; }
+.rgrid-pool > tr > * { background: var(--c-canvas); border-top: 2px solid var(--c-line); border-bottom: none; }
+.rgrid-pool > tr > :first-child { border-bottom-left-radius: var(--radius-md); }
+.rgrid-pool > tr > :last-child { border-bottom-right-radius: var(--radius-md); }
+.rgrid-pool-title { display: block; font-weight: 600; color: var(--c-ink); }
+.rgrid-legend { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
+.rpool-chip--key { cursor: default; font-size: var(--text-xs); touch-action: auto; padding: 0 var(--space-3); }
+.rpool-chip--key:hover { border-color: var(--c-line-strong); background: var(--c-surface); }
+.rpool-chip--key.is-away:hover { border-color: var(--c-danger); background: var(--c-danger-soft); }
+.rpool-chip--key.is-off:hover { border-color: var(--c-line); background: var(--c-canvas); }
+@media (pointer: coarse) { .rpool-chip--key { min-height: 0; } }
 .rgrid-pool-cell .rpool-chip { margin: 0 var(--space-2) var(--space-2) 0; }
 
 /* The person suggestions under a cell's text box. Inside the cell, so the
@@ -2018,402 +2010,284 @@ form .field-grid > .field { margin: 0; }
   left: var(--space-2); right: var(--space-2);
   top: 100%;
   z-index: var(--z-popover);
-  min-width: 12rem;
+  min-width: 13rem;
   list-style: none;
   margin: 0;
   padding: var(--space-2);
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
 }
 .rsuggest-option {
-  display: flex; justify-content: space-between; gap: var(--space-4);
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4);
+  min-height: var(--tap);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-xs);
-  font-size: var(--text-sm);
-  color: var(--text-dark);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  color: var(--c-ink);
   cursor: pointer;
 }
-.rsuggest-option[aria-selected="true"] { background: var(--pine-bg); }
-.rsuggest-option.is-off { color: var(--text-light); }
-.rsuggest-option.is-away { color: var(--away); }
-.rsuggest-note { font-size: var(--text-xs); color: inherit; opacity: 0.8; }
+.rsuggest-option[aria-selected="true"] { background: var(--c-primary-soft); }
+.rsuggest-option.is-off { color: var(--c-ink-3); }
+.rsuggest-option.is-away { color: var(--c-danger); }
+.rsuggest-note { font-size: var(--text-sm); color: inherit; }
 
-.rgrid-empty { color: var(--text-light); margin: var(--space-5) 0; }
-.roster-dash { color: var(--text-light); }
-.roster-add {
-  margin-top: var(--space-5);
-  border: 1px dashed var(--border); background: transparent; color: var(--text-light);
-  border-radius: var(--radius-sm); padding: var(--space-4) var(--space-6); cursor: pointer;
-  font-size: var(--text-xs); font-weight: 600;
-  transition: color var(--dur-3), border-color var(--dur-3);
-}
-.roster-add:hover { color: var(--ember); border-color: var(--ember-light); }
-
-.roster-times-form { display: flex; flex-direction: column; min-height: 0; margin: 0; }
-.roster-times-fields { display: flex; gap: var(--space-6); }
-.roster-times-fields .field { margin: var(--space-4) 0; flex: 1; min-width: 0; }
-.roster-times-fields input[data-time-input] { max-width: 100%; }
+.roster-add { margin-top: var(--space-5); }
 
 /* Where the rows live before render() sends them home, and where a removed
    one goes back to. Off-screen rather than `hidden`, because a hidden
-   container makes its inputs unfocusable — and a validation error inside one
+   container makes its inputs unfocusable, and a validation error inside one
    makes Save do nothing at all, with an unfocusable-control warning in the
    console as the only clue. */
 .roster-holder { position: absolute; left: -9999px; top: 0; width: 1px; overflow: hidden; }
 
+/* ===== THE TIMES DIALOG ===== */
+.roster-times-fields input[data-time-input] { width: 100%; }
+
 /* ===== THE AREA DIALOG ===== */
 .rarea-modal { max-width: 30rem; }
-.rarea-form { display: flex; flex-direction: column; min-height: 0; margin: 0; }
-.rarea-form .field { margin: 0 0 var(--space-5); }
-.rarea-form .icon-choices { margin-bottom: var(--space-5); }
-.rarea-form .icon-choices legend { font-size: var(--text-sm); font-weight: 600; color: var(--text-dark); margin-bottom: var(--space-3); padding: 0; }
-.rarea-active { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-sm); color: var(--text-dark); margin-bottom: var(--space-4); }
-.rarea-form .rarea-active input { width: auto; }
-.rarea-delete { margin-left: auto; color: var(--danger); }
-.rarea-delete:hover { color: var(--danger); }
-.icon-choices { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.icon-choice { position: relative; cursor: pointer; }
+.rarea-active { margin-bottom: var(--space-3); }
+.icon-choices { border: 0; padding: 0; margin: 0 0 var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.icon-choices legend { width: 100%; padding: 0; margin-bottom: var(--space-3); font-size: var(--text-base); font-weight: 600; color: var(--c-ink); }
+.icon-choice { position: relative; display: inline-flex; cursor: pointer; }
 .icon-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .icon-choice .ricon {
-  width: 2.25rem; height: 2.25rem;
+  width: var(--tap); height: var(--tap);
   padding: var(--space-3);
-  border: 1px solid var(--border-light);
+  border: 1px solid var(--c-line);
   border-radius: var(--radius-sm);
-  color: var(--text-mid);
+  color: var(--c-ink-2);
   transition: border-color var(--dur-3), background var(--dur-3), color var(--dur-3);
 }
-.icon-choice:hover .ricon { border-color: var(--pine-light); }
-.icon-choice input:checked + .ricon { background: var(--pine-bg); border-color: var(--pine); color: var(--pine); }
-.icon-choice input:focus-visible + .ricon { outline: 2px solid var(--ember); outline-offset: 2px; }
+.icon-choice:hover .ricon { border-color: var(--c-line-strong); background: var(--c-hover); }
+.icon-choice input:checked + .ricon { background: var(--c-primary-soft); border-color: var(--c-primary); color: var(--c-primary); box-shadow: inset 0 0 0 1px var(--c-primary); }
+.icon-choice input:focus-visible + .ricon { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 
-/* LEGACY: old timesheet table bits, closing a month, team overview, request tiles, coverage grid, requests, year end. Owner: manager agent. Rewrite with the new tokens, then delete this line. */
-/* ===== THE TIMESHEET ===== */
-.timesheet-day { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }
-.timesheet-day-name { font-weight: 700; color: var(--text-dark); }
-.timesheet-day-date { font-size: var(--text-xs); color: var(--text-light); }
-.timesheet-span {
-  display: inline-block; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--text-sm);
-  background: var(--border-light); border-radius: var(--radius-xs);
-  padding: var(--space-1) var(--space-3); margin-right: var(--space-2);
-}
-.timesheet-total { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text-dark); }
-.timesheet-actions { white-space: nowrap; }
-tr.is-today > * { background: var(--ember-bg); }
-tr.is-off > * { color: var(--text-light); }
+/* ===== MANAGER PAGES =====
+   Timesheets (team), Month end, Who is off, Requests, Year end.
+   templates/timesheets/team.html, month_end.html, templates/absences/
+   team_calendar.html, requests.html, year_end.html. Owner: manager agent.
 
-/* A value somebody typed over the one the rules produced. The same amber
-   everywhere it appears — a break, a leave entitlement — because it is always
-   the same statement: this number did not come from the policy. */
-.is-override { color: var(--amber); font-weight: 700; border-bottom: 1px dotted var(--amber); cursor: help; }
-.is-short { color: var(--danger); }
-.is-over { color: var(--success-strong); }
+   The person calendar on the requests page and the key on Who is off use the
+   Time off page's .cal-* classes (04-timeoff.css); the request list on a
+   person's case uses its .request-list / .request-item; states use .state. */
 
-/* ===== CLOSING A MONTH ===== */
-.tick-column { width: 2.5rem; text-align: center; }
-
-/* What a save says for itself, now that no button does. */
-.month-saved {
-  margin: 0 0 0 auto; font-size: var(--text-sm); color: var(--success-strong);
-  min-height: 1.25rem;
-}
-.month-saved.is-error { color: var(--danger); }
-
-/* Black at nought, red below it, green above. The sign is the message, so it is
-   never carried by the colour alone — `hours_signed` writes the + and the -, and
-   somebody who cannot tell the two apart still reads the right number. */
-.saldo { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text-dark); }
-.saldo--short { color: var(--danger); }
-.saldo--over { color: var(--success-strong); }
-
-/* ===== THE TEAM OVERVIEW =====
-   Two figures a person: what is left of their leave, and where their hours
-   stand. It replaced a grid of seven day-cells per person — the timesheet in
-   miniature, eleven times over — which was too small to read the detail out of
-   and too detailed to read the summary out of. The `.team-week`, `.team-cell`
-   and `.team-day` rules that drew it went with it rather than being left to be
-   found by somebody looking for a class that still had a stylesheet and no
-   markup. */
-.team-overview .hint { font-weight: 400; }
-
-.legend { display: flex; flex-wrap: wrap; gap: var(--space-6); list-style: none; padding: 0; margin-top: var(--space-6); font-size: var(--text-xs); color: var(--text-mid); }
-.legend li { display: inline-flex; align-items: center; gap: var(--space-3); }
-.legend-swatch { width: var(--space-6); height: var(--space-6); border-radius: var(--radius-xs); display: inline-block; }
-
-/* What a granted leave type is, under the table it is granted in. A list rather
-   than a `title` on each row: the whole reason it is here is that somebody has
-   to read it *before* deciding whether the days beside the type need typing
-   over, and a tooltip is only found by somebody already looking. */
-.type-notes {
-  list-style: none; padding: 0; margin: var(--space-5) 0 0;
-  font-size: var(--text-xs); color: var(--text-mid);
-}
-.type-notes li { margin-bottom: var(--space-3); }
-.type-notes strong { color: var(--text-dark); }
-
-/* ===== THE REQUEST TILES =====
-   One tile a person, not a card a request. A manager does not decide requests,
-   they decide about people: three of Anna's are one conversation and one
-   balance, and in the flat list they used to sit wherever their start dates put
-   them with other people's cards in between.
-
-   A grid that fills the width rather than a column, because the pile is meant
-   to be seen whole — how many people are waiting is the first thing this page
-   should answer, and a column of cards makes that a scroll. */
-.request-tiles {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-  gap: var(--space-6); margin-bottom: var(--space-7);
-}
-.request-tile {
+/* -- what needs the manager, first -- */
+.attention {
+  list-style: none; margin: 0 0 var(--space-7); padding: 0;
   display: flex; flex-direction: column; gap: var(--space-3);
+}
+.attention-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+.attention-item > .icon { color: var(--c-wait); }
+
+/* -- the people tables --
+   Many rows: the header row stays under the topbar while the list scrolls,
+   which is why the frame clips rather than hides its overflow (`hidden` would
+   make it a scroll container and the header would stick to nothing). */
+.mgr-table-wrap {
+  border: 1px solid var(--c-line); border-radius: var(--radius-md);
+  background: var(--c-surface);
+  overflow: clip;
+}
+.mgr-table thead th {
+  position: sticky; top: var(--topbar-h); z-index: var(--z-sticky-heading);
+  vertical-align: bottom;
+}
+.mgr-table tbody tr:last-child > * { border-bottom: 0; }
+.mgr-table td, .mgr-table th { vertical-align: middle; }
+/* A long name is cut with an ellipsis and stays whole for a screen reader,
+   in the link's title, and on the page the link opens. */
+.mgr-name { width: 14rem; max-width: 14rem; }
+.mgr-name-link, .mgr-name-text {
+  display: block; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.data-table th[scope="row"] .mgr-name-link { font-weight: 600; }
+.mgr-count, .mgr-figure-link { font-variant-numeric: tabular-nums; font-weight: 600; }
+.mgr-states { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+a.state { text-decoration: none; }
+a.state:hover { text-decoration: underline; }
+.mgr-sub { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-sm); color: var(--c-ink-2); font-weight: 400; white-space: normal; }
+td.numeric .mgr-sub { justify-content: flex-end; }
+.mgr-row-action { width: 1%; white-space: nowrap; text-align: right; }
+.state--caution { color: var(--c-caution); }
+.tick-column { width: 2.75rem; text-align: center; }
+.tick-column input { width: 1.125rem; height: 1.125rem; margin: 0; vertical-align: middle; }
+@media (pointer: coarse) {
+  .tick-column input { width: 1.5rem; height: 1.5rem; }
+}
+
+/* Prose under a section heading keeps the reading measure on a wide page. */
+.mgr-measure { max-width: 46rem; color: var(--c-ink-2); margin: 0 0 var(--space-5); }
+.mgr-form { max-width: 28rem; }
+.mgr-form .field { margin-bottom: var(--space-5); }
+
+/* Narrow screens: the table scrolls sideways inside its frame instead, and
+   gives up the sticky header for it. */
+@media (max-width: 899px) {
+  .mgr-table-wrap { overflow-x: auto; }
+  .mgr-table thead th { position: static; }
+  .mgr-name { width: 10rem; max-width: 10rem; }
+}
+
+/* -- Year end: one person's changes, in a panel under its button -- */
+.row-change { display: inline-block; text-align: left; }
+.row-change > summary { list-style: none; }
+.row-change > summary::-webkit-details-marker { display: none; }
+.row-change[open] > summary .icon { transform: rotate(180deg); }
+.row-change-panel {
+  left: auto; right: 0;
+  width: 22rem; max-width: calc(100vw - var(--space-9));
   padding: var(--space-6);
-  background: var(--white);
-  border: 1px solid var(--border); border-radius: var(--radius-md);
-  color: var(--text-dark);
-  transition: border-color var(--dur-3), box-shadow var(--dur-3);
+  white-space: normal;
 }
-.request-tile:hover { border-color: var(--pine-light); box-shadow: var(--shadow-md); color: var(--text-dark); }
-.request-tile-name { font-weight: 700; font-size: var(--text-lg); }
-.request-tile-count { color: var(--ember); font-weight: 600; font-size: var(--text-sm); }
-/* Three figures across, and the third is the one somebody presses Approve on.
-   `--space-10` between them rather than a border: a rule between three numbers
-   this small reads as a table, and a table is what the page stopped being. */
-.request-tile-figures { display: flex; gap: var(--space-6); margin: var(--space-2) 0 0; }
-.request-tile-figures dt { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-light); font-weight: 700; }
-.request-tile-figures dd {
-  margin: var(--space-1) 0 0; font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
-  font-size: var(--text-lg); font-weight: 700; color: var(--text-dark);
-}
-/* Going past the entitlement is the one thing a tile has to say before it is
-   opened, because it is the only reason to open one out of order. */
-.request-tile-figures .is-short dd { color: var(--breach); }
-.request-tile-foot {
-  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
-  margin-top: auto; padding-top: var(--space-3);
-  border-top: 1px solid var(--border-light);
-  font-size: var(--text-xs); color: var(--text-light);
+.row-change-form + .row-change-form { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--c-line-soft); }
+.row-change-form .field { margin-bottom: var(--space-4); }
+.row-change-form .field-grid { margin-bottom: var(--space-4); }
+.row-change-title { font-size: var(--text-base); margin: 0 0 var(--space-4); }
+
+/* -- Requests: the dialog every decision goes through -- */
+.decide-body .book-facts { margin-bottom: var(--space-5); }
+.decide-says { display: block; margin: 0 0 var(--space-6); color: var(--c-ink); }
+.decide-body .book-facts dd .pill { vertical-align: middle; }
+#decide-note { width: 100%; resize: vertical; }
+.request-what { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.request-item .decide-form { flex-wrap: nowrap; }
+@media (max-width: 860px) {
+  .request-item .request-what { grid-column: 1; }
+  .request-item .decide-form { flex-direction: column; align-items: stretch; }
 }
 
-/* The balance said once at the top of a person's case rather than repeated on
-   each of their cards. It is a fact about the person, and the page is about one
-   person now — printing it three times was the flat list's answer to a page
-   that mixed people together, and it made every card twice as tall as its own
-   content. */
-.request-balance--wide { margin-bottom: var(--space-6); }
-/* ===== THE COVERAGE GRID =====
-   Who is off, everybody at once: a column per day and a row per person.
+/* ===== WHO IS OFF =====
+   A column per day and a row per person. Squares are drawn as on the Time off
+   calendar, by shape as well as colour: approved filled, waiting a dashed
+   outline, a cancellation being decided filled and striped, half a day half
+   filled. The kind's colour comes from the `cal-day--<kind>` class on the cell,
+   which sets --kind and --kind-soft (04-timeoff.css).
 
-   The employee's own Time off page is the other way round — twelve month
-   blocks for one person — because it answers a different question. This one is
-   about a *date*: is anybody in on Thursday. Putting the days across the top is
-   what makes the answer a vertical stripe somebody sees without reading, and it
-   is why the count of who is away sits under each column rather than beside
-   each row.
-
-   `table-layout: fixed` with a width on every column, for the reason the month
-   grid has it: thirty-one columns that resize themselves as bookings appear
-   would be a grid whose Thursday is somewhere new each time it is opened. */
-.coverage-scroll { overflow-x: auto; }
+   The grid scrolls inside its own frame, both ways, so the day numbers and
+   the names stay in view in a long team or a narrow window. */
+.coverage-scroll {
+  overflow: auto; max-height: 75vh;
+  border: 1px solid var(--c-line); border-radius: var(--radius-md);
+  background: var(--c-surface);
+}
 .coverage {
   table-layout: fixed; border-collapse: separate; border-spacing: 0;
-  width: 100%; min-width: 52rem;
+  width: 100%; min-width: 56rem;
+  font-size: var(--text-sm);
 }
-.coverage th, .coverage td { padding: 0; }
-/* The one column that is not a day. Wide enough for a name and no wider: every
-   rem it takes is a rem the thirty-one columns beside it do not have. */
-.coverage-name {
-  width: 11rem; min-width: 11rem;
-  padding: var(--space-2) var(--space-4) var(--space-2) 0;
-  text-align: left; font-size: var(--text-sm); font-weight: 600;
+.coverage th, .coverage td { padding: 0; border: 0; background: transparent; }
+.coverage thead th {
+  position: sticky; top: 0; z-index: var(--z-sticky-heading);
+  background: var(--c-canvas);
+  border-bottom: 1px solid var(--c-line);
+  padding: var(--space-3) 0;
+}
+.coverage .coverage-name {
+  position: sticky; left: 0;
+  width: 12rem;
+  padding: 0 var(--space-5);
+  background: var(--c-surface);
+  text-align: left; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-right: 1px solid var(--c-line-soft);
 }
-/* A name is read as a name. The table's own `th` styling sets small uppercase
-   with letter-spacing, which is right for a column heading — a label read once
-   — and wrong for eleven names being scanned for one of them: capitals take
-   away the word-shape that scanning works by, and ANNA BERGER has to be spelled
-   out where Anna Berger is recognised. The link keeps the page's text colour
-   for the same reason; eleven ember names down the side would make the row
-   labels shout louder than the grid they label. */
-.coverage tbody .coverage-name,
-.coverage tfoot .coverage-name {
-  text-transform: none; letter-spacing: normal;
-  font-size: var(--text-sm); color: var(--text-dark);
-}
-.coverage tbody .coverage-name a { color: var(--text-dark); }
-.coverage tbody .coverage-name a:hover { color: var(--ember); }
-.coverage tfoot .coverage-name { color: var(--text-light); font-weight: 400; }
-.coverage-day {
-  text-align: center; font-weight: 600;
-  padding-bottom: var(--space-3);
-}
-.coverage-day-number {
-  display: block; font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs); color: var(--text-dark);
-}
-.coverage-day-name { display: block; font-size: var(--text-2xs); color: var(--text-light); font-weight: 400; }
-.coverage-day.is-weekend .coverage-day-number,
-.coverage-day.is-weekend .coverage-day-name { color: var(--text-muted); }
-.coverage-day.is-today .coverage-day-number { color: var(--ember); }
+.coverage thead .coverage-name { background: var(--c-canvas); color: var(--c-ink-2); }
+.coverage tbody .coverage-name a { color: var(--c-ink); text-decoration: none; }
+.coverage tbody .coverage-name a:hover { color: var(--c-primary); text-decoration: underline; }
+.coverage tbody tr + tr > * { box-shadow: inset 0 1px 0 var(--c-line-soft); }
+.coverage tfoot > tr > * { border-top: 1px solid var(--c-line); background: var(--c-canvas); }
+.coverage tfoot .coverage-name { background: var(--c-canvas); color: var(--c-ink-2); font-weight: 500; }
 
-/* A square, and nothing else — no number in it. The month grid on somebody's
-   own page writes the date inside each square because that page is read as a
-   calendar; this one is read as a picture, thirty-one squares wide, and a
-   figure in each would be three hundred numbers nobody looks at drawn over the
-   one thing they came for. The date is at the top of the column instead, where
-   it is written once. */
-.coverage-cell {
-  height: var(--space-8);
-  border: 2px solid transparent; border-radius: var(--radius-xs);
-  background: var(--white);
-}
-.coverage-cell.is-weekend, .coverage-cell.is-off, .coverage-cell.is-holiday {
-  background: var(--weekend-bg);
-}
-/* Today as a *ground* down the whole column, not as a border on each cell.
-   The border version drew an ember box in every row of one column, and six
-   empty boxes stacked up read as six things booked rather than as one date —
-   on a grid whose entire vocabulary is "a filled square means somebody is
-   away". A tint says the same thing without borrowing that vocabulary, and it
-   loses to the absence colours below it because they come after: a square that
-   is both today and booked is a booking first.
+.coverage .coverage-day { text-align: center; font-weight: 500; line-height: 1.2; }
+.coverage .coverage-day-number { display: block; font-variant-numeric: tabular-nums; color: var(--c-ink); font-size: var(--text-sm); }
+.coverage .coverage-day-name { display: block; font-size: var(--text-xs); color: var(--c-ink-3); font-weight: 400; }
+.coverage .coverage-day.is-weekend .coverage-day-number { color: var(--c-ink-3); }
+.coverage .coverage-day.is-today .coverage-day-number,
+.coverage .coverage-day.is-today .coverage-day-name { color: var(--c-accent); font-weight: 700; }
 
-   Never an `outline`, which is what the focus ring uses — a rule for today
-   would take the ring off exactly the column somebody is most likely to be
-   standing on. The same choice the year grid makes. */
-.coverage-cell.is-today { background: var(--ember-bg); }
-
-/* **Settled: a solid colour**, and each is the colour the same absence wears on
-   the employee's own calendar and in the pill beside it. Three pages, one
-   meaning — holiday and special leave share the green there for a reason that
-   holds here too: neither the square nor the manager reading it can act on the
-   difference. */
-.coverage-cell.is-away--holiday,
-.coverage-cell.is-away--special { background: var(--success); }
-.coverage-cell.is-away--overtime { background: var(--pine-light); }
-.coverage-cell.is-away--sick { background: var(--plum); }
-.coverage-cell.is-away--closure { background: var(--gold-deep); }
-
-/* **Waiting: the same colour, unfilled and dotted.** The state belongs to the
-   thing it is a state of, which is the argument `.pill.is-pending` and the year
-   grid both make — and somebody who has learnt the dots on one page has learnt
-   them on all three. The border is one the cell already reserves, so a square
-   waiting for an answer is exactly the size of a settled one. */
-.coverage-cell.is-away--holiday.is-pending,
-.coverage-cell.is-away--special.is-pending { background: var(--success-bg); border-color: var(--success-strong); }
-.coverage-cell.is-away--overtime.is-pending { background: var(--pine-bg); border-color: var(--pine); }
-.coverage-cell.is-away--sick.is-pending { background: var(--plum-bg); border-color: var(--plum); }
-.coverage-cell.is-pending { border-style: dotted; }
-
-/* Days booked together are drawn together, the same as on the year grid: the
-   inner edges of a run are made *transparent* rather than taken away, because
-   removing the width would move the box by two pixels and wobble a run of ten
-   squares as the eye runs along it. */
-.coverage-cell.joins-left { border-left-color: transparent; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.coverage-cell.joins-right { border-right-color: transparent; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-
-/* Half a day, drawn as half a square: the page's ground painted back over the
-   bottom half of the colour. It is the one thing a square of this size can
-   still say without a number in it, and it matters for the question this grid
-   is asked — somebody off for the afternoon is somebody who was in all morning.
-
-   A gradient over the top rather than a paler colour, because pale already
-   means "waiting for a decision" here, and a second meaning on the same
-   difference would make both unreadable. The `background` shorthand above
-   resets `background-image`, so this rule has to come after the colours — and
-   it does the resetting the other way for a settled square, which is why the
-   ring on a pending half day survives it: that ring is a border. */
-.coverage-cell.is-half {
-  background-image: linear-gradient(to bottom, transparent 50%, var(--white) 50%);
-}
-
-.coverage-total {
-  width: var(--space-10); padding-left: var(--space-4);
-  text-align: right; font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs); color: var(--text-mid);
-}
-/* The row this grid is shaped for. Quiet where nobody is away, because a strip
-   of noughts across thirty-one columns is thirty-one figures saying nothing and
-   would bury the three that matter. */
-.coverage-count {
-  text-align: center; font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
-  font-size: var(--text-2xs); color: var(--text-light);
-  padding-top: var(--space-3);
-}
-.coverage-count.has-some { color: var(--text-dark); font-weight: 700; }
-
-/* The filter above the grid. Tick boxes rather than a multi-select, because
-   somebody scanning for a name has to see all eleven at once — and because a
-   select that closes over the thing it is filtering answers the question by
-   hiding it. */
-.people-filter {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
-  margin-bottom: var(--space-6); font-size: var(--text-sm); color: var(--text-mid);
-}
-.people-filter-label { font-weight: 700; color: var(--text-dark); }
-.people-filter-tick { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; white-space: nowrap; }
-/* A division's tick governs several people, and is set apart from theirs by
-   weight rather than by a second kind of control. */
-.people-filter-tick--group { font-weight: 700; color: var(--text-dark); }
-.people-filter-rule { width: 1px; height: var(--space-6); background: var(--border); }
-
-.legend-swatch.is-away--holiday { background: var(--success); }
-.legend-swatch.is-away--sick { background: var(--plum); }
-.legend-swatch.is-away--overtime { background: var(--pine-light); }
-.legend-swatch.is-away--closure { background: var(--gold-deep); }
-.legend-swatch.is-pending-key {
-  background: var(--success-bg); border: 2px dotted var(--success-strong);
-}
-
-/* ===== REQUESTS ===== */
-.request-list { display: flex; flex-direction: column; gap: var(--space-6); }
-.request-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4); }
-.request-head h2 { margin: 0; }
-.request-dates { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: baseline; }
-.request-reason { color: var(--text-mid); font-style: italic; }
-.request-balance {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--space-5); margin: var(--space-6) 0;
-  background: var(--snow); border-radius: var(--radius-sm); padding: var(--space-5);
-}
-.request-balance dt { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-light); font-weight: 700; }
-.request-balance dd { margin: var(--space-2) 0 0; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--text-lg); font-weight: 700; color: var(--text-dark); }
-.request-balance .is-quiet dd { color: var(--text-mid); font-size: var(--text-md); }
-.request-decision { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
-.request-decision input[type="text"] { flex: 1 1 16rem; min-width: 0; }
-.request-buttons { display: flex; gap: var(--space-4); }
-
-/* ===== YEAR END =====
-   A form that stacks rather than sitting on one line: every field on it needs
-   its help text read before it is answered, and a row of date boxes with the
-   explanations underneath them reads as four unrelated controls. */
-.stack-form { display: flex; flex-direction: column; gap: var(--space-5); max-width: 32rem; }
-.stack-form .field { margin: 0; }
-
-/* The per-person controls, folded away behind a summary. Open by default they
-   would be five date boxes per row on a page whose whole job is to be read as a
-   table — and the row somebody wants to change is one of eleven. */
-.row-detail > summary { cursor: pointer; list-style: none; }
-.row-detail > summary::-webkit-details-marker { display: none; }
-.row-detail[open] > summary { margin-bottom: var(--space-5); }
-.row-detail .stack-form {
-  padding: var(--space-5);
-  background: var(--snow);
-  border: 1px solid var(--border);
+/* A square with no number in it: the date is at the top of the column. */
+.coverage .coverage-cell {
+  height: var(--control-h-sm);
+  border: 2px solid transparent;
   border-radius: var(--radius-sm);
-  min-width: 18rem;
 }
-.empty { text-align: center; color: var(--text-light); padding: var(--space-9); }
-.button--secondary.is-current { border-color: var(--ember); color: var(--ember); }
+.coverage .coverage-cell.is-weekend, .coverage .coverage-cell.is-off { background: var(--c-sunken); }
+/* Today as a ground down the column, never an outline (that is the focus
+   ring's). An absence on the day still wins: it is a booking first. */
+.coverage .coverage-cell.is-today { background: var(--c-accent-soft); }
 
-/* A stretch with no end yet. Dashed on the open side, because the shape says
-   "unfinished" faster than any word does. */
-.timesheet-span--running {
-  border-bottom: 1px dashed var(--gold-deep);
-  color: var(--amber);
+.coverage .coverage-cell.is-away { background: var(--kind); }
+.coverage .coverage-cell.is-away.is-pending { background: var(--c-surface); border: 2px dashed var(--kind); }
+.coverage .coverage-cell.is-away.is-cancelling {
+  background-color: var(--kind);
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--c-stripe) 4px 7px);
 }
-.stat--pending .stat-value { color: var(--amber); }
-.data-table.compact th, .data-table.compact td { padding: var(--space-4) var(--space-5); }
+.coverage .coverage-cell.is-away.is-half:not(.is-pending) { background: linear-gradient(to top, var(--kind) 0 50%, var(--kind-soft) 50% 100%); }
+.coverage .coverage-cell.is-away.is-half.is-pending { background: linear-gradient(to top, var(--kind-soft) 0 50%, var(--c-surface) 50% 100%); }
+
+/* Days booked together are one bar: the inner edges meet. Transparent, not
+   removed, so a run of squares does not wobble by the width of a border. */
+.coverage .coverage-cell.joins-left { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.coverage .coverage-cell.joins-right { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.coverage .coverage-cell.joins-left.is-pending { border-left-color: transparent; }
+.coverage .coverage-cell.joins-right.is-pending { border-right-color: transparent; }
+
+.coverage .coverage-total {
+  width: 4.5rem; padding: 0 var(--space-4);
+  text-align: right; font-variant-numeric: tabular-nums; color: var(--c-ink-2);
+  white-space: nowrap;
+}
+.coverage .coverage-wait { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--c-wait); }
+.coverage .coverage-count {
+  text-align: center; font-variant-numeric: tabular-nums;
+  padding: var(--space-3) 0;
+  color: var(--c-ink-3);
+}
+.coverage .coverage-count.has-some { color: var(--c-ink); font-weight: 700; }
+
+/* The people filter: a disclosure in the toolbar. */
+.people-filter .picker-panel {
+  left: auto; right: 0;
+  width: 18rem; max-height: min(28rem, 70vh); overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-2);
+}
+.people-filter-count {
+  padding: 0 var(--space-3); border-radius: var(--radius-pill);
+  background: var(--c-primary-soft); color: var(--c-primary);
+  font-size: var(--text-sm); font-variant-numeric: tabular-nums;
+}
+.people-filter-group { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--c-line-soft); }
+.people-filter-tick {
+  display: flex; align-items: center; gap: var(--space-4);
+  min-height: var(--tap); padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base); font-weight: 400; color: var(--c-ink);
+  cursor: pointer;
+}
+.people-filter-tick:hover { background: var(--c-hover); }
+.people-filter-tick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-filter-tick--all, .people-filter-tick--group { font-weight: 600; }
+
+/* ===== SHARED, still used by other pages =====
+   Kept here with the new tokens until the lead moves them: .timesheet-span
+   (contract change), .is-override, .is-short, .is-over (employees), .type-notes
+   (employee form). */
+.timesheet-span {
+  display: inline-block; font-variant-numeric: tabular-nums; font-size: var(--text-sm);
+  background: var(--c-sunken); border-radius: var(--radius-xs);
+  padding: var(--space-1) var(--space-3); margin-right: var(--space-2);
+}
+.timesheet-span--running { border-bottom: 1px dashed var(--c-caution); color: var(--c-caution); }
+/* A value somebody typed over the one the rules produced. */
+.is-override { color: var(--c-caution); font-weight: 600; border-bottom: 1px dotted var(--c-caution); }
+.is-short { color: var(--c-neg); }
+.is-over { color: var(--c-ok); }
+.type-notes { list-style: none; padding: 0; margin: var(--space-5) 0 0; font-size: var(--text-sm); color: var(--c-ink-2); }
+.type-notes li { margin-bottom: var(--space-3); }
+.type-notes strong { color: var(--c-ink); }
 
 /* LEGACY: shared odds and ends. Owner: lead. Rewrite with the new tokens, then delete this line. */
 /* ===== SHARED ODDS AND ENDS ===== */
