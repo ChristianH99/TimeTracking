@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 06:55+0100\n"
+"POT-Creation-Date: 2026-12-14 20:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,63 +17,130 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: .\static\js\roster_plan.js:594
+#: .\static\js\month_end.js:51
+msgid "Nobody is ticked"
+msgstr "Niemand ist angehakt"
+
+#: .\static\js\month_end.js:52
+msgid "Tick the people whose month you want to change, or tick the box at the top for everybody."
+msgstr "Hake die Personen an, deren Monat du ändern willst, oder hake oben das Kästchen für alle an."
+
+#: .\static\js\month_end.js:61
+msgid "Unlock %(month)s for %(count)s person?"
+msgid_plural "Unlock %(month)s for %(count)s people?"
+msgstr[0] "%(month)s für %(count)s Person entsperren?"
+msgstr[1] "%(month)s für %(count)s Personen entsperren?"
+
+#: .\static\js\month_end.js:62
+msgid "Their days in this month can be changed again, by them and by you. You can lock the month again at any time."
+msgstr "Ihre Tage in diesem Monat können wieder geändert werden, von ihnen selbst und von dir. Du kannst den Monat jederzeit wieder sperren."
+
+#: .\static\js\month_end.js:63
+msgid "Unlock month"
+msgstr "Monat entsperren"
+
+#: .\static\js\month_end.js:71
+msgid "Nobody can be locked yet"
+msgstr "Noch niemand kann gesperrt werden"
+
+#: .\static\js\month_end.js:72
+msgid "Time off in this month is still waiting for a decision: %(names)s. Decide it first."
+msgstr "Abwesenheiten in diesem Monat warten noch auf eine Entscheidung: %(names)s. Entscheide sie zuerst."
+
+#: .\static\js\month_end.js:76
+msgid "Nobody can change their times, absences, corrections or notes in this month afterwards. You can unlock the month or single days again later."
+msgstr "Danach kann niemand in diesem Monat Zeiten, Abwesenheiten, Korrekturen oder Notizen ändern. Du kannst den Monat oder einzelne Tage später wieder entsperren."
+
+#: .\static\js\month_end.js:78
+msgid "Not locked, because time off in this month is still waiting for a decision: %(names)s."
+msgstr "Nicht gesperrt, weil Abwesenheiten in diesem Monat noch auf eine Entscheidung warten: %(names)s."
+
+#: .\static\js\month_end.js:81
+msgid "Lock %(month)s for %(count)s person?"
+msgid_plural "Lock %(month)s for %(count)s people?"
+msgstr[0] "%(month)s für %(count)s Person sperren?"
+msgstr[1] "%(month)s für %(count)s Personen sperren?"
+
+#: .\static\js\month_end.js:83
+msgid "Lock month"
+msgstr "Monat sperren"
+
+#: .\static\js\roster_plan.js:76 .\static\js\timesheet_month.js:585
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s bis %(end)s"
+
+#: .\static\js\roster_plan.js:461
+#, javascript-format
+msgid "from %s"
+msgstr "ab %s"
+
+#: .\static\js\roster_plan.js:462
+#, javascript-format
+msgid "until %s"
+msgstr "bis %s"
+
+#: .\static\js\roster_plan.js:580
+#, javascript-format
+msgid "%s is in two places at once."
+msgstr "%s ist gleichzeitig an zwei Orten eingeteilt."
+
+#: .\static\js\roster_plan.js:745
 #, javascript-format
 msgid "Remove %s?"
 msgstr "%s entfernen?"
 
-#: .\static\js\roster_plan.js:598
+#: .\static\js\roster_plan.js:749
 #, javascript-format
 msgid "People placed in it: %s. They are taken out with it."
-msgstr "Darin eingeteilte Personen: %s. Sie werden mit herausgenommen."
+msgstr "Darin eingeteilte Personen: %s. Diese werden mit herausgenommen."
 
-#: .\static\js\roster_plan.js:599
+#: .\static\js\roster_plan.js:750
 msgid "Remove"
 msgstr "Entfernen"
 
-#: .\static\js\roster_plan.js:674
+#: .\static\js\roster_plan.js:825
 #, javascript-format
 msgid "Times for %s"
 msgstr "Zeiten für %s"
 
-#: .\static\js\roster_plan.js:676
-msgid "%(day)s, time range %(range)s. Enter the exact times this person works; the cell then shows only the time that differs."
-msgstr "%(day)s, Zeitraum %(range)s. Geben Sie die genauen Zeiten dieser Person ein; die Zelle zeigt dann nur die abweichende Zeit."
+#: .\static\js\roster_plan.js:827
+msgid "%(day)s, time range %(range)s"
+msgstr "%(day)s, Zeitraum %(range)s"
 
-#: .\static\js\roster_plan.js:695 .\static\js\timeinput.js:65
+#: .\static\js\roster_plan.js:846 .\static\js\timeinput.js:65
 msgid "That is not a time this app can read. Try 8:30, 8,5 or 830."
-msgstr "Das ist keine Zeitangabe, die diese App lesen kann. Versuchen Sie 8:30, 8,5 oder 830."
+msgstr "Das ist keine Zeitangabe, die diese App lesen kann. Versuche 8:30, 8,5 oder 830."
 
-#: .\static\js\roster_plan.js:700
+#: .\static\js\roster_plan.js:851
 msgid "The times need a length."
 msgstr "Die Zeiten brauchen eine Dauer."
 
-#: .\static\js\roster_plan.js:1055
+#: .\static\js\roster_plan.js:1242
 msgid "Edit area"
 msgstr "Bereich bearbeiten"
 
-#: .\static\js\roster_plan.js:1055
+#: .\static\js\roster_plan.js:1242
 msgid "New area"
 msgstr "Neuer Bereich"
 
-#: .\static\js\roster_plan.js:1069
+#: .\static\js\roster_plan.js:1256
 msgid "That did not work. Please try again."
-msgstr "Das hat nicht geklappt. Bitte versuchen Sie es erneut."
+msgstr "Das hat nicht geklappt. Bitte versuche es erneut."
 
-#: .\static\js\roster_plan.js:1089
+#: .\static\js\roster_plan.js:1276
 msgid "An area needs a name."
 msgstr "Ein Bereich braucht einen Namen."
 
-#: .\static\js\roster_plan.js:1129
+#: .\static\js\roster_plan.js:1316
 #, javascript-format
 msgid "Delete %s?"
 msgstr "%s löschen?"
 
-#: .\static\js\roster_plan.js:1130
+#: .\static\js\roster_plan.js:1317
 msgid "Only an area no week has used can be deleted. Anybody placed in it on this page moves to the first remaining cell of its time range."
 msgstr "Löschen lässt sich nur ein Bereich, der in keiner Woche vorkommt. Wer auf dieser Seite darin eingeteilt ist, rückt in die erste verbleibende Zelle des Zeitraums."
 
-#: .\static\js\roster_plan.js:1131
+#: .\static\js\roster_plan.js:1318
 msgid "Delete"
 msgstr "Löschen"
 
@@ -177,10 +244,6 @@ msgstr "Kommen und Gehen in Zeile %s sind dieselbe Uhrzeit."
 #: .\static\js\timesheet_month.js:446
 msgid "Two of the times overlap, so that time would count twice. Change one of them."
 msgstr "Zwei Zeiten überschneiden sich, die Zeit würde also doppelt zählen. Ändere eine davon."
-
-#: .\static\js\timesheet_month.js:585
-msgid "%(start)s to %(end)s"
-msgstr "%(start)s bis %(end)s"
 
 #: .\static\js\timesheet_month.js:659
 msgid "The break is not a length. Try 45 or 0:45."
