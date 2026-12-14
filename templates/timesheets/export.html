@@ -2,32 +2,25 @@
 {% load i18n %}
 {% block title %}{% translate "Export" %} – {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Export" %}{% endblock %}
-{% block page_subtitle %}{% translate "hand the records over" %}{% endblock %}
+{% block help %}{% include "help/_people.html" with topic="export" %}{% endblock %}
+{% block help_anchor %}#export{% endblock %}
 
 {% block content %}
-  {% comment %}**The page says who asks for this and why**, because it is the one
-  page here that is not used in the ordinary week. Somebody opens it because an
-  inspector is standing at the desk or an employee has asked for their copy, and
-  in both of those moments the useful thing is to be told the app knows about the
-  situation.{% endcomment %}
-  <p class="help">
-    {% translate "A copy of the working time records, for whoever has asked for one. The spreadsheet is what a tax or social-insurance auditor wants — it can be sorted and filtered, which a printout cannot. The PDF is what a person wants: an employee’s own copy, or the sheet handed across a desk. Every export is recorded in the audit trail, including who asked for it." %}
-  </p>
-
   {% comment %}**One form, one action, and two submit buttons that differ only in
   the value they send.** The obvious version points each button at its own route
   with `formaction` and needs a script to fill the employee's id into the path;
-  this needs none, so the page works before anything has loaded — the same choice
-  the month picker makes.
+  this needs none, so the page works before anything has loaded. A GET, because
+  it asks for a file and changes nothing: the resulting link can be bookmarked or
+  pasted into a ticket.
 
-  A GET, because it asks for a file and changes nothing. That also means the
-  resulting link can be bookmarked, mailed to a colleague, or pasted into a
-  ticket, which for "the records for these dates" is worth having.{% endcomment %}
-  <form method="get" action="{% url 'timesheets:export-run' %}" class="export-form">
-    <div class="field-grid">
+  Opened when an inspector is at the desk or an employee asks for a copy, so the
+  two formats say what each is for, next to the button that makes it.{% endcomment %}
+  <form method="get" action="{% url 'timesheets:export-run' %}" class="export-form people-form">
+    <h2 class="form-section">{% translate "What to export" %}</h2>
+    <div class="people-fields">
       <div class="field">
         <label for="export-employee">{% translate "Person" %}</label>
-        <select name="employee" id="export-employee">
+        <select name="employee" id="export-employee" aria-describedby="export-employee-help">
           {% comment %}Everybody first, because an inspector's question is
           usually about several people at once.{% endcomment %}
           <option value="">{% translate "Everybody (spreadsheet only)" %}</option>
@@ -35,42 +28,30 @@
             <option value="{{ person.pk }}"{% if chosen == person.pk %} selected{% endif %}>{{ person.full_name }}</option>
           {% endfor %}
         </select>
+        <span class="field-help" id="export-employee-help">{% translate "The PDF is one person at a time." %}</span>
       </div>
-
       <div class="field">
-        <label for="export-from">{% translate "From" %}</label>
-        <input type="date" name="from" id="export-from" required
-               value="{{ default_from|date:'Y-m-d' }}">
+        <label for="export-from">{% translate "From" %} <span class="field-need">{% translate "(required)" %}</span></label>
+        <input type="date" name="from" id="export-from" required value="{{ default_from|date:'Y-m-d' }}">
       </div>
-
       <div class="field">
-        <label for="export-to">{% translate "To" %}</label>
-        <input type="date" name="to" id="export-to" required
-               value="{{ default_to|date:'Y-m-d' }}">
+        <label for="export-to">{% translate "To" %} <span class="field-need">{% translate "(required)" %}</span></label>
+        <input type="date" name="to" id="export-to" required value="{{ default_to|date:'Y-m-d' }}">
       </div>
     </div>
 
-    <div class="form-actions">
-      <button type="submit" name="format" value="csv" class="button">
-        {% translate "Spreadsheet (CSV)" %}
-      </button>
-      <button type="submit" name="format" value="pdf" class="button button--secondary">
-        {% translate "Printable (PDF)" %}
-      </button>
+    <h2 class="form-section">{% translate "Format" %}</h2>
+    <div class="export-formats">
+      <div class="export-format">
+        <button type="submit" name="format" value="csv" class="button">{% icon "file-spreadsheet" %}{% translate "Spreadsheet (CSV)" %}</button>
+        <p class="field-help">{% translate "To sort and filter. For tax and social insurance audits. Everybody at once." %}</p>
+      </div>
+      <div class="export-format">
+        <button type="submit" name="format" value="pdf" class="button button--secondary">{% icon "printer" %}{% translate "Printable (PDF)" %}</button>
+        <p class="field-help">{% translate "To hand over or print. The employee’s own copy." %}</p>
+      </div>
     </div>
 
-    {% comment %}Why the PDF is one person at a time, said where the choice is
-    made rather than in a help panel nobody opens. A PDF of eleven people is
-    eleven documents, and stapling them together makes a thing that cannot be
-    handed to any one of them. Asking for one anyway is answered by the view with
-    a message rather than by a disabled button — a control that refuses without
-    saying why is worse than one that explains.{% endcomment %}
-    <p class="hint">
-      {% translate "A printable sheet is one person at a time. The spreadsheet can hold everybody at once." %}
-    </p>
+    <p class="field-help export-note">{% translate "Both are built from the figures on the timesheet. Every export is recorded in the audit trail." %}</p>
   </form>
-
-  <p class="help">
-    {% translate "Both files are built from exactly the figures the timesheet shows, so a printed sheet cannot disagree with the screen it came from. Durations are written hh:mm; the spreadsheet repeats every total as decimal hours in a column of its own, so nobody has to convert." %}
-  </p>
 {% endblock %}

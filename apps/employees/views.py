@@ -18,6 +18,7 @@ from apps.employees.models import Division, ContractPeriod, Employee, SpecialLea
 from apps.employees.permissions import manager_required
 from apps.organisation.models import OrgSettings, SpecialLeaveType
 from apps.timesheets.balance import hours_balance
+from apps.timesheets.hours import contracted_minutes
 
 
 @manager_required
@@ -47,6 +48,9 @@ def employee_list(request):
         {
             "employee": person,
             "weekly_hours": person.weekly_hours,
+            # The week's total as minutes, so the template writes it with the
+            # one duration filter instead of printing a decimal.
+            "weekly_minutes": contracted_minutes(person.weekly_hours),
             "working_days": person.working_days_per_week,
             "leave_days": person.annual_leave_days(settings),
             "leave_this_year": person.leave_days_in_year(this_year, settings),
@@ -73,7 +77,48 @@ def employee_list(request):
         "settings": settings,
         "active_count": sum(1 for p in people if p.is_active),
         "unlinked_count": sum(1 for p in people if p.is_active and p.user_id is None),
+        "left_count": sum(1 for p in people if not p.is_active),
     })
+
+
+def contract_history(employee, today=None):
+    """Every range of somebody's hours, newest first, each with the day it ends.
+
+    ``until`` is the day before the next range begins, or ``None`` for the one
+    that has no successor. A range whose first day is still ahead is flagged so
+    the page can say it has not started, rather than listing it as if it were
+    the contract.
+    """
+    today = today or dt.date.today()
+    periods = list(employee.contract_periods.all())
+    periods.sort(key=lambda period: period.valid_from)
+    rows = []
+    for index, period in enumerate(periods):
+        following = periods[index + 1] if index + 1 < len(periods) else None
+        until = following.valid_from - dt.timedelta(days=1) if following else None
+        rows.append({
+            "period": period,
+            "until": until,
+            "minutes": contracted_minutes(period.weekly_hours),
+            # The days that carry hours, as (short weekday, minutes): what the
+            # history prints to say which week a range is.
+            "days": [
+                (str(label)[:2], contracted_minutes(hours))
+                for _index, label, hours in period.weekly_pattern if hours > 0
+            ],
+            "is_current": period.valid_from <= today and (until is None or until >= today),
+            "is_future": period.valid_from > today,
+        })
+    rows.reverse()
+    return rows
+
+
+def _has_records(employee):
+    return bool(
+        employee.pk and (
+            employee.days.exists() or employee.absences.exists() or employee.shifts.exists()
+        )
+    )
 
 
 @manager_required
@@ -128,6 +173,21 @@ def employee_form(request, pk=None):
         "running": hours_balance(instance, settings=settings) if instance.pk else None,
         "contract_periods": (
             list(instance.contract_periods.all()) if instance.pk else []
+        ),
+        "history": contract_history(instance) if instance.pk else [],
+        # Whether deleting is possible at all. The delete view refuses when
+        # something is recorded; the page says so up front and points at the
+        # reversible alternative instead of offering a button that cannot work.
+        "has_records": _has_records(instance),
+        # The disclosure holding what they arrived with opens by itself when it
+        # holds something or one of its fields has an error, so a refused save
+        # never hides the field that refused it.
+        "opening_open": bool(
+            instance.opening_balance_minutes or instance.opening_leave_days
+            or instance.opening_balance_on
+            or any(form.errors.get(name) for name in (
+                "opening_balance_minutes", "opening_leave_days", "opening_balance_on",
+            ))
         ),
         "settings": settings,
         "linkable": _linkable_accounts(instance),
@@ -325,6 +385,7 @@ def contract_change(request, pk, period_pk=None):
         "form": form,
         "settings": settings,
         "periods": list(employee.contract_periods.all()),
+        "history": contract_history(employee),
         "current": employee.current_contract,
         "editing": editing,
         "year": dt.date.today().year,
@@ -377,9 +438,9 @@ def employee_delete(request, pk):
     employee = get_object_or_404(Employee, pk=pk)
     if employee.days.exists() or employee.absences.exists() or employee.shifts.exists():
         messages.error(request, _(
-            "%(name)s has hours, shifts or absences recorded and cannot be deleted — "
-            "those are the record of work that was actually done. Switch them off "
-            "instead: that takes them off the roster and keeps everything."
+            "%(name)s has hours, shifts or absences on record and cannot be deleted. "
+            "Untick “Currently employed” instead: that takes them off the roster "
+            "and keeps everything."
         ) % {"name": employee.full_name})
         return redirect("employees:edit", pk=pk)
     name = employee.full_name

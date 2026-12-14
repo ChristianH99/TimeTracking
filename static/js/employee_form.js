@@ -95,11 +95,11 @@
       days += 1;
     });
 
-    hoursOut.textContent = minutes ? window.ttHours.clock(minutes) : "—";
-    daysOut.textContent = days ? String(days) : "—";
+    hoursOut.textContent = minutes ? window.ttHours.clock(minutes) : "";
+    daysOut.textContent = days ? String(days) : "";
 
     if (!days || !rules.full_time_days) {
-      leaveOut.textContent = "—";
+      leaveOut.textContent = "";
       return;
     }
     leaveOut.textContent = String(

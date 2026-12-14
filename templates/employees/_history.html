@@ -1,0 +1,50 @@
+{% load i18n hours %}{% comment %}Which hours applied from when: one row per range of somebody's contract, newest
+first. Rows come from views.contract_history. With removable=True each range gets
+Edit and Remove (the change page); without it only Edit (the contract page).{% endcomment %}
+<div class="data-table-wrap">
+  <div class="table-scroll">
+    <table class="data-table compact people-history">
+      <thead>
+        <tr>
+          <th scope="col">{% translate "From" %}</th>
+          <th scope="col">{% translate "To" %}</th>
+          <th scope="col">{% translate "Week" %}</th>
+          <th scope="col" class="numeric">{% translate "Hours" %}</th>
+          <th scope="col">{% translate "Reason" %}</th>
+          <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in history %}
+          <tr{% if editing and row.period.pk == editing.pk %} class="is-editing"{% endif %}>
+            <th scope="row">
+              {{ row.period.valid_from|date:"d.m.Y" }}
+              {% if row.is_current %}<span class="pill pill--ok">{% icon "check" %}{% translate "now" %}</span>{% endif %}
+              {% if row.is_future %}<span class="pill pill--muted">{% translate "Not yet in force" %}</span>{% endif %}
+            </th>
+            <td>{% if row.until %}{{ row.until|date:"d.m.Y" }}{% endif %}</td>
+            <td>
+              <span class="people-days">{% for label, minutes in row.days %}<span class="people-day"><span class="people-day-name">{{ label }}</span> {{ minutes|hhmm }}</span>{% endfor %}</span>
+            </td>
+            <td class="numeric">{{ row.minutes|hhmm }}</td>
+            <td>{{ row.period.note }}</td>
+            <td class="people-actions">
+              <a class="button button--quiet button--small" href="{% url 'employees:contract-edit' employee.pk row.period.pk %}">{% icon "pencil" %}{% translate "Edit" %}</a>
+              {% if removable and history|length > 1 %}
+                {% blocktranslate with date=row.period.valid_from|date:"d.m.Y" asvar remove_title %}Remove the change from {{ date }}?{% endblocktranslate %}
+                <form method="post" class="inline-form"
+                      action="{% url 'employees:contract-delete' employee.pk row.period.pk %}"
+                      data-confirm-title="{{ remove_title }}"
+                      data-confirm="{% translate 'The hours before it apply again from that date. Nothing that was worked is lost, but the target hours of those days change.' %}"
+                      data-confirm-accept="{% translate 'Remove change' %}" data-confirm-danger>
+                  {% csrf_token %}
+                  <button type="submit" class="button button--danger-quiet button--small">{% icon "trash-2" %}{% translate "Remove" %}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,70 @@
+{% load i18n %}{% comment %}Help for Employees, Export and My history. Three sections in one partial.
+Include with topic="people", topic="export" or topic="history" to show one (a
+page's own help panel), or with no topic to show all three (the Help page, where
+the role decides: people and export are for managers, history for everybody).
+Checked against:
+- sign-in name suggested from the name and used to link the account at the first
+  sign-in: static/js/employee_form.js, Employee.link_by_username
+- days with no hours are days not worked; leave follows the number of days:
+  OrgSettings.leave_days_for, Employee.annual_leave_days
+- change from a date, earlier days keep their hours, "back to the previous hours",
+  a past date is allowed and the count of confirmed days is told afterwards:
+  ContractChangeForm, views.contract_change
+- delete only while nothing is recorded; otherwise untick Currently employed:
+  views.employee_delete, views.employee_form (has_records)
+- a division with a roster cannot be removed; its people stay: views.divisions
+- days typed over a special leave rule need a reason: SpecialLeaveGrant.clean
+- both export formats come from build_month and are recorded in the audit trail:
+  timesheets.export, views.export_run; PDF is one person: views.export_run
+- history: own records readable by the employee (audit:mine), a manager opening
+  somebody's history or hours is recorded, entries cannot be changed or deleted:
+  audit.views, AuditEntry.save/delete, own_or_manager{% endcomment %}
+{% if not topic or topic == "people" %}
+<section class="help-section" id="people">
+  <h3>{% translate "Adding someone" %}</h3>
+  <ul>
+    <li>{% translate "Enter the name and the hours for each weekday. The sign-in name is suggested from the name and is linked to the person’s account at their first sign-in." %}</li>
+    <li>{% translate "A day left empty is a day they do not work. Leave is worked out from the number of working days, not from the hours." %}</li>
+    <li>{% translate "Special leave, hours in hand and leave not yet taken from a previous contract are set further down the same page." %}</li>
+  </ul>
+
+  <h3>{% translate "Changing hours" %}</h3>
+  <ul>
+    <li>{% translate "Editing the boxes on the contract page corrects the contract they started on. To put someone on other hours from a date, use Change hours from a date." %}</li>
+    <li>{% translate "Days before that date keep their old hours. A date in the past is allowed; you are told how many confirmed days it reaches back over." %}</li>
+    <li>{% translate "For a change that ends, such as parental leave, also give the date the earlier hours apply again." %}</li>
+  </ul>
+
+  <h3>{% translate "When someone leaves" %}</h3>
+  <ul>
+    <li>{% translate "Untick Currently employed and set the date they left. They are taken off the roster and everything they worked stays." %}</li>
+    <li>{% translate "An employee can only be deleted while nothing is recorded for them: no hours, shifts or absences." %}</li>
+  </ul>
+
+  <h3>{% translate "Divisions" %}</h3>
+  <ul>
+    <li>{% translate "Each division has its own roster. Removing a division keeps its people. A division that already has a roster cannot be removed; rename it instead." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not topic or topic == "export" %}
+<section class="help-section" id="export">
+  <h3>{% translate "Exporting records" %}</h3>
+  <ul>
+    <li>{% translate "The spreadsheet (CSV) can be sorted and filtered and can hold everybody at once. The PDF is one person at a time." %}</li>
+    <li>{% translate "Both are built from the figures the timesheet shows. Durations are written hh:mm and the spreadsheet adds each total as decimal hours." %}</li>
+    <li>{% translate "Every export is recorded in the audit trail, with who asked for it." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not topic or topic == "history" %}
+<section class="help-section" id="history">
+  <h3>{% translate "My history and the audit trail" %}</h3>
+  <ul>
+    <li>{% translate "Every change to your records is listed with who made it, when, and what it was before." %}</li>
+    <li>{% translate "When a manager opens your timesheet or your history, that is listed too." %}</li>
+    <li>{% translate "Entries cannot be edited or deleted, by anyone. They are removed only when their retention period has run out." %}</li>
+    <li>{% translate "Managers can open the history of each person from their timesheet." %}</li>
+  </ul>
+</section>
+{% endif %}
