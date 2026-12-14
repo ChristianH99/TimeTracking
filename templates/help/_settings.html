@@ -1,0 +1,78 @@
+{% load i18n %}{% comment %}Help for Settings. One file, four sections, shown one at a time: a page
+includes it with topic= rules, accounts, retention or sso, and the Help page
+includes it without a topic to show all four. Roles: rules, accounts and
+retention are for staff (user.is_staff); sso is for superusers only
+(user.is_superuser), so the Help page must show it only to them.
+
+Each statement was checked against:
+ rules: apps/organisation/models.py (OrgSettings, LeaveRounding, BreakRule,
+   DEFAULT_BREAK_RULES, SpecialLeaveType.days_for, REGENERATION_*),
+   apps/organisation/views.py (settings_view, leave_types, holidays_generate,
+   closure_form, closure_delete), apps/absences/models.py (BankHoliday.generate,
+   CompanyClosure.apply).
+ accounts: apps/accounts/forms.py, apps/accounts/users.py, apps/accounts/oidc.py.
+ retention: apps/audit/retention.py, apps/organisation/forms.py (RetentionForm),
+   the apply_retention command.
+ sso: apps/accounts/sso_views.py, apps/accounts/forms.py (SSOConfigurationForm),
+   apps/accounts/secrets.py.{% endcomment %}
+{% if not topic or topic == "rules" %}
+<section class="help-section" id="settings-rules">
+  <h3>{% translate "Working time rules" %}</h3>
+  <ul>
+    <li>{% translate "Everything on these pages moves every employee’s figures at once. Save only when you mean it." %}</li>
+    <li>{% translate "Leave is worked out in days. Somebody on three ten-hour days gets as many days as somebody on three six-hour days." %}</li>
+    <li>{% translate "The statutory part of leave carries over to its deadline, 31 March by default. It lapses only if the employee was told beforehand what was left. The employer’s extra follows its own deadline." %}</li>
+    <li>{% translate "If there are no break rules, the app uses the statute: 30 minutes over 6 hours and 45 minutes over 9 hours. Adding them here changes nothing until you edit them." %}</li>
+    <li>{% translate "A break counts only if it split the work up, and a pause under 15 minutes is not a break." %}</li>
+  </ul>
+  <h3>{% translate "Special leave" %}</h3>
+  <ul>
+    <li>{% translate "A type is leave beyond the yearly entitlement. It is granted on each employee’s contract; a type nobody was granted gives nobody anything." %}</li>
+    <li>{% translate "Worked out from a table, it is a step and not a proportion: at least 3 days a week gets 1 and 5 days gets 2 means somebody on 2 days gets none." %}</li>
+    <li>{% translate "Regenerationstage is a ready-made table for the Sozial- und Erziehungsdienst. It does not model the four-month reduction, the 31 December deadline or days taken with a previous employer." %}</li>
+    <li>{% translate "A type that leave was taken against cannot be deleted. Switch it off: nobody new gets it and the days already taken stay." %}</li>
+  </ul>
+  <h3>{% translate "Public holidays and closures" %}</h3>
+  <ul>
+    <li>{% translate "Holidays are worked out for the federal state set under Rules. Days a town decides, such as Fronleichnam in parts of Saxony and Thuringia, are not known to the app; add them in the Django administration." %}</li>
+    <li>{% translate "Working out a year again replaces only the days worked out earlier. Days added by hand stay." %}</li>
+    <li>{% translate "A closure enters an absence for everybody currently employed, and by default it comes out of their leave. Saving it again moves their days. Deleting it gives the days back." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not topic or topic == "accounts" %}
+<section class="help-section" id="settings-accounts">
+  <h3>{% translate "Accounts" %}</h3>
+  <ul>
+    <li>{% translate "An SSO account is the local end of an identity held by the provider. Its name and e-mail come from there at every sign-in, and its password lives with the provider." %}</li>
+    <li>{% translate "A password account was made here. Keep at least one as the way back in when SSO is broken." %}</li>
+    <li>{% translate "An SSO account appears in the list the first time it signs in. The app cannot read the provider’s list." %}</li>
+    <li>{% translate "Switching an account off is reversible and keeps everything. Deleting it is not, but the employee record and the hours stay." %}</li>
+    <li>{% translate "There must always be one active administrator. You cannot switch off or demote your own account." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not topic or topic == "retention" %}
+<section class="help-section" id="settings-retention">
+  <h3>{% translate "Retention" %}</h3>
+  <ul>
+    <li>{% translate "The Retention page saves periods and reports what is out of period. It never deletes." %}</li>
+    <li>{% translate "Deleting is the command apply_retention. Without --apply it only reports; with it, it removes and writes one audit entry for each kind of record." %}</li>
+    <li>{% translate "Each period has a statutory minimum under it. A figure below the minimum is refused, and one loaded from elsewhere is raised to it." %}</li>
+    <li>{% translate "A period runs from the end of the calendar year the record is from, so a record from March 2024 kept for two years is kept through 31 December 2026." %}</li>
+    <li>{% translate "The audit trail cannot be kept for less than the longest of the records it explains." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not topic or topic == "sso" %}
+<section class="help-section" id="settings-sso">
+  <h3>{% translate "Single sign-on" %}</h3>
+  <ul>
+    <li>{% translate "Step 1 comes first because the provider asks for the redirect URI before it issues a client ID and secret." %}</li>
+    <li>{% translate "Saving reads the provider’s discovery document and fills in the endpoints. You can paste the issuer or the full address ending in /.well-known/openid-configuration." %}</li>
+    <li>{% translate "To avoid locking yourself out: fill everything in with the switch off, save, check the connection, and only then switch it on. The local form is always at /accounts/login/?local=1." %}</li>
+    <li>{% translate "If sign-in reaches the provider and then fails, the container usually cannot reach the SSO server itself. Check the connection asks that question from inside the container." %}</li>
+    <li>{% translate "The client secret is stored encrypted with a key derived from DJANGO_SECRET_KEY and is never shown again. If that key changes, enter the secret again." %}</li>
+  </ul>
+</section>
+{% endif %}

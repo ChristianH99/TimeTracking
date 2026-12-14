@@ -1,0 +1,17 @@
+{% load i18n fieldui %}{% comment %}One form field: label above, the control, help, then the error. Include
+with field= and optionally label= (override), flags=1 (say "(required)" or
+"(optional)" in the label), css= (class for the control), wide=1.
+For a checkbox pass check=1: the box and its label share a line. The error is
+beside the field it belongs to and the control is marked invalid
+(templatetags/fieldui.py). Elements are div/span, never p: the global
+form p rule would add a margin under each.{% endcomment %}
+<div class="field{% if field.errors %} has-error{% endif %}{% if wide %} field--wide{% endif %}">
+  {% if check %}
+    <label class="checkbox-row" for="{{ field.id_for_label }}">{{ field|control }}<span>{% if label %}{{ label }}{% else %}{{ field.label|capfirst }}{% endif %}</span></label>
+  {% else %}
+    <label for="{{ field.id_for_label }}">{% if label %}{{ label }}{% else %}{{ field.label|capfirst }}{% endif %}{% if flags %} <span class="field-flag">{% if field.field.required %}({% translate "required" %}){% else %}({% translate "optional" %}){% endif %}</span>{% endif %}</label>
+    {% with css_class=css|default:'' %}{{ field|control:css_class }}{% endwith %}
+  {% endif %}
+  {% if field.help_text %}<div class="field-help" id="{{ field.auto_id }}_help">{{ field.help_text }}</div>{% endif %}
+  {% if field.errors %}<div class="field-error" id="{{ field.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ field.errors|join:" " }}</span></div>{% endif %}
+</div>
