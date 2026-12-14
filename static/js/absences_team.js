@@ -11,10 +11,10 @@
  * the right way round: showing who is off is the page's job, and choosing whom
  * to look at is an aid to it.
  *
- * **This file writes no text.** The one thing it would have had to say — "3 of
- * 11 showing" — is not said at all, because the ticks themselves already say
- * it and a sentence repeating them would be a string in the JavaScript
- * catalogue earning nothing. Same rule as monthpicker.js.
+ * **This file writes no text.** While somebody is hidden it writes two
+ * figures, "3/11", beside the filter's name, so a filtered grid never looks
+ * like the whole team; a figure is not a sentence and needs no catalogue.
+ * Same rule as monthpicker.js.
  */
 (function () {
   const filter = document.querySelector("[data-people-filter]");
@@ -31,6 +31,20 @@
   );
 
   const counts = Array.from(table.querySelectorAll("[data-count]"));
+  const shownCount = filter.querySelector("[data-filter-count]");
+
+  /* The filter is a disclosure in the toolbar. It closes on Escape and on a
+     press outside it, as every other pop-up on the page does, and Escape gives
+     the focus back to its button. */
+  document.addEventListener("click", (event) => {
+    if (filter.open && !filter.contains(event.target)) filter.open = false;
+  });
+  filter.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && filter.open) {
+      filter.open = false;
+      filter.querySelector("summary").focus();
+    }
+  });
 
   function rowFor(tick) {
     return table.querySelector(
@@ -84,6 +98,12 @@
     const on = ticks.filter((tick) => tick.checked).length;
     everybody.checked = on === ticks.length;
     everybody.indeterminate = on > 0 && on < ticks.length;
+    /* How many of how many are showing, beside the filter's name, only while
+       somebody is hidden: two figures, not a sentence. */
+    if (shownCount) {
+      shownCount.hidden = on === ticks.length;
+      shownCount.textContent = on + "/" + ticks.length;
+    }
     /* Each division box reports the same way: ticked when all of its people
        are showing, clear when none are, and the third state in between. */
     groups.forEach((group) => {

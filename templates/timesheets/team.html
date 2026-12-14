@@ -1,103 +1,98 @@
 {% extends "base.html" %}
 {% load i18n hours %}
-{% block title %}{% translate "Team" %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% translate "Team" %}{% endblock %}
-{% block page_subtitle %}{{ year }}{% endblock %}
+{% block title %}{% translate "Timesheets" %}{% endblock %}
+{% block page_title %}{% translate "Timesheets" %}{% endblock %}
+{% block content_class %} content--wide{% endblock %}
+{% block help %}{% include "help/_manager.html" with section="timesheets" %}{% endblock %}
+{% block help_anchor %}#manager-timesheets{% endblock %}
 
 {% comment %}**An overview, not a week.**
 
-This page was a grid of seven day-cells per person — the timesheet in miniature,
-for eleven people at once — and it was the wrong shape for either question
-anybody had on it. A cell saying whether last Wednesday was confirmed is a
-question about one person's month, and the page for that has thirty-one rows,
-the bookings, the break and the saldo, and is one click away from every name
-here. What was left over was a grid too small to read the detail out of and too
-detailed to read the summary out of.
+A row per person with what is about everybody at once: where their hours
+stand (everything since they started), what is left of their holiday (a year),
+and what is waiting on the manager. Both figures come from the same `Balance`
+and `hours_balance` the employee sees on their own pages, because a figure that
+reads differently depending on who is looking is the worst bug this app could
+have. The week grid this page used to be is the person's own month, one click
+away from every name.
 
-So what is on it now is the pair of figures that are genuinely about everybody
-at once and cannot be got by looking at a week: what is left of each person's
-leave, which is a year, and where their hours stand, which is everything since
-they started. Both come from the same `Balance` and `hours_balance` the employee
-sees on their own pages — one implementation, because a figure that reads
-differently depending on who is looking at it is the worst bug this app could
-have.
-
-**No tiles above the list.** Three team-wide totals sat over the table — days
-off still owed, everybody's hours added together, requests waiting — and the
-list is the page: each total was a sum nobody acts on until they know whose it
-is, and the waiting requests have their own column per person.
+**What needs the manager comes first**: a line each for what is waiting, who
+has rostered days without times, and last month if it is not locked yet. Each
+links to the page where it is done. Nothing is said when nothing is due.
 {% endcomment %}
 
 {% block content %}
-  <p class="page-lead">
-    {% blocktranslate %}Where everybody stands: the days off they still have this year, and the hours they are up or down overall. Open a name for the month behind the figure.{% endblocktranslate %}
-  </p>
+  {% if waiting_total or awaiting_people or last_month_open %}
+    <ul class="attention" aria-label="{% translate 'Needs your attention' %}">
+      {% if waiting_total %}
+        <li class="attention-item">
+          {% icon "hourglass" %}
+          <span>{% blocktranslate count counter=waiting_total %}{{ counter }} request is waiting for your decision.{% plural %}{{ counter }} requests are waiting for your decision.{% endblocktranslate %}</span>
+          <a href="{% url 'absences:requests' %}">{% translate "Open requests" %}</a>
+        </li>
+      {% endif %}
+      {% if awaiting_people %}
+        <li class="attention-item">
+          {% icon "clock" %}
+          <span>{% blocktranslate count counter=awaiting_people %}{{ counter }} person has rostered days without times this month.{% plural %}{{ counter }} people have rostered days without times this month.{% endblocktranslate %}</span>
+        </li>
+      {% endif %}
+      {% if last_month_open %}
+        <li class="attention-item">
+          {% icon "lock-open" %}
+          <span>{% blocktranslate with month=last_month|date:"F Y" count counter=last_month_open %}{{ month }} is not locked yet for {{ counter }} person.{% plural %}{{ month }} is not locked yet for {{ counter }} people.{% endblocktranslate %}</span>
+          <a href="{% url 'timesheets:month-end' %}?month={{ last_month|date:'Y-m' }}">{% translate "Go to month end" %}</a>
+        </li>
+      {% endif %}
+    </ul>
+  {% endif %}
 
-  <table class="data-table team-overview">
-    <thead>
-      <tr>
-        <th scope="col">{% translate "Employee" %}</th>
-        <th scope="col" class="numeric">{% translate "Days off a year" %}</th>
-        <th scope="col" class="numeric">{% translate "Taken" %}</th>
-        <th scope="col" class="numeric">{% translate "Left" %}</th>
-        <th scope="col" class="numeric">{% translate "Hours balance" %}</th>
-        <th scope="col">{% translate "Waiting" %}</th>
-        <th scope="col"></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-        <tr>
-          <th scope="row">
-            <a href="{% url 'timesheets:employee' row.employee.pk %}">{{ row.employee.full_name }}</a>
-            {% if row.employee.is_manager %}<span class="pill pill--gold pill--small">{% translate "manager" %}</span>{% endif %}
-          </th>
-          <td class="numeric">{{ row.balance.entitlement|floatformat:"-1" }}</td>
-          <td class="numeric">{{ row.balance.taken|floatformat:"-1" }}</td>
-          {% comment %}**Pending is not subtracted and is said beside the
-          figure, never folded into it.** A request nobody has decided has not
-          been spent — showing it as spent means somebody whose request is
-          declined watches their days come back, which reads as the app having
-          lost them. The second figure is what would be left if everything
-          waiting were approved, which is the number a manager about to press
-          Approve actually needs.{% endcomment %}
-          <td class="numeric">
-            <strong>{{ row.balance.remaining|floatformat:"-1" }}</strong>
-            {% if row.balance.pending %}
-              <span class="hint" title="{% blocktranslate with days=row.balance.pending|floatformat:'-1' %}{{ days }} more asked for and not yet decided{% endblocktranslate %}">
-                → {{ row.balance.remaining_if_all_approved|floatformat:"-1" }}
-              </span>
-            {% endif %}
-          </td>
-          <td class="numeric">
-            <span class="{% if row.running.total < 0 %}is-short{% elif row.running.total > 0 %}is-over{% endif %}">
-              {{ row.running.total|hhmm_signed }}
-            </span>
-          </td>
-          <td>
-            {% if row.waiting %}
-              {% comment %}Straight to that person's case on the requests page,
-              not to the top of the pile. The tile is one click further on and
-              the manager already knows whose requests they meant — landing them
-              on the wall of tiles would make them find the same name again.
-              {% endcomment %}
-              <a class="pill pill--attention pill--small" href="{% url 'absences:requests' %}?person={{ row.employee.pk }}">
-                {% blocktranslate count counter=row.waiting %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}
-              </a>
-            {% else %}
-              <span class="hint">—</span>
-            {% endif %}
-          </td>
-          <td class="people-actions">
-            <div class="people-actions-group">
-              <a class="link-button" href="{% url 'timesheets:employee' row.employee.pk %}">{% translate "Timesheet" %}</a>
-              <a class="link-button" href="{% url 'employees:leave' row.employee.pk %}">{% translate "Leave" %}</a>
-            </div>
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="7" class="hint">{% translate "Nobody is employed at the moment." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  {% if rows %}
+    <div class="mgr-table-wrap">
+      <table class="data-table mgr-table team-table">
+        <thead>
+          <tr>
+            <th scope="col" class="mgr-name">{% translate "Employee" %}</th>
+            <th scope="col" class="numeric">{% translate "Without times" %}{% include "_tip.html" with label=_("Without times") text=_("Rostered days this month, up to today, with no times and no absence entered.") %}</th>
+            <th scope="col" class="numeric">{% translate "Hours balance" %}{% include "_tip.html" with label=_("Hours balance") text=_("All hours worked since they started, minus all hours their contract asked for.") %}</th>
+            <th scope="col" class="numeric">{% blocktranslate %}Holiday {{ year }}{% endblocktranslate %}</th>
+            <th scope="col" class="numeric">{% translate "Approved" %}</th>
+            <th scope="col" class="numeric">{% translate "Left" %}</th>
+            <th scope="col">{% translate "Requests" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <th scope="row" class="mgr-name">
+                <a class="mgr-name-link" href="{% url 'timesheets:employee' row.employee.pk %}" title="{{ row.employee.full_name }}">{{ row.employee.full_name }}</a>
+              </th>
+              <td class="numeric">
+                {% if row.awaiting %}<a href="{% url 'timesheets:employee' row.employee.pk %}" class="mgr-count">{{ row.awaiting }}</a>{% endif %}
+              </td>
+              <td class="numeric">
+                <span class="saldo{% if row.running.total < 0 %} saldo--short{% elif row.running.total > 0 %} saldo--over{% endif %}">{{ row.running.total|hhmm_signed }}</span>
+              </td>
+              <td class="numeric">{{ row.balance.entitlement|floatformat:"-1" }}</td>
+              <td class="numeric">{{ row.balance.taken|floatformat:"-1" }}</td>
+              <td class="numeric"><a href="{% url 'employees:leave' row.employee.pk %}" class="mgr-figure-link">{{ row.balance.remaining|floatformat:"-1" }}</a></td>
+              <td>
+                {% if row.waiting %}
+                  {% comment %}Straight to that person's case on the requests
+                  page, not to the top of the pile.{% endcomment %}
+                  <a class="state state--wait" href="{% url 'absences:requests' %}?person={{ row.employee.pk }}">{% icon "hourglass" %}{% blocktranslate count counter=row.waiting %}{{ counter }} waiting{% plural %}{{ counter }} waiting{% endblocktranslate %}</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>{% translate "Nobody is employed yet" %}</h3>
+      <p>{% translate "Each employee gets a row here with their hours and holiday." %}</p>
+      <a class="button" href="{% url 'employees:add' %}">{% icon "plus" %}{% translate "Add an employee" %}</a>
+    </div>
+  {% endif %}
 {% endblock %}

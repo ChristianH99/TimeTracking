@@ -649,6 +649,11 @@ def _coverage_cell(employee, day, holidays, booked, today):
         "absence": absence,
         "kind": absence.kind if absence else "",
         "is_pending": bool(absence and absence.status in UNDECIDED),
+        # A cancellation is undecided *and* still in force, so it is drawn the
+        # way the employee's own calendar draws it: filled and striped, not
+        # dashed. `is_pending` stays true for it, because the count of what is
+        # still waiting for an answer has to include it.
+        "is_cancelling": bool(absence and absence.status == RequestStatus.CANCELLING),
         "is_half": bool(absence and absence.is_half_day),
         # Filled in by `_join_runs` once the row around this square exists.
         "joins_left": False,
@@ -746,6 +751,10 @@ def requests(request):
         tile["since"] = min(tile["since"], absence.start_date)
         if absence.is_cancelling:
             tile["cancelling"] += 1
+    # Requests and cancellations are different questions and are counted apart,
+    # so the list can say "2 requests, 1 cancellation" rather than "3".
+    for tile in tiles:
+        tile["requests"] = tile["count"] - tile["cancelling"]
 
     context = {
         "tiles": tiles,
@@ -756,15 +765,32 @@ def requests(request):
 
     if chosen is not None:
         theirs = [a for a in waiting if a.employee_id == chosen.pk]
-        context["rows"] = [
-            {
+        balance = balance_for(chosen)
+        rows = []
+        for absence in theirs:
+            days = absence.working_days()
+            # What deciding this one would leave of their holiday, said in the
+            # dialog before the press. Only for holiday in the year the balance
+            # is about: anything else costs no holiday, or costs another year's.
+            left_after = None
+            if absence.kind == AbsenceKind.HOLIDAY and absence.start_date.year == year:
+                left_after = (
+                    balance.remaining + days if absence.is_cancelling
+                    else balance.remaining - days
+                )
+            rows.append({
                 "absence": absence,
-                "days": absence.working_days(),
-                "balance": balance_for(chosen),
+                "days": days,
+                "balance": balance,
+                "left_after": left_after,
                 "form": DecisionForm(),
-            }
-            for absence in theirs
-        ]
+            })
+        context["rows"] = rows
+        # The next person in the pile, so a manager working through it does not
+        # have to go back to the list between people. The same order as the list.
+        where = next(i for i, t in enumerate(tiles) if t["employee"].pk == chosen.pk)
+        rest = tiles[where + 1:] + tiles[:where]
+        context["next_tile"] = rest[0] if rest else None
         context["balance"] = balance_for(chosen)
         # The year the waiting days are in, not necessarily this one: a request
         # made in December for January is the ordinary case, and a calendar
@@ -976,6 +1002,24 @@ def year_end(request):
         "today": dt.date.today(),
         "carried_total": sum(row["balance"].carried_days for row in rows),
         "lost_total": sum(row["balance"].carried_lost for row in rows),
+        # Said before the buttons rather than after them. Whether anything was
+        # carried into this year at all (there is nothing to let lapse
+        # otherwise), how many of those rows nobody recorded a reminder for, and
+        # whether the deadline has passed (`expire_year` refuses before it).
+        "carried_rows": sum(1 for row in rows if row["carried"]),
+        "unexpired_rows": sum(
+            1 for row in rows if row["carried"] and not row["carried"].is_forfeited
+        ),
+        "notice_missing_total": sum(1 for row in rows if row["notice_missing"]),
+        "deadline_passed": dt.date.today() > settings.statutory_deadline(year),
+        # Whether this year has been closed already. Closing again recomputes
+        # the rows for the next year and writes the reminder date given in the
+        # form over the one each row holds, so the page says so first.
+        "closed_rows": LeaveCarryOver.objects.filter(year=year + 1).count(),
+        "closed_notices": LeaveCarryOver.objects.filter(
+            year=year + 1, notice_given_on__isnull=False,
+        ).count(),
+        "next_statutory_deadline": settings.statutory_deadline(year + 1),
     })
 
 

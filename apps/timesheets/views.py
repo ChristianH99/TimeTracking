@@ -965,6 +965,7 @@ def team(request):
     people = list(
         Employee.objects.filter(is_active=True).prefetch_related("contract_periods")
     )
+    this_month = month_start(dt.date.today())
     rows = []
     for employee in people:
         balance = Balance(employee, year, settings=settings)
@@ -978,12 +979,34 @@ def team(request):
             # total: "three requests" at the top of a page is a number nobody
             # can act on until they know whose.
             "waiting": employee.absences.filter(status__in=UNDECIDED).count(),
+            # Rostered days of this month, up to today, with no answer yet: the
+            # same count the month-end page and the person's own month show,
+            # because it is the same `_day_row` underneath.
+            "awaiting": _month_summary(employee, this_month, settings)["awaiting"],
         })
+
+    # **Last month, if it is not closed yet.** The one periodic act this page can
+    # remind a manager of: a month nobody has locked is a month whose figures
+    # can still move. Counted the way the month-end page counts it, a day at a
+    # time, so "not locked" here and "open" there are the same answer.
+    last_month = month_shift(this_month, -1)
+    last_days = (month_end(last_month) - last_month).days + 1
+    locked = {}
+    for employee_id in DayLock.objects.filter(
+        employee__in=people, date__gte=last_month, date__lte=month_end(last_month),
+    ).values_list("employee_id", flat=True):
+        locked[employee_id] = locked.get(employee_id, 0) + 1
 
     return render(request, "timesheets/team.html", {
         "year": year,
         "rows": rows,
         "settings": settings,
+        "waiting_total": sum(row["waiting"] for row in rows),
+        "awaiting_people": sum(1 for row in rows if row["awaiting"]),
+        "last_month": last_month,
+        "last_month_open": sum(
+            1 for person in people if locked.get(person.pk, 0) < last_days
+        ),
     })
 
 
@@ -1896,6 +1919,7 @@ def month_end_page(request):
         "this_month": month_start(dt.date.today()),
         "locked_people": sum(1 for row in people if row["is_locked"]),
         "waiting_total": sum(row["waiting"] for row in people),
+        "awaiting_total": sum(row["awaiting"] for row in people),
     })
 
 
