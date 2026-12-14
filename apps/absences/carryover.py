@@ -220,7 +220,7 @@ class LeaveCarryOver(models.Model):
             )})
         if self.is_forfeited:
             raise ValidationError(_(
-                "Those days have already lapsed. Grant new days instead — moving the "
+                "Those days have already lapsed. Grant new days instead: moving the "
                 "deadline now would erase the record of when they went."
             ))
         if statutory is not None:

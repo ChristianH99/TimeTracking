@@ -49,7 +49,7 @@ class AbsenceRequestForm(forms.ModelForm):
         ) if employee else SpecialLeaveType.objects.none()
         self.fields["special_type"].queryset = granted
         self.fields["special_type"].required = False
-        self.fields["special_type"].empty_label = _("—")
+        self.fields["special_type"].empty_label = _("Choose a kind")
 
     def clean(self):
         data = super().clean()

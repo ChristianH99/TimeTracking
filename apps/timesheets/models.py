@@ -610,7 +610,7 @@ class DayRecord(models.Model):
         """
         if self.is_running:
             raise ValidationError(_(
-                "That day is still running — stop the shift first, and then confirm it."
+                "That day is still running. Clock out first, then confirm it."
             ))
         self.confirmed_at = timezone.now()
         self.confirmed_by = by
