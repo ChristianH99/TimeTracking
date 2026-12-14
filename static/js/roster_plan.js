@@ -50,6 +50,9 @@
   const body = form.querySelector("[data-grid-body]");
   const holder = form.querySelector("[data-roster-holder]");
   const emptyNote = form.querySelector("[data-grid-empty]");
+  const gridWrap = form.querySelector("[data-grid-wrap]");
+  const table = form.querySelector(".rgrid");
+  const addSlot = form.querySelector("[data-slot-add]");
   const suggest = document.querySelector("[data-suggest]");
   if (!body || !holder) return;
 
@@ -57,12 +60,63 @@
   const holidays = new Set(data.holidays || []);
   const areas = data.areas || {};
   const people = new Map((data.people || []).map((person) => [String(person.id), person]));
-  const errors = data.placementErrors || {};
+  // What the server refused, by placement prefix ("place-3"): the reasons it
+  // gave in page_data, and any a row carries for one of its own fields. Drawn
+  // under the cell the row is in (cellMessages), and forgotten for a row the
+  // moment it is moved, because the refusal was about where it was.
+  const errors = {};
   const STATE_ORDER = { on: 0, off: 1, away: 2 };
   const dayNames = Array.from(form.querySelectorAll(".rgrid-day .rgrid-day-name"))
     .map((el) => el.textContent.trim());
 
   const changed = () => document.dispatchEvent(new CustomEvent("unsaved-change"));
+
+  /* A time range as words: "08:00 to 12:00", never with a dash. */
+  function rangeText(start, end) {
+    return interpolate(gettext("%(start)s to %(end)s"),
+      { start: H.clockOfDay(start), end: H.clockOfDay(end) }, true);
+  }
+
+  function chipPrefix(chip) {
+    const employee = chip.querySelector("[name$='-employee']");
+    return employee ? employee.name.replace(/-employee$/, "") : "";
+  }
+
+  /* A refusal is about where a row was, so moving or removing the row
+     settles it, and settles the same sentence on any other row too: "in two
+     places at once" is said of both halves of a pair, and once one half has
+     gone the other is no longer in two places. */
+  function forgetErrors(chip) {
+    const prefix = chipPrefix(chip);
+    (errors[prefix] || []).forEach((text) => {
+      Object.keys(errors).forEach((other) => {
+        if (other === prefix) return;
+        errors[other] = errors[other].filter((message) => message !== text);
+        if (!errors[other].length) {
+          delete errors[other];
+          const row = form.querySelector("[name='" + other + "-employee']");
+          const peer = row && row.closest("[data-placement]");
+          if (peer) peer.classList.remove("has-error");
+        }
+      });
+    });
+    delete errors[prefix];
+    chip.classList.remove("has-error");
+    chip.querySelectorAll("[data-chip-error]").forEach((el) => el.remove());
+  }
+
+  Object.keys(data.placementErrors || {}).forEach((prefix) => {
+    errors[prefix] = data.placementErrors[prefix].slice();
+  });
+  form.querySelectorAll("[data-placement]").forEach((chip) => {
+    const prefix = chipPrefix(chip);
+    chip.querySelectorAll("[data-chip-error]").forEach((el) => {
+      const text = el.textContent.trim();
+      if (!text) return;
+      if (!errors[prefix]) errors[prefix] = [];
+      if (errors[prefix].indexOf(text) === -1) errors[prefix].push(text);
+    });
+  });
 
   // ---- the formset machinery --------------------------------------------
 
@@ -272,10 +326,21 @@
           td.className = "rgrid-cell" + (holidays.has(day) ? " is-holiday" : "");
           const keyHere = cellKey(key, day, areaId);
           td.dataset.cell = keyHere;
+          // The names and the text box share one wrapping line, so a cell
+          // with one name and no text is one line high. The reasons a save
+          // was refused go under it, in a list of their own.
+          const line = document.createElement("div");
+          line.className = "rcell";
           const list = document.createElement("div");
           list.className = "rcell-people";
           list.dataset.cellPeople = "";
-          td.appendChild(list);
+          line.appendChild(list);
+          td.appendChild(line);
+          const messages = document.createElement("ul");
+          messages.className = "rcell-messages";
+          messages.dataset.cellMessages = "";
+          messages.hidden = true;
+          td.appendChild(messages);
           tr.appendChild(td);
           cells.set(keyHere, td);
           if (lineIndex === 0) firstCell.set(key + "|" + day, keyHere);
@@ -310,18 +375,24 @@
     form.querySelectorAll("[data-note]").forEach((note) => {
       const input = field(note, "cell");
       const td = input ? cells.get(input.value) : null;
-      if (td && !td.querySelector("[data-note]")) td.appendChild(note);
+      if (td && !td.querySelector("[data-note]")) td.querySelector(".rcell").appendChild(note);
     });
     cells.forEach((td, key) => {
       if (td.querySelector("[data-note]")) return;
       const note = mint("note");
       if (!note) return;
       field(note, "cell").value = key;
-      td.appendChild(note);
+      td.querySelector(".rcell").appendChild(note);
     });
     cells.forEach((td) => labelCellInput(td));
 
-    if (emptyNote) emptyNote.hidden = order.length > 0;
+    // No ranges: the first-use block instead of an empty grid. The grid's
+    // wrapper may be hidden then, because it holds no inputs at all.
+    const empty = order.length === 0;
+    if (emptyNote) emptyNote.hidden = !empty;
+    if (gridWrap) gridWrap.hidden = empty;
+    if (addSlot) addSlot.hidden = empty;
+    if (table) table.classList.toggle("has-areas", order.some(({ row }) => slotAreas(row).length > 0));
     refresh();
 
     if (focused && focused !== document.body && document.contains(focused)) {
@@ -337,7 +408,7 @@
     const times = slot ? slotTimes(slot) : { start: null, end: null };
     const parts = [dayNames[days.indexOf(where.day)] || where.day];
     if (times.start !== null && times.end !== null) {
-      parts.push(H.clockOfDay(times.start) + "–" + H.clockOfDay(times.end));
+      parts.push(rangeText(times.start, times.end));
     }
     if (where.area && areas[where.area]) parts.push(areas[where.area].name);
     input.setAttribute("aria-label", parts.join(", "));
@@ -366,30 +437,60 @@
     return { start: start, end: end <= start ? end + 24 * 60 : end };
   }
 
-  /* "Anna", "Anna (07:30)", "Anna (–07:45)" or "Anna (07:30–07:45)".
+  /* What a name says: "Anna", "Anna from 07:30", "Anna until 07:45" or
+   * "Anna 07:30 to 07:45".
    *
    * Only what differs from the slot is written, which is what keeps a cell
-   * readable: a time on every name would bury the one that is unusual. A
-   * start alone is written bare and an end alone after a dash, so the two can
-   * never be confused for each other.
+   * readable: a time on every name would bury the one that is unusual. The
+   * words "from" and "until" tell a start from an end, so the two can never
+   * be confused for each other.
    */
-  function chipText(chip) {
+  function chipParts(chip) {
     const person = people.get(field(chip, "employee").value);
     const name = person ? person.name : "?";
     const where = chipCell(chip);
     const slot = where && slotByKey(where.slot);
-    if (!slot) return name;
+    if (!slot) return { name: name, time: "" };
     const times = slotTimes(slot);
     const ownStart = H.parse(field(chip, "custom_start").value, true);
     const ownEnd = H.parse(field(chip, "custom_end").value, true);
     const startDiffers = ownStart !== null && ownStart !== times.start;
     const endDiffers = ownEnd !== null && ownEnd !== times.end;
-    if (startDiffers && endDiffers) {
-      return name + " (" + H.clockOfDay(ownStart) + "–" + H.clockOfDay(ownEnd) + ")";
+    let time = "";
+    if (startDiffers && endDiffers) time = rangeText(ownStart, ownEnd);
+    else if (startDiffers) time = interpolate(gettext("from %s"), [H.clockOfDay(ownStart)]);
+    else if (endDiffers) time = interpolate(gettext("until %s"), [H.clockOfDay(ownEnd)]);
+    return { name: name, time: time };
+  }
+
+  function writeLabel(label, parts) {
+    label.textContent = "";
+    const name = document.createElement("span");
+    name.className = "rchip-name";
+    name.textContent = parts.name;
+    label.appendChild(name);
+    if (parts.time) {
+      label.appendChild(document.createTextNode(" "));
+      const time = document.createElement("span");
+      time.className = "rchip-time";
+      time.textContent = parts.time;
+      label.appendChild(time);
     }
-    if (startDiffers) return name + " (" + H.clockOfDay(ownStart) + ")";
-    if (endDiffers) return name + " (–" + H.clockOfDay(ownEnd) + ")";
-    return name;
+  }
+
+  /* The mark beside a name that is away that day: the hourglass while it is
+     only asked for, a "no entry" sign once it stands. Colour is never the
+     only thing that says so. */
+  function setFlag(chip, state) {
+    const old = chip.querySelector(".rchip-flag");
+    const wanted = state && state.state === "away" ? (state.pending ? "hourglass" : "ban") : "";
+    if (old && old.dataset.flag === wanted) return;
+    if (old) old.remove();
+    if (!wanted || !window.ttIcon) return;
+    const flag = window.ttIcon(wanted);
+    flag.classList.add("rchip-flag");
+    flag.dataset.flag = wanted;
+    chip.insertBefore(flag, chip.querySelector("[data-chip-label]"));
   }
 
   function dayState(personId, day) {
@@ -414,18 +515,20 @@
       const where = chipCell(chip);
       const state = where ? dayState(employee, where.day) : null;
       const person = people.get(employee);
-      if (label) label.textContent = chipText(chip);
+      if (label) writeLabel(label, chipParts(chip));
 
       chip.classList.toggle("is-away", Boolean(state && state.state === "away"));
       chip.classList.toggle("is-pending", Boolean(state && state.pending));
       chip.classList.remove("is-clash");
+      setFlag(chip, state);
 
+      // The full name and why they are away, for the pointer. Nothing only
+      // here: away is the red and the mark, and a refusal is written out
+      // under the cell.
       const notes = [person ? person.full : ""];
       if (state && state.label) notes.push(state.label);
-      const prefix = field(chip, "employee").name.replace(/-employee$/, "");
-      (errors[prefix] || []).forEach((message) => notes.push(message));
-      chip.classList.toggle("has-error", Boolean(errors[prefix]) || chip.classList.contains("has-error"));
-      chip.title = notes.filter(Boolean).join(" · ");
+      chip.classList.toggle("has-error", Boolean(errors[chipPrefix(chip)]));
+      chip.title = notes.filter(Boolean).join(", ");
 
       const span = chipSpan(chip);
       if (where && span) {
@@ -449,7 +552,48 @@
       });
     });
 
+    cellMessages(chips);
     renderPool(chips);
+  }
+
+  /* Under each cell, why it is a problem: what the server refused about a
+   * name in it (red), and, before any save, somebody this page can already
+   * see is in two places at once (amber). Each reason sits next to the name
+   * it is about; the list at the top of the page only repeats them. The
+   * server's sentences are its own; the one written here is a whole
+   * translated sentence with the name put in.
+   */
+  function cellMessages(chips) {
+    body.querySelectorAll("[data-cell-messages]").forEach((list) => {
+      list.textContent = "";
+      list.hidden = true;
+    });
+    chips.forEach((chip) => {
+      const td = chip.closest("[data-cell]");
+      const list = td && td.querySelector("[data-cell-messages]");
+      if (!list) return;
+      const refused = errors[chipPrefix(chip)] || [];
+      const lines = refused.map((text) => ({ text: text, kind: "error" }));
+      if (!refused.length && chip.classList.contains("is-clash")) {
+        const person = people.get(field(chip, "employee").value);
+        lines.push({
+          text: interpolate(gettext("%s is in two places at once."), [person ? person.name : "?"]),
+          kind: "clash",
+        });
+      }
+      lines.forEach((line) => {
+        if (Array.from(list.children).some((li) => li.dataset.text === line.text)) return;
+        const li = document.createElement("li");
+        li.className = "rcell-message rcell-message--" + line.kind;
+        li.dataset.text = line.text;
+        if (window.ttIcon) li.appendChild(window.ttIcon(line.kind === "error" ? "circle-alert" : "triangle-alert"));
+        const words = document.createElement("span");
+        words.textContent = line.text;
+        li.appendChild(words);
+        list.appendChild(li);
+        list.hidden = false;
+      });
+    });
   }
 
   function renderPool(chips) {
@@ -481,8 +625,13 @@
         chip.dataset.poolPerson = id;
         chip.dataset.poolDay = day;
         chip.tabIndex = 0;
-        chip.textContent = person.name;
-        chip.title = [person.full, state.label || ""].filter(Boolean).join(" · ");
+        if (state.state === "away" && window.ttIcon) {
+          const flag = window.ttIcon(state.pending ? "hourglass" : "ban");
+          flag.classList.add("rchip-flag");
+          chip.appendChild(flag);
+        }
+        chip.appendChild(document.createTextNode(person.name));
+        chip.title = [person.full, state.label || ""].filter(Boolean).join(", ");
         cell.appendChild(chip);
       });
     });
@@ -526,37 +675,39 @@
     }
     field(chip, "cell").value = td.dataset.cell;
     td.querySelector("[data-cell-people]").appendChild(chip);
+    forgetErrors(chip);
   }
 
   function remove(chip) {
+    forgetErrors(chip);
     markDeleted(chip);
   }
 
   // ---- slots: add, change, remove ---------------------------------------
 
-  const addSlot = form.querySelector("[data-slot-add]");
-  if (addSlot) {
-    addSlot.addEventListener("click", () => {
-      const rows = slotRows();
-      let start = 7 * 60;
-      rows.forEach((row) => {
-        const times = slotTimes(row);
-        if (times.end !== null && times.start !== null && times.end > times.start) {
-          start = Math.max(start, times.end);
-        }
-      });
-      start = Math.min(start, 23 * 60);
-      const row = mint("slot");
-      if (!row) return;
-      newSlotCounter += 1;
-      field(row, "key").value = "new-" + newSlotCounter;
-      field(row, "start").value = H.clockOfDay(start);
-      field(row, "end").value = H.clockOfDay(Math.min(start + 60, 24 * 60 - 1));
-      render();
-      changed();
-      field(row, "start").focus();
+  function addSlotRow() {
+    const rows = slotRows();
+    let start = 7 * 60;
+    rows.forEach((row) => {
+      const times = slotTimes(row);
+      if (times.end !== null && times.start !== null && times.end > times.start) {
+        start = Math.max(start, times.end);
+      }
     });
+    start = Math.min(start, 23 * 60);
+    const row = mint("slot");
+    if (!row) return;
+    newSlotCounter += 1;
+    field(row, "key").value = "new-" + newSlotCounter;
+    field(row, "start").value = H.clockOfDay(start);
+    field(row, "end").value = H.clockOfDay(Math.min(start + 60, 24 * 60 - 1));
+    render();
+    changed();
+    field(row, "start").focus();
   }
+  form.querySelectorAll("[data-slot-add], [data-slot-add-first]").forEach((button) => {
+    button.addEventListener("click", addSlotRow);
+  });
 
   // A slot's times are re-read when somebody leaves the box, after
   // timeinput.js has normalised what they typed (its listener sits on the
@@ -588,7 +739,7 @@
     }).length;
     const times = slotTimes(row);
     const range = times.start !== null && times.end !== null
-      ? H.clockOfDay(times.start) + "–" + H.clockOfDay(times.end) : "";
+      ? rangeText(times.start, times.end) : "";
     if (count && window.appConfirm) {
       const ok = await window.appConfirm({
         title: interpolate(gettext("Remove %s?"), [range]),
@@ -650,7 +801,7 @@
 
   const timesModal = document.querySelector("[data-times-modal]");
   const times = timesModal && window.modalController ? {
-    controller: window.modalController(timesModal),
+    controller: window.modalController(timesModal, { backdropCloses: false }),
     title: timesModal.querySelector("[data-times-title]"),
     standard: timesModal.querySelector("[data-times-standard]"),
     start: timesModal.querySelector("[data-times-start]"),
@@ -673,9 +824,9 @@
     times.range = range;
     times.title.textContent = interpolate(gettext("Times for %s"), [person ? person.full : ""]);
     times.standard.textContent = interpolate(
-      gettext("%(day)s, time range %(range)s. Enter the exact times this person works; the cell then shows only the time that differs."),
+      gettext("%(day)s, time range %(range)s"),
       { day: dayNames[days.indexOf(where.day)] || where.day,
-        range: H.clockOfDay(range.start) + "–" + H.clockOfDay(range.end) }, true);
+        range: rangeText(range.start, range.end) }, true);
     times.start.value = H.clockOfDay(ownStart === null ? range.start : ownStart);
     times.end.value = H.clockOfDay(ownEnd === null ? range.end : ownEnd);
     times.error.hidden = true;
@@ -721,9 +872,11 @@
       applyTimes(false);
     });
     timesModal.querySelector("[data-times-reset]").addEventListener("click", () => applyTimes(true));
-    timesModal.querySelector("[data-times-cancel]").addEventListener("click", () => {
-      times.chip = null;
-      times.controller.close();
+    timesModal.querySelectorAll("[data-times-cancel]").forEach((button) => {
+      button.addEventListener("click", () => {
+        times.chip = null;
+        times.controller.close();
+      });
     });
   }
 
@@ -741,6 +894,27 @@
 
   function clearOver() {
     form.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+  }
+
+  /* While something is being dragged, every place it can land is drawn as
+   * one (the stylesheet keys off .is-dragging on the form), and a cell it
+   * cannot land in is drawn as not one: the cell the name is already in, and
+   * any other cell already holding that person, because a drop there does
+   * nothing. Dragging a placed name also lights the list under the grid,
+   * which is where a name goes to be taken out.
+   */
+  function markTargets(chip) {
+    const employee = chip.hasAttribute("data-pool-person")
+      ? chip.dataset.poolPerson : field(chip, "employee").value;
+    body.querySelectorAll("[data-cell]").forEach((td) => {
+      td.classList.toggle("is-drop-blocked", inCell(td, employee));
+    });
+    form.classList.toggle("is-dragging-placed", chip.hasAttribute("data-placement"));
+  }
+
+  function unmarkTargets() {
+    form.querySelectorAll(".is-drop-blocked").forEach((el) => el.classList.remove("is-drop-blocked"));
+    form.classList.remove("is-dragging-placed");
   }
 
   form.addEventListener("pointerdown", (event) => {
@@ -776,6 +950,7 @@
     drag.ghost = ghost;
     drag.chip.classList.add("is-dragging");
     form.classList.add("is-dragging");
+    markTargets(drag.chip);
     try { drag.chip.setPointerCapture(event.pointerId); } catch (error) { /* already released */ }
   }
 
@@ -796,7 +971,7 @@
     moveGhost(event);
     clearOver();
     const target = dropTarget(event.clientX, event.clientY);
-    if (target) target.classList.add("is-drop-target");
+    if (target && !target.classList.contains("is-drop-blocked")) target.classList.add("is-drop-target");
   });
 
   function endDrag() {
@@ -806,6 +981,7 @@
     drag.chip.classList.remove("is-dragging");
     form.classList.remove("is-dragging");
     clearOver();
+    unmarkTargets();
     drag = null;
   }
 
@@ -1007,8 +1183,19 @@
   const areaLineTemplate = form.querySelector('[data-template="area-line"]');
   const slotTemplate = form.querySelector('[data-template="slot"]');
 
+  /* Closing an areas menu by hand puts the focus back on its own toggle, so the
+     keyboard is not left on a button inside a menu that is now shut. After the
+     area dialog the menu stays open on purpose: ticking the area just made is
+     the next thing somebody does. */
+  function closeAreaMenu(menu) {
+    if (!menu || !menu.open) return;
+    menu.open = false;
+    const toggle = menu.querySelector("summary");
+    if (toggle && menu.contains(document.activeElement)) toggle.focus();
+  }
+
   const areaDialog = areaModal && window.modalController ? {
-    controller: window.modalController(areaModal),
+    controller: window.modalController(areaModal, { backdropCloses: false }),
     form: areaModal.querySelector("[data-area-form]"),
     title: areaModal.querySelector("[data-area-title]"),
     name: areaModal.querySelector("[data-area-field-name]"),
@@ -1174,20 +1361,57 @@
         openArea(null);
       }
     });
+    /* An open areas menu closes on a click outside it or on Escape, as the
+       pickers do (monthpicker.js). A <details> does neither by itself, and a
+       menu that stays open over the grid reads as stuck. Not while the area
+       dialog is open: that is part of using the menu. */
+    document.addEventListener("click", (event) => {
+      if (!areaModal.hidden) return;
+      form.querySelectorAll("[data-slot-areas][open]").forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !areaModal.hidden) return;
+      form.querySelectorAll("[data-slot-areas][open]").forEach(closeAreaMenu);
+    });
     areaDialog.form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveArea();
     });
-    areaModal.querySelector("[data-area-cancel]").addEventListener("click", () => areaDialog.controller.close());
+    areaModal.querySelectorAll("[data-area-cancel]").forEach((button) => {
+      button.addEventListener("click", () => areaDialog.controller.close());
+    });
     areaDialog.remove.addEventListener("click", deleteArea);
   }
+
+  // ---- the state in the bar -------------------------------------------------
+  //
+  // "Saved" or "Not planned yet" until the first change, then "Unsaved
+  // changes". A draft and a refused save already say they are not saved, and
+  // keep saying it. The same three events the unsaved-changes guard listens
+  // to (shell.js), so the word and the guard cannot disagree.
+
+  const quietState = document.querySelector("[data-roster-state] [data-state-quiet]");
+  const unsavedState = document.querySelector("[data-roster-state] [data-state-unsaved]");
+  function showUnsaved(event) {
+    if (!quietState || !unsavedState) return;
+    const target = event && event.target;
+    if (target && target.closest && target.closest("[data-no-dirty]")) return;
+    quietState.hidden = true;
+    unsavedState.hidden = false;
+  }
+  form.addEventListener("input", showUnsaved);
+  form.addEventListener("change", showUnsaved);
+  document.addEventListener("unsaved-change", showUnsaved);
 
   // ---- start --------------------------------------------------------------
 
   slotScopes().forEach((scope) => decorateAreaChoices(scope));
   render();
 
-  // A week copied from the last one is a draft that has not been saved, and
-  // walking away from it has to be a question.
-  if (form.hasAttribute("data-roster-draft")) changed();
+  // A week copied from the last one is a draft that has not been saved, and a
+  // refused save is a whole week that has not been: walking away from either
+  // has to be a question.
+  if (form.hasAttribute("data-roster-draft") || form.hasAttribute("data-roster-failed")) changed();
 })();

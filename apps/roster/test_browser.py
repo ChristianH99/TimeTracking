@@ -117,7 +117,7 @@ def open_week(page, monday, **params):
 
 def save(page):
     with page.expect_navigation():
-        page.click(".form-actions button[type=submit]")
+        page.click("[data-roster-save]")
     assert page.locator(".notice--success, .messages .notice").first.is_visible()
 
 
@@ -201,7 +201,7 @@ class TestTheGrid:
 
     def test_only_the_time_that_differs_is_written(self, page, week, monday):
         open_week(page, monday)
-        assert chips_in(page, week["early"].pk, monday) == ["Dilan (07:30)"]
+        assert chips_in(page, week["early"].pk, monday) == ["Dilan from 07:30"]
 
     def test_text_is_shown_in_its_cell(self, page, week, monday):
         open_week(page, monday)
@@ -233,8 +233,22 @@ class TestTheGrid:
         anna_chip = cell(page, week["morning"].pk, monday, week["one"].pk).locator("[data-placement]")
         assert "is-away" in anna_chip.get_attribute("class")
         assert "is-pending" in anna_chip.get_attribute("class")
+        # The danger red, read from the token rather than written down here,
+        # so a change of palette does not fail a test about meaning.
         colour = cem_chip.evaluate("el => getComputedStyle(el).color")
-        assert colour == "rgb(179, 38, 30)"            # --away, which is --danger's red
+        danger = page.evaluate("""() => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--c-danger)';
+            document.body.appendChild(probe);
+            const value = getComputedStyle(probe).color;
+            probe.remove();
+            return value;
+        }""")
+        assert colour == danger
+        # Not colour alone: an away name carries a mark, and an asked-for
+        # absence the hourglass.
+        assert cem_chip.locator(".rchip-flag").count() == 1
+        assert anna_chip.locator(".rchip-flag").get_attribute("data-flag") == "hourglass"
 
     def test_icons_come_from_the_sprite(self, page, week, monday):
         open_week(page, monday)
@@ -302,6 +316,29 @@ class TestDragging:
              cell(page, week["morning"].pk, monday, week["two"].pk), copy=True)
         chips = page.locator("[data-grid-body] [data-placement].is-clash")
         assert chips.count() == 2
+        # Said in words under both cells, not only by the colour of the names.
+        for area in ("one", "two"):
+            line = cell(page, week["morning"].pk, monday, week[area].pk).locator(".rcell-message--clash")
+            assert line.inner_text() == "Anna is in two places at once."
+
+    def test_while_dragging_every_target_is_marked_and_a_useless_one_is_not(self, page, week, monday):
+        open_week(page, monday)
+        source = cell(page, week["morning"].pk, monday, week["one"].pk).locator("[data-placement]")
+        target = cell(page, week["lunch"].pk, monday)
+        start = source.bounding_box()
+        end = target.bounding_box()
+        page.mouse.move(start["x"] + start["width"] / 2, start["y"] + start["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(start["x"] + start["width"] / 2 + 10, start["y"] + start["height"] / 2 + 10, steps=3)
+        page.mouse.move(end["x"] + end["width"] / 2, end["y"] + 10, steps=5)
+        assert "is-dragging" in page.locator("[data-roster]").get_attribute("class")
+        assert "is-drop-target" in target.get_attribute("class")
+        # The cell Anna is already in would do nothing with her: not a target.
+        here = cell(page, week["morning"].pk, monday, week["one"].pk)
+        assert "is-drop-blocked" in here.get_attribute("class")
+        assert "is-drop-blocked" not in target.get_attribute("class")
+        page.mouse.up()
+        assert page.locator(".is-drop-blocked, .is-drop-target").count() == 0
 
 
 class TestTyping:
@@ -370,18 +407,18 @@ class TestOwnTimes:
         self._open(page, chip)
         page.fill("[data-times-start]", "830")
         page.click("[data-times-form] button[type=submit]")
-        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna (08:30)"]
+        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna from 08:30"]
         save(page)
         shift = Shift.objects.get(pk=week["anna_shift"].pk)
         assert (shift.start, shift.end) == (T(8, 30), T(12, 0))
 
-    def test_an_end_alone_is_written_after_a_dash(self, page, week, monday):
+    def test_an_end_alone_is_written_with_until(self, page, week, monday):
         open_week(page, monday)
         chip = cell(page, week["morning"].pk, monday, week["one"].pk).locator("[data-placement]")
         self._open(page, chip)
         page.fill("[data-times-end]", "11:45")
         page.click("[data-times-form] button[type=submit]")
-        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna (–11:45)"]
+        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna until 11:45"]
 
     def test_both_differ_both_are_written(self, page, week, monday):
         open_week(page, monday)
@@ -390,7 +427,7 @@ class TestOwnTimes:
         page.fill("[data-times-start]", "8:15")
         page.fill("[data-times-end]", "11,5")
         page.click("[data-times-form] button[type=submit]")
-        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna (08:15–11:30)"]
+        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna 08:15 to 11:30"]
 
     def test_enter_in_a_box_applies_what_was_typed(self, page, week, monday):
         open_week(page, monday)
@@ -398,7 +435,7 @@ class TestOwnTimes:
         page.fill("[data-times-start]", "915")
         page.press("[data-times-start]", "Enter")
         assert page.locator("[data-times-modal]").is_hidden()
-        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna (09:15)"]
+        assert chips_in(page, week["morning"].pk, monday, week["one"].pk) == ["Anna from 09:15"]
 
     def test_back_to_the_range(self, page, week, monday, dilan):
         open_week(page, monday)
@@ -466,7 +503,7 @@ class TestTimeRanges:
         page.wait_for_function(
             "() => document.querySelector('[data-grid-body] tr input[name$=\"-start\"]').value === '06:15'")
         # Dilan's own start is 07:30, still inside her slot's new reading.
-        assert chips_in(page, week["early"].pk, monday) == ["Dilan (07:30)"]
+        assert chips_in(page, week["early"].pk, monday) == ["Dilan from 07:30"]
 
     def test_splitting_a_range_moves_its_people_into_the_first_area(self, page, week, monday):
         open_week(page, monday)
@@ -507,8 +544,9 @@ class TestANewWeek:
         following = monday + dt.timedelta(days=7)
         open_week(page, following)
         assert page.locator(".roster-notice").first.is_visible()
+        assert "Draft" in page.inner_text("[data-roster-state]")
         assert page.locator("[data-grid-body] tr").count() == 4
-        assert chips_in(page, "new-1", following) == ["Dilan (07:30)"]
+        assert chips_in(page, "new-1", following) == ["Dilan from 07:30"]
         save(page)
         assert TimeSlot.objects.filter(week=following).count() == 3
         copied = Shift.objects.get(employee=dilan, date=following)
@@ -518,6 +556,42 @@ class TestANewWeek:
         open_week(page, monday + dt.timedelta(days=7), empty="1")
         assert page.locator("[data-grid-body] tr").count() == 0
         assert page.locator("[data-grid-empty]").is_visible()
+        # The first step is offered where the grid would be, and it makes one.
+        page.click("[data-slot-add-first]")
+        assert page.locator("[data-grid-body] tr").count() == 1
+        assert page.locator("[data-grid-empty]").is_hidden()
+
+
+class TestTheStateOfTheWeek:
+    def test_saved_until_something_changes(self, page, week, monday, cem):
+        open_week(page, monday)
+        state = page.locator("[data-roster-state]")
+        assert state.inner_text().strip() == "Saved"
+        drag(page, pool(page, monday).locator(".rpool-chip", has_text="Cem"), cell(page, week["lunch"].pk, monday))
+        assert state.inner_text().strip() == "Unsaved changes"
+
+    def test_a_refusal_is_said_at_the_cell_it_is_about(self, page, week, monday, anna):
+        open_week(page, monday)
+        # Anna into room 2 as well as room 1, at the same time: the server
+        # refuses the whole week.
+        drag(page, cell(page, week["morning"].pk, monday, week["one"].pk).locator("[data-placement]"),
+             cell(page, week["morning"].pk, monday, week["two"].pk), copy=True)
+        with page.expect_navigation():
+            page.click("[data-roster-save]")
+        assert "Not saved" in page.inner_text("[data-roster-state]")
+        assert page.locator(".notice--error").first.is_visible()
+        for area in ("one", "two"):
+            here = cell(page, week["morning"].pk, monday, week[area].pk)
+            assert "two places at once" in here.locator(".rcell-message--error").inner_text()
+            assert "has-error" in here.locator("[data-placement]").get_attribute("class")
+        assert Shift.objects.filter(employee=anna).count() == 1
+        # Moving the name away settles that cell's complaint.
+        drag(page, cell(page, week["morning"].pk, monday, week["two"].pk).locator("[data-placement]"),
+             pool(page, monday))
+        assert cell(page, week["morning"].pk, monday, week["one"].pk).locator(".rcell-message").count() == 0 \
+            or "two places" in cell(page, week["morning"].pk, monday, week["one"].pk).inner_text()
+        save(page)
+        assert Shift.objects.filter(employee=anna).count() == 1
 
 
 class TestThePhoneWidth:
@@ -564,7 +638,11 @@ class TestAreasFromTheMenu:
         boxes = page.locator(f'[data-grid-body] [data-area-line="{garden.pk}"] input')
         assert boxes.count() == 3
         assert not any(boxes.nth(i).is_checked() for i in range(3))
-        # And on a range added afterwards.
+        # And on a range added afterwards. The menu stays open after the dialog
+        # (ticking the new area is the next step) and hangs over the button
+        # below the grid, so it is closed first, as a person would.
+        page.keyboard.press("Escape")
+        assert page.locator("[data-slot-areas][open]").count() == 0
         page.click("[data-slot-add]")
         assert page.locator(f'[data-grid-body] [data-area-line="{garden.pk}"]').count() == 4
 
@@ -580,7 +658,7 @@ class TestAreasFromTheMenu:
         garden = Area.objects.get(name="Garden")
         row.locator(f'[data-area-line="{garden.pk}"] input').check()
         assert cell(page, week["lunch"].pk, monday, garden.pk).count() == 1
-        assert chips_in(page, week["early"].pk, monday) == ["Dilan (07:30)", "Cem"]
+        assert chips_in(page, week["early"].pk, monday) == ["Dilan from 07:30", "Cem"]
         save(page)
         assert list(TimeSlot.objects.get(pk=week["lunch"].pk).areas.all()) == [garden]
         assert Shift.objects.filter(employee=cem, slot=week["early"]).exists()

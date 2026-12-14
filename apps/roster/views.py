@@ -238,6 +238,13 @@ def plan(request):
     days = [monday + dt.timedelta(days=offset) for offset in range(GRID_DAYS)]
     draft_source = None
     left_out = 0
+    # Whether this division's week has been saved before. The page's state
+    # says "Saved" or "Not planned yet" from it, and a GET drafts a copy only
+    # when it is not.
+    is_planned = (
+        PlannedWeek.objects.filter(week=monday, division=division).exists()
+        or TimeSlot.objects.filter(week=monday, division=division).exists()
+    )
 
     if request.method == "POST":
         grid = WeekGrid(monday, data=request.POST, division=division)
@@ -245,13 +252,10 @@ def plan(request):
             grid.save()
             messages.success(request, _("The roster was saved."))
             return redirect(_plan_url(monday, division, bool(division_choices)))
-        messages.error(request, _("The roster was not saved — see the entries marked below."))
+        # No message here: the page draws the refusal itself, once at the top
+        # and again at every cell and row it is about (roster/plan.html).
     else:
         draft = None
-        is_planned = (
-            PlannedWeek.objects.filter(week=monday, division=division).exists()
-            or TimeSlot.objects.filter(week=monday, division=division).exists()
-        )
         if not is_planned and not request.GET.get("empty"):
             draft_source = TimeSlot.last_planned_before(monday, division)
             if draft_source:
@@ -298,6 +302,7 @@ def plan(request):
         "sprite": static("icons/areas.svg"),
         "outside": list(outside),
         "draft_source": draft_source,
+        "is_planned": is_planned,
         "left_out": left_out,
         "page_data": page_data,
         "previous_week": monday - dt.timedelta(days=7),

@@ -242,7 +242,7 @@ class WeekGrid:
     def is_valid(self):
         valid = all([self.slots.is_valid(), self.places.is_valid(), self.notes.is_valid()])
         if not valid:
-            self.errors.append(gettext("Some entries could not be read — they are marked below."))
+            self.errors.append(gettext("Some entries could not be read. They are marked in red."))
             return False
         self._resolve_slots()
         self._resolve_placements()
