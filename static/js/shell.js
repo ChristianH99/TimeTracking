@@ -265,19 +265,15 @@ window.modalController = function modalController(modal, options) {
     // requestSubmit, not submit: form.submit() skips HTML5 constraint
     // validation *and* every submit listener, so "Save" would post a form the
     // Save button itself would have refused.
-    if (form.requestSubmit) form.requestSubmit();
-    else form.submit();
+    form.requestSubmit();
   });
 })();
 
-/* Page help: the "?" in the topbar opens the page's [data-help-modal].
+/* Page help: the "?" in the topbar opens the help panel, [data-help-modal].
  *
- * The button is in base.html on every page and rendered `hidden`, and this is
- * what reveals it — on the pages that turn out to have a help modal, and only
- * those. The server cannot tell: whether a page has help is whether it filled
- * in a template block, which is not a question the topbar can ask while it is
- * being rendered. Doing it here also means the button is never a control that
- * does nothing, which is what it would be with script off.
+ * Every page has one: it shows the page's own section when the page fills in
+ * the help block, and in every case leads to the whole Help page. So the
+ * button is shown everywhere (base.html) and this only opens and closes it.
  */
 (function () {
   const openers = document.querySelectorAll("[data-help-open]");
@@ -313,8 +309,7 @@ window.modalController = function modalController(modal, options) {
       });
       if (!ok) return;
       agreed = true;
-      if (form.requestSubmit) form.requestSubmit();
-      else form.submit();
+      form.requestSubmit();
     });
   });
 })();

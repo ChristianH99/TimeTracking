@@ -29,11 +29,10 @@ of chrome that is on screen at every moment was spending it repeating itself
 rather than answering which page this is. The subtitle is a second span with
 `:empty` on it, which is why base.html leaves no whitespace inside that tag.
 
-The help button is rendered by `base.html` on *every* page and `hidden`;
-`shell.js` reveals it on the pages that turn out to define `{% block help_modal %}`.
-The server cannot tell whether a page has help — that is whether a template
-block was filled in — and without script the button could not open anything, so
-revealing it from the script is the one place that knows both.
+The help button is rendered by `base.html` on *every* page and opens a panel
+with the page's own section (`{% block help %}`, `{% block help_anchor %}`) and
+a link to the whole Help page, which shows each role the sections it can use
+(docs/design.md D8, D27).
 
 `{% block page_actions %}` is what is left of `.page-head`: a right-aligned row
 of buttons at the top of `<main>`, taken away entirely by `:empty` on the pages
