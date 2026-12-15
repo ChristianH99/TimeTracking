@@ -486,6 +486,11 @@ class SpecialLeaveGrantForm(FieldStateMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # The grants are a table, so each control's visible label is its column
+        # header; a screen reader needs the same name on the control itself.
+        self.fields["leave_type"].widget.attrs["aria-label"] = _("Type")
+        self.fields["days_override"].widget.attrs["aria-label"] = _("Days instead of the rule")
+        self.fields["override_reason"].widget.attrs["aria-label"] = _("Reason")
         # An inactive type must not be offered to anybody new, but a grant that
         # already names one has to keep it: narrowing the queryset to active
         # types alone would make the existing row invalid, and saving the page

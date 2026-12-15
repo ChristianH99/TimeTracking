@@ -8,8 +8,7 @@ shapes after a save (paintTimes); a change here is a change there.
 A day that cannot take hours (future, locked) shows the roster, if any, and no
 buttons.{% endcomment %}
 {% if row.bookings %}
-  {% if row.can_edit_hours %}<button type="button" class="times-show" data-edit-day
-     aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Change times on {{ date }}{% endblocktranslate %}">{% else %}<span class="times-show">{% endif %}
+  {% if row.can_edit_hours %}<button type="button" class="times-show" data-edit-day><span class="sr-only">{% blocktranslate with date=row.date|date:'d.m.Y' %}Change times on {{ date }}{% endblocktranslate %} </span>{% else %}<span class="times-show">{% endif %}
     {% for pair in row.pairs|slice:pairs_shown %}<span class="pair"><span class="num">{{ pair.start }}</span>{% icon "arrow-right" cls="pair-arrow" %}<span class="sr-only">{% translate "to" %}</span>{% if pair.end %}<span class="num">{{ pair.end }}</span>{% else %}<span class="pair-open">{% translate "running" %}</span>{% endif %}</span>{% endfor %}{% if row.hidden_pairs %}<span class="pair-more">{% blocktranslate with n=row.hidden_pairs %}+{{ n }} more{% endblocktranslate %}</span>{% endif %}
   {% if row.record.confirmed_at %}{% icon "circle-check" cls="times-confirmed" label=_("confirmed as rostered") %}{% endif %}{% if row.can_edit_hours %}</button>{% else %}</span>{% endif %}
 {% elif row.can_edit_hours and row.shifts and not row.absence or row.can_edit_hours and row.shifts and row.is_half_day %}
