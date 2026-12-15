@@ -37,8 +37,8 @@ UI = {
     "Stay on this page": "Auf der Seite bleiben",
     "All help topics": "Alle Hilfethemen",
     "What does “%(label)s” mean?": "Was bedeutet „%(label)s“?",
-    "In since %(date)s %(time)s": "Gekommen am %(date)s um %(time)s",
-    "In since %(time)s": "Gekommen um %(time)s",
+    "In since %(date)s %(time)s": "Da seit %(date)s %(time)s",
+    "In since %(time)s": "Da seit %(time)s",
     "Time so far": "Bisherige Zeit",
     "Clock out": "Gehen",
     "Clock in": "Kommen",
@@ -104,7 +104,7 @@ UI = {
     "Target is what your contract asks for that day. Difference is worked minus target.":
         "Soll ist, was dein Vertrag an diesem Tag vorsieht. Plus/Minus ist Gearbeitet weniger Soll.",
     "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started.":
-        "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit Beginn gearbeitet hast, weniger allem, was dein Vertrag vorsah.",
+        "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah.",
     "Working time limits": "Arbeitszeitgrenzen",
     "A warning sign appears on days over 8 or 10 hours, or with less than 11 hours rest before them. It is only a note and blocks nothing. Always enter the times you really worked.":
         "Ein Warnzeichen erscheint an Tagen mit mehr als 8 oder 10 Stunden oder mit weniger als 11 Stunden Ruhe davor. Es ist nur ein Hinweis und sperrt nichts. Trag immer die Zeiten ein, die du wirklich gearbeitet hast.",
@@ -124,7 +124,7 @@ UI = {
     "Unlock month": "Monat entsperren",
     "Lock month": "Monat sperren",
     "All hours you worked since you started, minus all hours your contract asked for. Plus means overtime, minus means hours you still owe. Days that have not happened yet do not count.":
-        "Alle Stunden, die du seit Beginn gearbeitet hast, weniger allen Stunden, die dein Vertrag vorsah. Plus sind Überstunden, Minus sind Stunden, die noch fehlen. Kommende Tage zählen noch nicht.",
+        "Alle Stunden, die du seit deinem ersten Arbeitstag gearbeitet hast, weniger allen Stunden, die dein Vertrag vorsah. Plus sind Überstunden, Minus sind Stunden, die noch fehlen. Kommende Tage zählen noch nicht.",
     "This month so far": "Dieser Monat bisher",
     "Hours worked this month minus the target hours of the days so far. It is part of the hours balance.":
         "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Er ist ein Teil des Saldos.",
@@ -182,7 +182,8 @@ UI = {
     "Correction on %(date)s": "Korrektur am %(date)s",
     "Change times on %(date)s": "Zeiten am %(date)s ändern",
     "running": "läuft",
-    "Not as rostered": "Abweichend",
+    "Not as rostered": "Anders als geplant",
+    "%(status)s on %(date)s is requested and waits for a decision.": "%(status)s am %(date)s ist beantragt und wartet auf eine Entscheidung.",
     "Rostered:": "Dienstplan:",
     "Confirm the rostered times for %(date)s": "Dienstplanzeiten am %(date)s bestätigen",
     "Confirm": "Bestätigen",
@@ -330,7 +331,7 @@ UI = {
         "Zeit, die nicht als Kommen und Gehen eingetragen ist, etwa ein Termin am Abend. Ein Minus zieht Zeit ab. Wird nach der Pause verrechnet.",
     "For example 0:30 or -0:15.": "Zum Beispiel 0:30 oder -0:15.",
     "All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed.":
-        "Alle seit Beginn gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden.",
+        "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden.",
     "Hours worked this month minus the target of the days so far.":
         "In diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage.",
     "Always enter the times you really worked. These notes block nothing.":

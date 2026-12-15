@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 20:50+0100\n"
+"POT-Creation-Date: 2026-12-15 06:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -238,9 +238,9 @@ msgstr "von"
 #: .\apps\absences\models.py:212 .\apps\absences\models.py:282
 #: .\apps\roster\models.py:186 .\apps\roster\models.py:295
 #: .\apps\timesheets\export.py:445 .\apps\timesheets\models.py:774
-#: .\templates\timesheets\_times_cell.html:14
-#: .\templates\timesheets\_times_cell.html:17
-#: .\templates\timesheets\_times_cell.html:28
+#: .\templates\timesheets\_times_cell.html:13
+#: .\templates\timesheets\_times_cell.html:16
+#: .\templates\timesheets\_times_cell.html:27
 msgid "to"
 msgstr "bis"
 
@@ -306,10 +306,10 @@ msgid "You work %(days)s days a week. A full week here is %(full)s days with %(e
 msgstr "Du arbeitest %(days)s Tage pro Woche. Eine volle Woche hat hier %(full)s Tage mit %(entitlement)s Urlaubstagen im Jahr, und du bekommst deinen Anteil davon. Dieses Jahr sind es %(this_year)s Tage, berechnet aus allen Verträgen, die in diesem Jahr galten. Übertragene Tage sind enthalten. Wochenenden, Feiertage und Tage, an denen du nicht arbeitest, kosten nie Urlaub."
 
 #: .\apps\absences\views.py:319 .\apps\organisation\views.py:101
-#: .\apps\timesheets\models.py:171 .\apps\timesheets\views.py:2077
-#: .\apps\timesheets\views.py:2193 .\templates\absences\_absence_when.html:1
-#: .\templates\roster\plan.html:5 .\templates\roster\plan.html:118
-#: .\templates\timesheets\day.html:25
+#: .\apps\timesheets\forms.py:57 .\apps\timesheets\models.py:171
+#: .\apps\timesheets\views.py:2083 .\apps\timesheets\views.py:2199
+#: .\templates\absences\_absence_when.html:1 .\templates\roster\plan.html:5
+#: .\templates\roster\plan.html:118 .\templates\timesheets\day.html:25
 #, python-format
 msgid "%(start)s to %(end)s"
 msgstr "%(start)s bis %(end)s"
@@ -1121,7 +1121,8 @@ msgstr "z. B. auf drei Tage reduziert"
 msgid "Valid from"
 msgstr "Gültig ab"
 
-#: .\apps\employees\forms.py:293 .\templates\absences\year_end.html:143
+#: .\apps\employees\forms.py:293 .\apps\employees\forms.py:493
+#: .\templates\absences\year_end.html:143
 #: .\templates\employees\_history.html:14
 #: .\templates\employees\employee_form.html:107
 #: .\templates\timesheets\_day_editor.html:73
@@ -1186,6 +1187,15 @@ msgstr "Art"
 #: .\apps\employees\forms.py:485
 msgid "days instead of the rule"
 msgstr "Tage statt der Regel"
+
+#: .\apps\employees\forms.py:491 .\templates\employees\employee_form.html:105
+#: .\templates\employees\employee_leave.html:89
+msgid "Type"
+msgstr "Art"
+
+#: .\apps\employees\forms.py:492 .\templates\employees\employee_form.html:106
+msgid "Days instead of the rule"
+msgstr "Tage abweichend von der Regel"
 
 #: .\apps\employees\models.py:49 .\apps\employees\models.py:673
 msgid "Monday"
@@ -2377,7 +2387,7 @@ msgstr "von Hand"
 msgid "rules"
 msgstr "Regeln"
 
-#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2203
+#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2209
 #: .\templates\absences\requests.html:236
 #: .\templates\absences\requests.html:287
 #: .\templates\absences\team_calendar.html:97
@@ -2387,12 +2397,12 @@ msgid "Employee"
 msgstr "Mitarbeiter/in"
 
 #: .\apps\timesheets\export.py:311 .\apps\timesheets\export.py:482
-#: .\apps\timesheets\views.py:2200
+#: .\apps\timesheets\views.py:2206
 msgid "Period"
 msgstr "Zeitraum"
 
 #: .\apps\timesheets\export.py:312 .\apps\timesheets\export.py:448
-#: .\apps\timesheets\views.py:2201
+#: .\apps\timesheets\views.py:2207
 msgid "Exported"
 msgstr "Exportiert"
 
@@ -2495,7 +2505,7 @@ msgstr "%(worked)s gearbeitet. Das ist mehr als 8 Stunden (§3 ArbZG)."
 msgid "Only %(rest)s rest since work ended the day before. The Working Hours Act requires 11 hours (§5 ArbZG)."
 msgstr "Nur %(rest)s Ruhezeit seit dem Arbeitsende am Vortag. Das Arbeitszeitgesetz verlangt 11 Stunden (§5 ArbZG)."
 
-#: .\apps\timesheets\models.py:43 .\templates\timesheets\_times_cell.html:15
+#: .\apps\timesheets\models.py:43 .\templates\timesheets\_times_cell.html:14
 msgid "confirmed as rostered"
 msgstr "wie geplant bestätigt"
 
@@ -2696,54 +2706,59 @@ msgstr "%(date)s hat keinen Status mehr."
 msgid "%(date)s could not be saved: %(why)s"
 msgstr "%(date)s konnte nicht gespeichert werden: %(why)s"
 
-#: .\apps\timesheets\views.py:1752
+#: .\apps\timesheets\views.py:1755
+#, python-format
+msgid "%(status)s on %(date)s is requested and waits for a decision."
+msgstr "%(status)s am %(date)s ist beantragt und wartet auf eine Entscheidung."
+
+#: .\apps\timesheets\views.py:1757
 #, python-format
 msgid "%(date)s was recorded as %(status)s."
 msgstr "%(date)s wurde als %(status)s eingetragen."
 
-#: .\apps\timesheets\views.py:1827
+#: .\apps\timesheets\views.py:1833
 #, python-format
 msgid "There is more than one day with an In and no Out: %(dates)s. Only one stretch can be left open at a time, or Clock out has no way of knowing which one it ended."
 msgstr "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen: %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet."
 
-#: .\apps\timesheets\views.py:1951
+#: .\apps\timesheets\views.py:1957
 msgid "Nobody was ticked, so nothing was changed."
 msgstr "Es war niemand angehakt, es wurde also nichts geändert."
 
-#: .\apps\timesheets\views.py:1962
+#: .\apps\timesheets\views.py:1968
 #, python-format
 msgid "%(count)s day was unlocked."
 msgid_plural "%(count)s days were unlocked."
 msgstr[0] "%(count)s Tag wurde entsperrt."
 msgstr[1] "%(count)s Tage wurden entsperrt."
 
-#: .\apps\timesheets\views.py:1975
+#: .\apps\timesheets\views.py:1981
 #, python-format
 msgid "%(names)s still have time off waiting for a decision in that month. Decide it first: approving it afterwards would change hours the month had already been signed off on."
 msgstr "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden. Eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde."
 
-#: .\apps\timesheets\views.py:1985
+#: .\apps\timesheets\views.py:1991
 #, python-format
 msgid "%(count)s day was locked."
 msgid_plural "%(count)s days were locked."
 msgstr[0] "%(count)s Tag wurde gesperrt."
 msgstr[1] "%(count)s Tage wurden gesperrt."
 
-#: .\apps\timesheets\views.py:2007
+#: .\apps\timesheets\views.py:2013
 #, python-format
 msgid "%(date)s was unlocked and can be changed again."
 msgstr "%(date)s wurde entsperrt und kann wieder geändert werden."
 
-#: .\apps\timesheets\views.py:2012
+#: .\apps\timesheets\views.py:2018
 #, python-format
 msgid "%(date)s was locked."
 msgstr "%(date)s wurde gesperrt."
 
-#: .\apps\timesheets\views.py:2167
+#: .\apps\timesheets\views.py:2173
 msgid "A printable sheet is one person at a time: it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet."
 msgstr "Ein Ausdruck umfasst immer eine Person. Er ist die Kopie, die jemandem ausgehändigt wird, und elf zusammengeheftete lassen sich niemandem aushändigen. Bitte eine Person auswählen oder die Tabelle nehmen."
 
-#: .\apps\timesheets\views.py:2196
+#: .\apps\timesheets\views.py:2202
 msgid "everybody"
 msgstr "alle"
 
@@ -2826,12 +2841,12 @@ msgstr "Geh zurück zur Startseite und prüfe es. Wenn das öfter passiert, sag 
 #: .\templates\_clock.html:30
 #, python-format
 msgid "In since %(date)s %(time)s"
-msgstr "Gekommen am %(date)s um %(time)s"
+msgstr "Da seit %(date)s %(time)s"
 
 #: .\templates\_clock.html:32
 #, python-format
 msgid "In since %(time)s"
-msgstr "Gekommen um %(time)s"
+msgstr "Da seit %(time)s"
 
 #: .\templates\_clock.html:38
 msgid "Time so far"
@@ -3521,7 +3536,7 @@ msgid "Not recorded"
 msgstr "Nicht erfasst"
 
 #: .\templates\absences\year_end.html:109
-#: .\templates\timesheets\_times_cell.html:22
+#: .\templates\timesheets\_times_cell.html:21
 msgid "Change"
 msgstr "Ändern"
 
@@ -4467,15 +4482,6 @@ msgstr "Urlaub"
 msgid "Only what this person has been given. A type they do not have listed is not theirs."
 msgstr "Nur das, was diese Person bekommen hat. Eine Art, die nicht aufgelistet ist, gehört ihr nicht."
 
-#: .\templates\employees\employee_form.html:105
-#: .\templates\employees\employee_leave.html:89
-msgid "Type"
-msgstr "Art"
-
-#: .\templates\employees\employee_form.html:106
-msgid "Days instead of the rule"
-msgstr "Tage abweichend von der Regel"
-
 #: .\templates\employees\employee_form.html:106
 msgid "Leave empty to use the type’s own rule. A number typed here replaces it, and the reason is required."
 msgstr "Leer lassen, dann gilt die Regel der Art. Eine hier eingetragene Zahl ersetzt sie, und ein Grund ist Pflicht."
@@ -4659,7 +4665,7 @@ msgstr "Saldo"
 
 #: .\templates\employees\employee_list.html:44
 msgid "Hours worked minus hours due since they started. Plus means they are owed time."
-msgstr "Gearbeitete Stunden minus fällige Stunden seit Beginn. Plus heißt, der Person steht Zeit zu."
+msgstr "Gearbeitete Stunden minus fällige Stunden seit dem ersten Arbeitstag. Plus heißt, der Person steht Zeit zu."
 
 #: .\templates\employees\employee_list.html:61
 msgid "left"
@@ -4716,7 +4722,7 @@ msgstr "Stundenzettel des Teams"
 
 #: .\templates\help\_manager.html:31
 msgid "One row per person: their hours balance since they started, and their holiday this year. The figures are the same ones they see on their own pages."
-msgstr "Eine Zeile pro Person: ihr Saldo seit Beginn und ihr Urlaub in diesem Jahr. Es sind dieselben Zahlen, die die Personen auf ihren eigenen Seiten sehen."
+msgstr "Eine Zeile pro Person: ihr Saldo seit dem ersten Arbeitstag und ihr Urlaub in diesem Jahr. Es sind dieselben Zahlen, die die Personen auf ihren eigenen Seiten sehen."
 
 #: .\templates\help\_manager.html:32
 msgid "Without times counts rostered days this month, up to today, with no times and no absence. Open a name to see the month."
@@ -5196,7 +5202,7 @@ msgstr "Soll ist, was dein Vertrag an diesem Tag vorsieht. Plus/Minus ist Gearbe
 
 #: .\templates\help\_timesheet.html:51
 msgid "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started."
-msgstr "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit Beginn gearbeitet hast, weniger allem, was dein Vertrag vorsah."
+msgstr "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah."
 
 #: .\templates\help\_timesheet.html:54 .\templates\timesheets\month.html:104
 msgid "Working time limits"
@@ -5851,48 +5857,48 @@ msgstr "Speichern und nächster Tag"
 
 #: .\templates\timesheets\_extra_cell.html:2
 msgid "Not as rostered"
-msgstr "Abweichend"
+msgstr "Anders als geplant"
 
-#: .\templates\timesheets\_times_cell.html:13
+#: .\templates\timesheets\_times_cell.html:12
 #, python-format
 msgid "Change times on %(date)s"
 msgstr "Zeiten am %(date)s ändern"
 
-#: .\templates\timesheets\_times_cell.html:14
+#: .\templates\timesheets\_times_cell.html:13
 msgid "running"
 msgstr "läuft"
 
-#: .\templates\timesheets\_times_cell.html:14
+#: .\templates\timesheets\_times_cell.html:13
 #, python-format
 msgid "+%(n)s more"
 msgstr "+%(n)s weitere"
 
-#: .\templates\timesheets\_times_cell.html:17
-#: .\templates\timesheets\_times_cell.html:28
+#: .\templates\timesheets\_times_cell.html:16
+#: .\templates\timesheets\_times_cell.html:27
 msgid "Rostered:"
 msgstr "Dienstplan:"
 
-#: .\templates\timesheets\_times_cell.html:20
+#: .\templates\timesheets\_times_cell.html:19
 #, python-format
 msgid "Confirm the rostered times for %(date)s"
 msgstr "Dienstplanzeiten am %(date)s bestätigen"
 
-#: .\templates\timesheets\_times_cell.html:20
+#: .\templates\timesheets\_times_cell.html:19
 #: .\templates\timesheets\day.html:36
 msgid "Confirm"
 msgstr "Bestätigen"
 
-#: .\templates\timesheets\_times_cell.html:22
+#: .\templates\timesheets\_times_cell.html:21
 #, python-format
 msgid "Enter other times for %(date)s"
 msgstr "Andere Zeiten am %(date)s eintragen"
 
-#: .\templates\timesheets\_times_cell.html:26
+#: .\templates\timesheets\_times_cell.html:25
 #, python-format
 msgid "Enter times for %(date)s"
 msgstr "Zeiten am %(date)s eintragen"
 
-#: .\templates\timesheets\_times_cell.html:26
+#: .\templates\timesheets\_times_cell.html:25
 msgid "Enter times"
 msgstr "Zeiten eintragen"
 
@@ -6054,7 +6060,7 @@ msgstr "Saldo"
 
 #: .\templates\timesheets\month.html:58
 msgid "All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed."
-msgstr "Alle seit Beginn gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden."
+msgstr "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden."
 
 #: .\templates\timesheets\month.html:62
 msgid "This month so far"

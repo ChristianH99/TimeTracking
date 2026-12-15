@@ -1749,7 +1749,13 @@ def set_status(request, pk, date):
             absence.status = RequestStatus.REQUESTED
         absence.save()
 
-    messages.success(request, _("%(date)s was recorded as %(status)s.") % {
+    # Said as what it is: a request until somebody decides it, sickness too.
+    # "Recorded" read as final beside a label marked as waiting.
+    if absence.status == RequestStatus.REQUESTED:
+        done = _("%(status)s on %(date)s is requested and waits for a decision.")
+    else:
+        done = _("%(date)s was recorded as %(status)s.")
+    messages.success(request, done % {
         "date": the_date.strftime("%d.%m.%Y"),
         "status": absence.special_type.name if (
             absence.kind == AbsenceKind.SPECIAL and absence.special_type

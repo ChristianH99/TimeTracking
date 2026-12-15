@@ -387,7 +387,7 @@ class TestOverlappingStretchesAreRefused:
         rows on it."""
         body = self._post(client, anna, monday,
                           [("08:30", "17:30"), ("17:00", "18:30")]).content.decode()
-        assert "08:30–17:30" in body and "17:00–18:30" in body
+        assert "08:30 to 17:30" in body and "17:00 to 18:30" in body
 
     def test_touching_at_the_boundary_is_not_an_overlap(self, org, anna, client, monday):
         """A split shift ending at 12:00 and resuming at 12:00 shares no minute.

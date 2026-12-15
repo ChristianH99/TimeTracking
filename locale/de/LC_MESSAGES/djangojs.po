@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 20:39+0100\n"
+"POT-Creation-Date: 2026-12-15 06:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr[1] "%(month)s für %(count)s Personen sperren?"
 msgid "Lock month"
 msgstr "Monat sperren"
 
-#: .\static\js\roster_plan.js:76 .\static\js\timesheet_month.js:585
+#: .\static\js\roster_plan.js:76 .\static\js\timesheet_month.js:587
 msgid "%(start)s to %(end)s"
 msgstr "%(start)s bis %(end)s"
 
@@ -148,19 +148,19 @@ msgstr "Löschen"
 msgid "OK"
 msgstr "OK"
 
-#: .\static\js\shell.js:195 .\static\js\shell.js:311
+#: .\static\js\shell.js:195 .\static\js\shell.js:307
 msgid "Continue"
 msgstr "Weiter"
 
-#: .\static\js\shell.js:419 .\static\js\shell.js:600
+#: .\static\js\shell.js:414 .\static\js\shell.js:595
 msgid "Dismiss"
 msgstr "Schließen"
 
-#: .\static\js\shell.js:743
+#: .\static\js\shell.js:738
 msgid "Copied"
 msgstr "Kopiert"
 
-#: .\static\js\shell.js:744 .\static\js\shell.js:749
+#: .\static\js\shell.js:739 .\static\js\shell.js:744
 msgid "Press Ctrl-C"
 msgstr "Strg-C drücken"
 
@@ -194,73 +194,73 @@ msgstr "%(day)s nicht gespeichert: %(why)s"
 msgid "Confirmed: %s"
 msgstr "Bestätigt: %s"
 
-#: .\static\js\timesheet_month.js:355
+#: .\static\js\timesheet_month.js:357
 msgid "Discard your changes?"
 msgstr "Änderungen verwerfen?"
 
-#: .\static\js\timesheet_month.js:356
+#: .\static\js\timesheet_month.js:358
 msgid "What you entered for this day has not been saved."
 msgstr "Was du für diesen Tag eingetragen hast, ist noch nicht gespeichert."
 
-#: .\static\js\timesheet_month.js:357
+#: .\static\js\timesheet_month.js:359
 msgid "Discard"
 msgstr "Verwerfen"
 
-#: .\static\js\timesheet_month.js:404
+#: .\static\js\timesheet_month.js:406
 #, javascript-format
 msgid "In, line %s"
 msgstr "Kommen, Zeile %s"
 
-#: .\static\js\timesheet_month.js:405
+#: .\static\js\timesheet_month.js:407
 #, javascript-format
 msgid "Out, line %s"
 msgstr "Gehen, Zeile %s"
 
-#: .\static\js\timesheet_month.js:406
+#: .\static\js\timesheet_month.js:408
 #, javascript-format
 msgid "Remove line %s"
 msgstr "Zeile %s entfernen"
 
-#: .\static\js\timesheet_month.js:430
+#: .\static\js\timesheet_month.js:432
 #, javascript-format
 msgid "Line %s has an Out time but no In time."
 msgstr "In Zeile %s steht eine Gehen-Zeit, aber keine Kommen-Zeit."
 
-#: .\static\js\timesheet_month.js:433 .\static\js\timesheet_month.js:436
+#: .\static\js\timesheet_month.js:435 .\static\js\timesheet_month.js:438
 #, javascript-format
 msgid "“%s” is not a time. Try 8:30, 830 or 8,5."
 msgstr "„%s“ ist keine Uhrzeit. Versuch 8:30, 830 oder 8,5."
 
-#: .\static\js\timesheet_month.js:439
+#: .\static\js\timesheet_month.js:441
 #, javascript-format
 msgid "Line %s has no Out time. Only the last line can be left open, for a shift that is still running."
 msgstr "In Zeile %s fehlt die Gehen-Zeit. Nur die letzte Zeile darf offen bleiben, für eine Schicht, die noch läuft."
 
-#: .\static\js\timesheet_month.js:442
+#: .\static\js\timesheet_month.js:444
 #, javascript-format
 msgid "In and Out on line %s are the same time."
 msgstr "Kommen und Gehen in Zeile %s sind dieselbe Uhrzeit."
 
-#: .\static\js\timesheet_month.js:446
+#: .\static\js\timesheet_month.js:448
 msgid "Two of the times overlap, so that time would count twice. Change one of them."
 msgstr "Zwei Zeiten überschneiden sich, die Zeit würde also doppelt zählen. Ändere eine davon."
 
-#: .\static\js\timesheet_month.js:659
+#: .\static\js\timesheet_month.js:663
 msgid "The break is not a length. Try 45 or 0:45."
 msgstr "Die Pause ist keine Dauer. Versuch 45 oder 0:45."
 
-#: .\static\js\timesheet_month.js:662
+#: .\static\js\timesheet_month.js:671
 msgid "Enter a reason for the break you typed."
 msgstr "Gib einen Grund für die eingetragene Pause an."
 
-#: .\static\js\timesheet_month.js:673
+#: .\static\js\timesheet_month.js:683
 msgid "The correction is not a length. Try 0:30 or -0:15."
 msgstr "Die Korrektur ist keine Dauer. Versuch 0:30 oder -0:15."
 
-#: .\static\js\timesheet_month.js:676
+#: .\static\js\timesheet_month.js:686
 msgid "Enter a reason for the correction."
 msgstr "Gib einen Grund für die Korrektur an."
 
-#: .\static\js\timesheet_month.js:685
+#: .\static\js\timesheet_month.js:695
 msgid "Saving"
 msgstr "Wird gespeichert"

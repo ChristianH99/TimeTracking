@@ -54,7 +54,7 @@ def _span_label(start, end):
     """
     if end is None:
         return _("%(from)s, still running") % {"from": clock(start)}
-    return f"{clock(start)}–{clock(end)}"
+    return _("%(start)s to %(end)s") % {"start": clock(start), "end": clock(end)}
 
 
 class _SegmentFormSet(forms.BaseInlineFormSet):
