@@ -165,6 +165,12 @@ the calendar. "Request holiday" and "Enter sickness" are buttons at the top as
 well as a tap on a day, because a first-time user does not know the calendar is
 the control.
 
+*Carry-over* is already one notice under the figures (`Balance.expiring_soon`,
+eight weeks before a deadline); extend that notice rather than adding a second
+one. *Request holiday* anywhere on the page is a
+`<button data-book-open="holiday|sick">`: `absences_year.js` binds every such
+button present when the page loads and opens the request dialog on today.
+
 **D16. Special leave is a choice in the same dialog**, with its kind chosen
 there. Rejected: a second dialog behind a second button (two places to look for
 one task).
@@ -375,6 +381,21 @@ A sentence the page needs read: what happened, or what is wrong and what to do.
 Django messages render this way automatically (`base.html`), with a dismiss
 button from `shell.js`. No coloured edge stripe.
 
+- **Icon per variant**: info `info`, success `circle-check`, warning
+  `triangle-alert`, error `circle-alert`, wait `hourglass`. (The carry-over
+  notice on Time off is info that turns warning when a deadline is near and
+  keeps its `info` icon; that is the one exception.)
+- **Text**: a `<span class="notice-text">` for one sentence; a
+  `<div class="notice-text">` with `<p>`s for more.
+- **Role**: an error that answers something the person just did has
+  `role="alert"`; a notice drawn with the page has no role.
+- **No buttons inside a notice** so far. If one is ever needed, put a single
+  secondary small button after the text, check it at 390px, and add the pattern
+  here.
+- **Warning uses the caution colours** (`--c-caution`, `--c-caution-soft`):
+  caution means "look at this before it is too late", which covers working
+  time limits and deadlines alike.
+
 ### Toasts
 `window.ttToast(text)` and `window.ttToast(text, {error: true})`. The result of
 a save done in place (no reload). Failure toasts stay until dismissed. Not for
@@ -491,8 +512,21 @@ next to where it happened.
 **Every string is translated**, in templates (`{% translate %}`,
 `{% blocktranslate %}`, `_("…")` in tag arguments), Python (`gettext`, bound
 to a name before use in an f-string) and JavaScript (`gettext`, one line). New
-German goes in a table under `tools/` (`translations_de_ui.py` for the
-overhaul's strings), never in the `.po`. The commands are in CLAUDE.md.
+German goes in a table under `tools/`, never in the `.po`: the table of the
+page's area (`translations_de_p2_team.py` for manager pages,
+`_p2_people.py` for employees and contracts, `_p2_settings.py` for settings,
+`_export.py` for the printed sheet), and `translations_de_ui.py` for the
+shell, timesheet, Time off and anything else. A msgid may be in one table only.
+The commands are in CLAUDE.md. `apply_translations.py` lists table entries
+that match nothing; they are leftovers from reworded strings and harmless, so
+judge a run by its first line ("0 still missing").
+
+**Counts of days** are `Decimal` (half days). Write the singular and the plural
+as two msgids chosen with `{% if n == 1 %}`, as Time off does; `blocktranslate
+count` needs an integer.
+
+**Dates** are `d.m.Y` (or `d.m.` in a dense table) in both languages; a range
+is "01.12.2026 to 31.12.2026" / "bis", never a dash.
 
 ### Glossary
 
@@ -529,6 +563,10 @@ One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
 | The manager, in sentences | your manager / Ihre Leitung | your manager / dein Vorgesetzter (deinen, deinem Vorgesetzten) | D19 |
 | Confirming a rostered day | (✓) | Confirm / Bestätigen; toast "Confirmed" / "Bestätigt" | Records a confirmation (D19) |
 | Rostered times | roster / Dienstplan | unchanged | |
+| Holiday, a day of it | holiday / Urlaub, Urlaubstag | unchanged | |
+| `LeaveCarryOver`: days taken into the next year | carried over / übertragen | unchanged | |
+| A carry-over deadline | deadline / Frist | unchanged | |
+| Days that expire unused | lapse / verfallen | unchanged | Say it only where the app will actually let them lapse: statutory days lapse only after a recorded reminder (`expires_statutory`) |
 
 ### Explaining things
 
