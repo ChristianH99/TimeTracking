@@ -272,6 +272,13 @@ a:hover { color: var(--c-primary-hover); text-decoration-thickness: 2px; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
+/* Every frame that scrolls sideways is the containing block of what is inside
+   it. Otherwise a visually hidden label in a plain table cell is positioned
+   against something outside the frame, the frame cannot clip it, and the whole
+   page scrolls sideways by the width of the table. */
+.table-card, .table-scroll, .data-table-wrap, .month-scroll, .rgrid-scroll,
+.mgr-table-wrap, .coverage-scroll { position: relative; }
+
 /* ===== FOCUS =====
    One ring for the whole app, drawn outside the control. Never removed, only
    quietened for the pointer with :focus:not(:focus-visible). */
@@ -437,6 +444,9 @@ summary:focus-visible,
   font-size: var(--text-sm); font-weight: 600; white-space: nowrap;
 }
 .topbar-clock-elapsed { font-variant-numeric: tabular-nums; }
+/* The time so far reads as a duration, not as the end of a range. */
+.topbar-clock-elapsed::before { content: "· "; color: var(--c-ink-3); }
+.topbar-clock-elapsed::after { content: " h"; color: var(--c-ink-2); }
 .topbar-clock-dot { width: var(--space-4); height: var(--space-4); border-radius: var(--radius-pill); background: var(--c-ok); }
 .topbar-clock-zone { font-size: var(--text-xs); color: var(--c-ink-3); }
 
@@ -1193,13 +1203,22 @@ td[data-limit="breach"] { color: var(--c-breach); font-weight: 600; }
   .month-table .col-break, .month-table .col-correction { display: none; }
   .times-extra .times-extra--break, .times-extra .times-extra--correction { display: inline-flex; }
   .month-table thead th.col-absence { width: 7.75rem; }
+  /* The figures give up their spare room so Times keeps enough for a pair. */
+  .month-table thead th.col-day { width: 4.75rem; }
+  .month-table thead th.col-worked { width: 5rem; }
+  .month-table thead th.col-target { width: 4.5rem; }
+  .month-table thead th.col-diff { width: 6.5rem; }
+  .month-table thead th.col-balance { width: 6rem; }
   .month-table tbody th, .month-table tbody td { height: 3.5rem; }
-  .times { flex-wrap: wrap; }
+  .times, .times-show { flex-wrap: wrap; }
+  .times-show { column-gap: var(--space-4); }
+  .times-show .pair + .pair { margin-left: 0; }
 }
 /* Less than 640px: keep the shape and scroll sideways inside the frame. */
 @container month (max-width: 639px) {
   .month-scroll { overflow-x: auto; }
-  .month-table { min-width: 40rem; }
+  /* A width, not a min-width: browsers do not apply min-width to a table. */
+  .month-table { width: 47rem; }
   .month-table thead th { position: static; }
 }
 
@@ -1280,10 +1299,15 @@ td[data-limit="breach"] { color: var(--c-breach); font-weight: 600; }
 .request-action { justify-self: end; }
 .request-note { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--c-ink-2); }
 @media (max-width: 860px) {
-  .request-item { grid-template-columns: 1fr auto; }
+  .request-item { grid-template-columns: minmax(0, 1fr) auto; }
   .request-when, .request-days { grid-column: 1; }
   .request-state { grid-column: 1; }
   .request-action { grid-column: 2; grid-row: 1 / span 3; }
+}
+/* A phone: the action goes under what it acts on rather than beside it. */
+@media (max-width: 480px) {
+  .request-item { grid-template-columns: minmax(0, 1fr); }
+  .request-action { grid-column: 1; grid-row: auto; justify-self: start; }
 }
 
 /* A request's state: icon and word, the same on every page. */
