@@ -2169,10 +2169,9 @@ def export_run(request):
 
     if not who:
         if kind == "pdf":
+            # A printout is the copy somebody is handed, so it is one person.
             messages.error(request, _(
-                "A printable sheet is one person at a time: it is the copy somebody "
-                "is handed, and eleven of them stapled together cannot be handed to "
-                "any one of them. Choose a person, or take the spreadsheet."
+                "A PDF is one person at a time. Choose a person, or take the spreadsheet."
             ))
             return redirect(f"{reverse('timesheets:export-page')}?{request.GET.urlencode()}")
         return export_everybody(request)

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:40+0100\n"
+"POT-Creation-Date: 2026-12-15 06:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -307,7 +307,7 @@ msgstr "Du arbeitest %(days)s Tage pro Woche. Eine volle Woche hat hier %(full)s
 
 #: .\apps\absences\views.py:319 .\apps\organisation\views.py:101
 #: .\apps\timesheets\forms.py:57 .\apps\timesheets\models.py:171
-#: .\apps\timesheets\views.py:2083 .\apps\timesheets\views.py:2199
+#: .\apps\timesheets\views.py:2083 .\apps\timesheets\views.py:2198
 #: .\templates\absences\_absence_when.html:1 .\templates\roster\plan.html:5
 #: .\templates\roster\plan.html:118 .\templates\timesheets\day.html:25
 #, python-format
@@ -2387,7 +2387,7 @@ msgstr "von Hand"
 msgid "rules"
 msgstr "Regeln"
 
-#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2209
+#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2208
 #: .\templates\absences\requests.html:236
 #: .\templates\absences\requests.html:287
 #: .\templates\absences\team_calendar.html:97
@@ -2397,12 +2397,12 @@ msgid "Employee"
 msgstr "Mitarbeiter/in"
 
 #: .\apps\timesheets\export.py:311 .\apps\timesheets\export.py:482
-#: .\apps\timesheets\views.py:2206
+#: .\apps\timesheets\views.py:2205
 msgid "Period"
 msgstr "Zeitraum"
 
 #: .\apps\timesheets\export.py:312 .\apps\timesheets\export.py:448
-#: .\apps\timesheets\views.py:2207
+#: .\apps\timesheets\views.py:2206
 msgid "Exported"
 msgstr "Exportiert"
 
@@ -2754,11 +2754,11 @@ msgstr "%(date)s wurde entsperrt und kann wieder geändert werden."
 msgid "%(date)s was locked."
 msgstr "%(date)s wurde gesperrt."
 
-#: .\apps\timesheets\views.py:2173
-msgid "A printable sheet is one person at a time: it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet."
-msgstr "Ein Ausdruck umfasst immer eine Person. Er ist die Kopie, die jemandem ausgehändigt wird, und elf zusammengeheftete lassen sich niemandem aushändigen. Bitte eine Person auswählen oder die Tabelle nehmen."
+#: .\apps\timesheets\views.py:2174
+msgid "A PDF is one person at a time. Choose a person, or take the spreadsheet."
+msgstr "Ein PDF gibt es nur für eine Person. Wähle eine Person aus oder nimm die Tabelle."
 
-#: .\apps\timesheets\views.py:2202
+#: .\apps\timesheets\views.py:2201
 msgid "everybody"
 msgstr "alle"
 

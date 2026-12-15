@@ -948,8 +948,8 @@ AUDIT = {
         "Ein Ausdruck umfasst immer eine Person. Die Tabelle kann alle auf einmal enthalten.",
     "Both files are built from exactly the figures the timesheet shows, so a printed sheet cannot disagree with the screen it came from. Durations are written hh:mm; the spreadsheet repeats every total as decimal hours in a column of its own, so nobody has to convert.":
         "Beide Dateien entstehen aus genau den Zahlen, die der Stundenzettel anzeigt. Ein Ausdruck kann dem Bildschirm, von dem er stammt, also nicht widersprechen. Dauern stehen als hh:mm. Die Tabelle wiederholt jede Summe zusätzlich als Dezimalstunden in einer eigenen Spalte, damit niemand umrechnen muss.",
-    "A printable sheet is one person at a time: it is the copy somebody is handed, and eleven of them stapled together cannot be handed to any one of them. Choose a person, or take the spreadsheet.":
-        "Ein Ausdruck umfasst immer eine Person. Er ist die Kopie, die jemandem ausgehändigt wird, und elf zusammengeheftete lassen sich niemandem aushändigen. Bitte eine Person auswählen oder die Tabelle nehmen.",
+    "A PDF is one person at a time. Choose a person, or take the spreadsheet.":
+        "Ein PDF gibt es nur für eine Person. Wähle eine Person aus oder nimm die Tabelle.",
     "PDF": "PDF",
     "CSV": "CSV",
     "everybody": "alle",
