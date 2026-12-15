@@ -345,6 +345,8 @@
     let editing = null;      // the row
     let startState = "";     // what the form said when it opened
     let wasManual = false;   // the break was typed over the rules when it opened
+    let openedBreak = null;  // its minutes and reason then, so an untouched one is not posted
+    let openedWhy = "";
     let saving = false;
 
     const controller = window.modalController(dialog, {
@@ -593,6 +595,8 @@
       wasManual = Boolean(breakCell.dataset.break);
       breakAmount.value = wasManual ? H.hhmm(parseInt(breakCell.dataset.break, 10)) : "";
       breakWhy.value = breakCell.dataset.breakReason || "";
+      openedBreak = wasManual ? parseInt(breakCell.dataset.break, 10) : null;
+      openedWhy = breakWhy.value;
       breakAuto.hidden = wasManual;
       breakFields.hidden = !wasManual;
 
@@ -658,11 +662,17 @@
         if (minutes === null || !breakAmount.value.trim()) {
           fail(gettext("The break is not a length. Try 45 or 0:45."), breakAmount, breakError); return;
         }
-        if (!breakWhy.value.trim()) {
-          fail(gettext("Enter a reason for the break you typed."), breakWhy, breakError); return;
+        /* A typed break left as it opened is not posted: an absent break is
+           "unchanged" to save_day, so an override from before reasons were
+           asked for stays saveable when only the times or the note change. */
+        const untouched = wasManual && minutes === openedBreak && breakWhy.value === openedWhy;
+        if (!untouched) {
+          if (!breakWhy.value.trim()) {
+            fail(gettext("Enter a reason for the break you typed."), breakWhy, breakError); return;
+          }
+          changes.breakMinutes = String(minutes);
+          changes.breakWhy = breakWhy.value.trim();
         }
-        changes.breakMinutes = String(minutes);
-        changes.breakWhy = breakWhy.value.trim();
       } else if (wasManual) {
         changes.breakMinutes = "";
         changes.breakWhy = "";
@@ -687,6 +697,9 @@
         saving = false;
         busy(pressed, false);
         if (result.error) {
+          // Closed while the save was on its way: the editor is gone, so the
+          // refusal is said where every other failure is.
+          if (editing !== row) { failedToast(row, result.error); return; }
           // Kept inside the editor, which stays open with what was typed.
           fail(result.error, null, null);
           errorBox.scrollIntoView({ block: "nearest" });
@@ -801,8 +814,7 @@
       const field = select.closest("[data-status-cell]");
       if (field) field.classList.add("is-saving");
       select.setAttribute("aria-busy", "true");
-      if (statusForm.requestSubmit) statusForm.requestSubmit();
-      else statusForm.submit();
+      statusForm.requestSubmit();
     }
 
     /* **A choice, not every option the selection passed over.** A closed native
@@ -813,6 +825,10 @@
     let fromPointer = false;
     table.addEventListener("pointerdown", (event) => {
       fromPointer = Boolean(event.target.closest("[data-status-select]"));
+    });
+    table.addEventListener("keydown", (event) => {
+      // A key after a click (Escape, then an arrow) is a keyboard change again.
+      if (event.target.closest("[data-status-select]")) fromPointer = false;
     });
     table.addEventListener("change", (event) => {
       const select = event.target.closest("[data-status-select]");
