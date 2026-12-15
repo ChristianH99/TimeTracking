@@ -47,9 +47,9 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
     {% endif %}
     {% if balance.sick_days or balance.overtime_days %}
       <p class="help">
-        {% if balance.sick_days %}{% blocktranslate with days=balance.sick_days %}Sick this year: {{ days }} days.{% endblocktranslate %} {% endif %}
-        {% if balance.overtime_days %}{% blocktranslate with days=balance.overtime_days %}Time off in lieu: {{ days }} days.{% endblocktranslate %} {% endif %}
-        {% translate "Neither costs holiday." %}
+        {% if balance.sick_days == 1 %}{% translate "Sick this year: 1 day." %} {% elif balance.sick_days %}{% blocktranslate with days=balance.sick_days %}Sick this year: {{ days }} days.{% endblocktranslate %} {% endif %}
+        {% if balance.overtime_days == 1 %}{% translate "Time off in lieu: 1 day." %} {% elif balance.overtime_days %}{% blocktranslate with days=balance.overtime_days %}Time off in lieu: {{ days }} days.{% endblocktranslate %} {% endif %}
+        {% if balance.sick_days and balance.overtime_days %}{% translate "Neither costs holiday." %}{% else %}{% translate "This costs no holiday." %}{% endif %}
       </p>
     {% endif %}
   </section>

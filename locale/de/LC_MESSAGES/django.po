@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:48+0100\n"
+"POT-Creation-Date: 2026-12-15 06:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3101,9 +3101,17 @@ msgid "If everything waiting is approved, %(left)s days are left."
 msgstr "Wird alles Beantragte genehmigt, bleiben %(left)s Tage übrig."
 
 #: .\templates\absences\mine.html:52
+msgid "Sick this year: 1 day."
+msgstr "Krank in diesem Jahr: 1 Tag."
+
+#: .\templates\absences\mine.html:52
 #, python-format
 msgid "Sick this year: %(days)s days."
 msgstr "Krank in diesem Jahr: %(days)s Tage."
+
+#: .\templates\absences\mine.html:53
+msgid "Time off in lieu: 1 day."
+msgstr "Überstundenausgleich: 1 Tag."
 
 #: .\templates\absences\mine.html:53
 #, python-format
@@ -3113,6 +3121,10 @@ msgstr "Überstundenausgleich: %(days)s Tage."
 #: .\templates\absences\mine.html:54
 msgid "Neither costs holiday."
 msgstr "Beides kostet keinen Urlaub."
+
+#: .\templates\absences\mine.html:54
+msgid "This costs no holiday."
+msgstr "Das kostet keinen Urlaub."
 
 #: .\templates\absences\mine.html:68
 #, python-format
