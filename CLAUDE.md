@@ -746,6 +746,14 @@ Each of these is here because breaking it produces a page that still renders.
   it as a breach would cry wolf on every busy Tuesday in Germany. **The 24-week
   average is the missing half** and it belongs beside `balance.py`, because it
   needs a window that crosses months and contract changes.
+- **The length of a day is judged on its bookings after the break, never on a
+  correction.** `_day_row` hands `limits.for_day` the worked minutes less the
+  correction. A correction is not a booking: nobody knows whether its minutes
+  were worked on that day, in one stretch, or at all, so 8:00 of bookings plus
+  a 0:45 correction must not read as a day over eight hours. It cuts both ways:
+  a negative correction does not hide a ten-hour day. This reverses the earlier
+  rule in `docs/COMPLIANCE.md`, which counted the correction in; the gap it
+  leaves is written down there.
 - **The rest period is measured between the two *instants* a day's work stopped
   and the next day's started**, not between two clock readings — the same rule
   `zones.elapsed_minutes` exists for, and the case where it bites hardest: on the

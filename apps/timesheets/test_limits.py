@@ -316,3 +316,36 @@ def test_the_thresholds_are_the_statute(name):
         "MAXIMUM_DAY_MINUTES": 10 * 60,
         "MINIMUM_REST_MINUTES": 11 * 60,
     }[name]
+
+
+class TestACorrectionIsNotWhatMakesADayLong:
+    """The flag is about the time somebody demonstrably worked, which is the
+    bookings after the break. A correction says nothing about when or in what
+    stretch its minutes were worked, so it neither raises a flag nor hides
+    one."""
+
+    def test_a_correction_does_not_push_a_day_over_eight(self, anna, org):
+        record = _record(
+            anna, dt.date(2025, 9, 2), [((8, 0), (16, 30))],
+            correction_minutes=45, correction_reason="Elternabend vorbereitet",
+        )
+        assert record.worked_minutes > limits.ORDINARY_DAY_MINUTES
+        row = build_month(anna, dt.date(2025, 9, 1))["rows"][1]
+        assert row["limit_level"] == ""
+
+    def test_a_correction_does_not_hide_a_long_day(self, anna, org):
+        _record(
+            anna, dt.date(2025, 9, 2), [((7, 0), (18, 30))],
+            correction_minutes=-90, correction_reason="Fahrtzeit abgezogen",
+        )
+        row = build_month(anna, dt.date(2025, 9, 1))["rows"][1]
+        assert row["limit_level"] == limits.BREACH
+
+    def test_a_day_of_only_a_correction_is_not_judged(self, anna, org):
+        record = DayRecord.objects.create(
+            employee=anna, date=dt.date(2025, 9, 2),
+            correction_minutes=600, correction_reason="Klassenfahrt",
+        )
+        assert record.worked_minutes == 600
+        row = build_month(anna, dt.date(2025, 9, 1))["rows"][1]
+        assert row["limit_level"] == ""

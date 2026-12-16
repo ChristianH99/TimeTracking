@@ -250,9 +250,17 @@ def _day_row(employee, day, facts, settings, rules, today=None):
     # has to be recordable, because the record is the only evidence it happened.
     # The previous date comes out of the same `records` dict, which is fetched
     # one day wider than the window for exactly this.
+    #
+    # **Judged on the recorded times, never on a correction.** A correction is
+    # not a booking (see `DayRecord.correction_minutes`): nobody knows whether
+    # the half hour it adds was worked in one stretch, on this day, or at all,
+    # so it cannot be what makes a day "more than 8 hours". The bookings after
+    # the break are what somebody demonstrably stood through. That cuts both
+    # ways: a ten-hour day stays flagged when a correction takes time off it.
+    recorded = worked - record.correction_minutes if worked is not None else None
     limit_flags = limits.for_day(
         record, records.get(day - dt.timedelta(days=1)),
-        zone_for(employee), worked,
+        zone_for(employee), recorded,
     )
 
     status_pending_note = ""
