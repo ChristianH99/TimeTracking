@@ -1,13 +1,21 @@
 """Asking for time off, and saying you were ill."""
 
 import datetime as dt
+from decimal import Decimal
 
 from django import forms
+from django.utils.formats import get_format
 from django.utils.translation import gettext_lazy as _
 
 from apps.timesheets.fields import IsoDateInput
-from apps.absences.models import Absence, AbsenceKind, BankHoliday, RequestStatus
-from apps.organisation.models import SpecialLeaveType
+from apps.absences.models import Absence, AbsenceKind, Balance, BankHoliday, RequestStatus
+from apps.organisation.models import OrgSettings, SpecialLeaveType
+
+
+def _day_figure(value):
+    """A number of days as people write it: 2, 0,5, 20. No trailing zeros."""
+    text = format(Decimal(value).normalize(), "f")
+    return text.replace(".", get_format("DECIMAL_SEPARATOR"))
 
 
 class AbsenceRequestForm(forms.ModelForm):
@@ -84,6 +92,8 @@ class AbsenceRequestForm(forms.ModelForm):
                     "to book off. Public holidays and days your contract gives no hours "
                     "are not counted."
                 ))
+            if kind == AbsenceKind.SPECIAL and data.get("special_type"):
+                self._refuse_beyond_special(start, end, data)
             clash = self._overlaps(start, end)
             if clash:
                 # Named, because "something overlaps" sent somebody looking
@@ -126,6 +136,57 @@ class AbsenceRequestForm(forms.ModelForm):
                 "%(dates)s is locked, so nothing can be booked across it. Ask a "
                 "manager to unlock it."
             ) % {"dates": ", ".join(day.strftime("%d.%m.%Y") for day in locked[:5])})
+
+    def _refuse_beyond_special(self, start, end, data):
+        """Special leave may not be asked for beyond what is left of that kind.
+
+        Unlike holiday, a special leave type is a fixed number of days for a
+        particular occasion, and a request for more than is left can only be
+        declined; refusing it here says why before a manager has to. What is
+        left is the type's entitlement for the year less what is approved
+        **and** what is still waiting, so that two small requests cannot
+        together ask for more than there is. A request across New Year is
+        checked against each year's own figure for the days in that year.
+        """
+        leave_type = data["special_type"]
+        settings = OrgSettings.current()
+        for year in range(start.year, end.year + 1):
+            first = max(start, dt.date(year, 1, 1))
+            last = min(end, dt.date(year, 12, 31))
+            holidays = BankHoliday.dates_between(first, last)
+            asked = Absence(
+                employee=self.employee, kind=AbsenceKind.SPECIAL, start_date=first,
+                end_date=last, is_half_day=bool(data.get("is_half_day")),
+            ).working_days(holidays)
+            if not asked:
+                continue
+            balance = Balance(self.employee, year, settings)
+            left = next(
+                (row[3] for row in balance.special() if row[0].leave_type_id == leave_type.pk),
+                Decimal("0"),
+            )
+            waiting = self.employee.absences.filter(
+                kind=AbsenceKind.SPECIAL, special_type=leave_type,
+                status=RequestStatus.REQUESTED,
+                start_date__lte=dt.date(year, 12, 31), end_date__gte=dt.date(year, 1, 1),
+            )
+            if self.instance.pk:
+                waiting = waiting.exclude(pk=self.instance.pk)
+            year_holidays = BankHoliday.dates_between(dt.date(year, 1, 1), dt.date(year, 12, 31))
+            for other in waiting:
+                other.start_date = max(other.start_date, dt.date(year, 1, 1))
+                other.end_date = min(other.end_date, dt.date(year, 12, 31))
+                left -= other.working_days(year_holidays)
+            left = max(left, Decimal("0"))
+            if asked > left:
+                self.add_error(None, _(
+                    "You have %(left)s days of %(what)s left in %(year)s, and this "
+                    "asks for %(asked)s. Requests still waiting are already taken off."
+                ) % {
+                    "left": _day_figure(left), "what": leave_type.name,
+                    "year": year, "asked": _day_figure(asked),
+                })
+                return
 
     def _days(self, start, end):
         """Working days in the range — the count, not the entitlement cost.
