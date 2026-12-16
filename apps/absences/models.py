@@ -700,16 +700,48 @@ class Balance:
         warning that appears on 30 March is a warning about something nobody can
         now do anything about.
         """
-        if not self.carried or self.carried.is_forfeited:
+        lapse = self.lapse_date
+        if lapse is None or self.remaining <= 0:
             return None
+        if lapse > dt.date.today() + dt.timedelta(weeks=8):
+            return None
+        return lapse
+
+    def _biting_deadlines(self):
+        """The deadlines that will actually take carried days away, as
+        ``[(date, part)]``. A statutory deadline bites only once the reminder
+        was recorded (``expires_statutory``, the Hinweispflicht); the
+        employer's extra has no such condition. A pot that is empty, or a
+        deadline already past, takes nothing."""
+        carried = self.carried
+        if not carried or carried.is_forfeited:
+            return []
         today = dt.date.today()
-        deadlines = [
-            day for day in (self.carried.statutory_deadline, self.carried.employer_deadline)
-            if day and today <= day <= today + dt.timedelta(weeks=8)
-        ]
-        if not deadlines or self.remaining <= 0:
-            return None
-        return min(deadlines)
+        out = []
+        if (carried.expires_statutory and Decimal(carried.statutory_days) > 0
+                and carried.statutory_deadline >= today):
+            out.append((carried.statutory_deadline, "statutory"))
+        if (carried.employer_deadline and Decimal(carried.employer_days) > 0
+                and carried.employer_deadline >= today):
+            out.append((carried.employer_deadline, "employer"))
+        return out
+
+    @property
+    def lapse_date(self):
+        """The first date on which carried days will really lapse, or ``None``.
+
+        The page says "they lapse" only from this: a deadline that cannot bite
+        is not one to warn an employee about."""
+        deadlines = self._biting_deadlines()
+        return min(day for day, _part in deadlines) if deadlines else None
+
+    @property
+    def only_extra_lapses(self):
+        """Statutory days were carried and will not lapse, but the employer's
+        extra will. Then the sentence names the extra days, not all of them."""
+        parts = {part for _day, part in self._biting_deadlines()}
+        return (parts == {"employer"} and bool(self.carried)
+                and Decimal(self.carried.statutory_days) > 0)
 
     @property
     def notice_is_missing(self):

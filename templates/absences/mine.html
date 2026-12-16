@@ -63,10 +63,16 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
         <p>
           {% if balance.carried_days %}
             {% blocktranslate with days=balance.carried_days year=year|add:"-1" %}{{ days }} days are carried over from {{ year }}.{% endblocktranslate %}
-            {% if balance.expiring_soon %}
+            {% comment %}"Lapse" only where the app will let them lapse: Balance.lapse_date
+            leaves out a statutory deadline with no recorded reminder.{% endcomment %}
+            {% if balance.expiring_soon and balance.only_extra_lapses %}
+              <strong>{% blocktranslate with date=balance.expiring_soon|date:"d.m.Y" %}Use the extra days by {{ date }}, or they lapse.{% endblocktranslate %}</strong>
+            {% elif balance.expiring_soon %}
               <strong>{% blocktranslate with date=balance.expiring_soon|date:"d.m.Y" %}Use them by {{ date }}, or they lapse.{% endblocktranslate %}</strong>
-            {% elif balance.carried.statutory_deadline and balance.carried.expires_statutory %}
-              {% blocktranslate with date=balance.carried.statutory_deadline|date:"d.m.Y" %}They lapse after {{ date }}.{% endblocktranslate %}
+            {% elif balance.lapse_date and balance.only_extra_lapses %}
+              {% blocktranslate with date=balance.lapse_date|date:"d.m.Y" %}The extra days lapse after {{ date }}.{% endblocktranslate %}
+            {% elif balance.lapse_date %}
+              {% blocktranslate with date=balance.lapse_date|date:"d.m.Y" %}They lapse after {{ date }}.{% endblocktranslate %}
             {% else %}
               {% translate "They do not lapse." %}
             {% endif %}

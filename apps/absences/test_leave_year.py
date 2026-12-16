@@ -524,3 +524,48 @@ class TestWhenLeaveExpires:
         balance = Balance(anna, 2026, org)
         assert balance.carried_days == Decimal("0")
         assert balance.entitlement == balance.this_year
+
+
+class TestTheWarningSaysLapseOnlyWhenTheyWill:
+    """Time off used to warn "use them by 31 March, or they lapse" on a
+    statutory deadline that cannot bite, because nobody recorded the reminder.
+    The page may say "lapse" only about days the app will actually take."""
+
+    def _balance(self, org, anna, *, notice, statutory, employer, deadline_in=30):
+        today = dt.date.today()
+        anna.set_hours([8, 8, 8, 8, 8, 0, 0], valid_from=dt.date(today.year - 2, 1, 1))
+        row = LeaveCarryOver.close_year(anna, today.year - 1, org, notice_given_on=notice)
+        deadline = today + dt.timedelta(days=deadline_in)
+        LeaveCarryOver.objects.filter(pk=row.pk).update(
+            statutory_days=statutory, employer_days=employer,
+            statutory_deadline=deadline, employer_deadline=deadline if employer else None,
+        )
+        return Balance(anna, today.year, org)
+
+    def test_no_reminder_no_warning(self, org, anna):
+        balance = self._balance(org, anna, notice=None, statutory=Decimal("5"), employer=Decimal("0"))
+        assert balance.lapse_date is None
+        assert balance.expiring_soon is None
+
+    def test_with_the_reminder_it_warns(self, org, anna):
+        balance = self._balance(org, anna, notice=dt.date.today() - dt.timedelta(days=60),
+                                statutory=Decimal("5"), employer=Decimal("0"))
+        assert balance.expiring_soon == balance.lapse_date
+        assert not balance.only_extra_lapses
+
+    def test_only_the_employers_extra_lapses_without_a_reminder(self, org, anna):
+        balance = self._balance(org, anna, notice=None, statutory=Decimal("5"), employer=Decimal("2"))
+        assert balance.expiring_soon is not None
+        assert balance.only_extra_lapses
+
+    def test_a_far_deadline_is_said_but_not_warned_about(self, org, anna):
+        balance = self._balance(org, anna, notice=dt.date.today(), statutory=Decimal("5"),
+                                employer=Decimal("0"), deadline_in=120)
+        assert balance.lapse_date is not None
+        assert balance.expiring_soon is None
+
+    def test_the_page_follows(self, org, anna, client):
+        self._balance(org, anna, notice=None, statutory=Decimal("5"), employer=Decimal("0"))
+        body = client.get("/absences/").content.decode()
+        assert "or they lapse" not in body
+        assert "They do not lapse." in body
