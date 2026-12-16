@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 21:05+0100\n"
+"POT-Creation-Date: 2026-12-16 21:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6214,6 +6214,10 @@ msgstr "Neuer Vertrag ab %(date)s: %(after)s Stunden an %(after_days)s Tagen pro
 #: .\templates\timesheets\month.html:188
 msgid "Your holiday entitlement changes with the number of working days."
 msgstr "Dein Urlaubsanspruch ändert sich mit der Zahl der Arbeitstage."
+
+#: .\templates\timesheets\month.html:188
+msgid "The holiday entitlement changes with the number of working days."
+msgstr "Der Urlaubsanspruch ändert sich mit der Zahl der Arbeitstage."
 
 #: .\templates\timesheets\month.html:213
 #, python-format

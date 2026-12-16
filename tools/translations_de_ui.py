@@ -177,6 +177,8 @@ UI = {
         "Neuer Vertrag ab %(date)s: %(after)s Stunden an %(after_days)s Tagen pro Woche.",
     "Your holiday entitlement changes with the number of working days.":
         "Dein Urlaubsanspruch ändert sich mit der Zahl der Arbeitstage.",
+    "The holiday entitlement changes with the number of working days.":
+        "Der Urlaubsanspruch ändert sich mit der Zahl der Arbeitstage.",
     "Today": "Heute",
     "Locked. Unlock %(date)s": "Gesperrt. %(date)s entsperren",
     "Not locked. Lock %(date)s again": "Nicht gesperrt. %(date)s wieder sperren",

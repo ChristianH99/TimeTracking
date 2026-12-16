@@ -174,7 +174,7 @@
                       {% blocktranslate with date=row.date|date:"d.m.Y" after=row.contract_change.weekly_hours after_days=row.contract_change.working_days_per_week %}New contract from {{ date }}: {{ after }} hours on {{ after_days }} days a week.{% endblocktranslate %}
                     {% endif %}
                     {% if row.contract_before and row.contract_before.working_days_per_week != row.contract_change.working_days_per_week %}
-                      {% translate "Your holiday entitlement changes with the number of working days." %}
+                      {% if is_own %}{% translate "Your holiday entitlement changes with the number of working days." %}{% else %}{% translate "The holiday entitlement changes with the number of working days." %}{% endif %}
                     {% endif %}
                     {% if row.contract_change.note %}<span class="month-change-said">{{ row.contract_change.note }}</span>{% endif %}
                   </span>
@@ -249,9 +249,9 @@
                   cancelled. A booking of several days links to the Time off
                   page, which is where it can be changed.{% endcomment %}
                   {% if row.absence and not row.status_editable and is_own and not row.absence.closure_id %}
-                    <a class="status-static" href="{% url 'absences:mine' %}?year={{ row.date|date:'Y' }}">{% include "timesheets/_absence_tag.html" %}<span class="sr-only">{% translate "Change on the Time off page" %}</span></a>
+                    <a class="status-static" href="{% url 'absences:mine' %}?year={{ row.date|date:'Y' }}"{% if row.status_refusal %} title="{{ row.status_refusal }}"{% endif %}>{% include "timesheets/_absence_tag.html" %}<span class="sr-only">{% translate "Change on the Time off page" %}</span></a>
                   {% else %}
-                    <span class="status-static">{% include "timesheets/_absence_tag.html" %}</span>
+                    <span class="status-static"{% if row.status_refusal %} title="{{ row.status_refusal }}"{% endif %}>{% include "timesheets/_absence_tag.html" %}</span>
                   {% endif %}
                   {% if row.status_refusal %}<span class="sr-only">{{ row.status_refusal }}</span>{% endif %}
                 {% endif %}
