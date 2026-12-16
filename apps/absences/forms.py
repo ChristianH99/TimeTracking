@@ -31,6 +31,7 @@ class AbsenceRequestForm(forms.ModelForm):
     def __init__(self, *args, employee=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.employee = employee
+        self.clash = None  # the absence these dates overlap, when refused for it
         # The three an employee may *ask* for. Sickness is not a request and has
         # its own form; a closure is the employer's to declare.
         self.fields["kind"].choices = [
@@ -83,10 +84,27 @@ class AbsenceRequestForm(forms.ModelForm):
                     "to book off. Public holidays and days your contract gives no hours "
                     "are not counted."
                 ))
-            if self._overlaps(start, end):
+            clash = self._overlaps(start, end)
+            if clash:
+                # Named, because "something overlaps" sent somebody looking
+                # through two years for it. The views add a link to it.
+                self.clash = clash
+                if clash.start_date == clash.end_date:
+                    when = clash.start_date.strftime("%d.%m.%Y")
+                else:
+                    when = _("%(start)s to %(end)s") % {
+                        "start": clash.start_date.strftime("%d.%m.%Y"),
+                        "end": clash.end_date.strftime("%d.%m.%Y"),
+                    }
                 self.add_error(None, _(
-                    "You already have time off recorded that overlaps these dates."
-                ))
+                    "These dates overlap an absence you already have: %(what)s, "
+                    "%(when)s, %(state)s."
+                ) % {
+                    "what": clash.special_type.name if clash.special_type_id
+                    else clash.get_kind_display(),
+                    "when": when,
+                    "state": clash.get_status_display(),
+                })
         return data
 
     def _refuse_locked_dates(self, start, end):
@@ -136,7 +154,7 @@ class AbsenceRequestForm(forms.ModelForm):
         ).filter(start_date__lte=end, end_date__gte=start)
         if self.instance.pk:
             existing = existing.exclude(pk=self.instance.pk)
-        return existing.exists()
+        return existing.select_related("special_type").order_by("start_date").first()
 
 
 class SickForm(forms.ModelForm):
@@ -178,6 +196,7 @@ class SickForm(forms.ModelForm):
     def __init__(self, *args, employee=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.employee = employee
+        self.clash = None  # the absence these dates overlap, when refused for it
         self.fields["is_half_day"].required = False
 
     def clean(self):

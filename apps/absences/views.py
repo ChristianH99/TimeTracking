@@ -32,6 +32,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dates import MONTHS, WEEKDAYS_ABBR
 from django.utils.formats import date_format
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -430,11 +431,11 @@ def book(request):
         form = AbsenceRequestForm(data, employee=employee)
 
     if not form.is_valid():
-        messages.error(request, _("Not sent: %(why)s") % {
+        messages.error(request, with_clash_link(request, form, _("Not sent: %(why)s") % {
             "why": " ".join(
                 message for errors in form.errors.values() for message in errors
             ),
-        })
+        }))
         return redirect(back)
 
     absence = form.save(commit=False)
@@ -454,6 +455,21 @@ def book(request):
         ))
     warn_about_times(request, absence)
     return redirect(back)
+
+
+def with_clash_link(request, form, text):
+    """The refusal, plus a link to the absence it clashed with.
+
+    Only to somebody's own Time off: that is the page that shows the booking
+    and lets it be withdrawn. The link opens the year the booking starts in,
+    because a clash in January seen from December is on the next year's page.
+    The text is escaped; only the link is markup.
+    """
+    clash = getattr(form, "clash", None)
+    if clash is None or clash.employee.user_id is None or clash.employee.user_id != request.user.id:
+        return text
+    url = f"{reverse('absences:mine')}?year={clash.start_date.year}"
+    return format_html('{} <a href="{}">{}</a>', text, url, _("Show it on Time off"))
 
 
 def warn_about_times(request, absence):

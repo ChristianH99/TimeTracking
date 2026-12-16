@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 19:57+0100\n"
+"POT-Creation-Date: 2026-12-16 20:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -97,45 +97,56 @@ msgstr "Bitte begründen. Eine Verlängerung, die niemand erklären kann, kann a
 msgid "Those days have already lapsed. Grant new days instead: moving the deadline now would erase the record of when they went."
 msgstr "Diese Tage sind schon verfallen. Gewähre stattdessen neue Tage: Wenn du die Frist jetzt verschiebst, geht die Aufzeichnung verloren, wann sie verfallen sind."
 
-#: .\apps\absences\forms.py:52
+#: .\apps\absences\forms.py:53
 msgid "Choose a kind"
 msgstr "Wähle eine Art"
 
-#: .\apps\absences\forms.py:60 .\apps\absences\forms.py:187
+#: .\apps\absences\forms.py:61 .\apps\absences\forms.py:206
 #: .\apps\absences\models.py:228 .\apps\absences\models.py:331
 msgid "The end is before the start."
 msgstr "Das Ende liegt vor dem Anfang."
 
-#: .\apps\absences\forms.py:64
+#: .\apps\absences\forms.py:65
 msgid "Say which special leave this is."
 msgstr "Bitte angeben, um welchen Sonderurlaub es sich handelt."
 
-#: .\apps\absences\forms.py:70
+#: .\apps\absences\forms.py:71
 msgid "A half day is one date. Ask for the whole days as one request and the half day as another."
 msgstr "Ein halber Tag ist ein einzelnes Datum. Beantrage die ganzen Tage als einen Antrag und den halben Tag als einen zweiten."
 
-#: .\apps\absences\forms.py:82
+#: .\apps\absences\forms.py:83
 msgid "You are not due to work on any of those days, so there is nothing to book off. Public holidays and days your contract gives no hours are not counted."
 msgstr "An keinem dieser Tage bist du zur Arbeit eingeteilt, es gibt also nichts freizunehmen. Feiertage und Tage, für die dein Vertrag keine Stunden vorsieht, werden nicht gezählt."
 
-#: .\apps\absences\forms.py:88
-msgid "You already have time off recorded that overlaps these dates."
-msgstr "Für diesen Zeitraum ist bei dir bereits eine Abwesenheit eingetragen."
+#: .\apps\absences\forms.py:95 .\apps\absences\views.py:320
+#: .\apps\organisation\views.py:101 .\apps\timesheets\forms.py:57
+#: .\apps\timesheets\models.py:171 .\apps\timesheets\views.py:2088
+#: .\apps\timesheets\views.py:2203 .\templates\absences\_absence_when.html:1
+#: .\templates\roster\plan.html:5 .\templates\roster\plan.html:118
+#: .\templates\timesheets\day.html:25
+#, python-format
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s bis %(end)s"
 
-#: .\apps\absences\forms.py:108
+#: .\apps\absences\forms.py:100
+#, python-format
+msgid "These dates overlap an absence you already have: %(what)s, %(when)s, %(state)s."
+msgstr "Diese Tage überschneiden sich mit einer Abwesenheit, die du schon hast: %(what)s, %(when)s, %(state)s."
+
+#: .\apps\absences\forms.py:126
 #, python-format
 msgid "%(dates)s is locked, so nothing can be booked across it. Ask a manager to unlock it."
 msgstr "%(dates)s ist gesperrt, dort kann nichts eingetragen werden. Bitte deinen Vorgesetzten, den Tag zu entsperren."
 
-#: .\apps\absences\forms.py:190
+#: .\apps\absences\forms.py:209
 msgid "A half day is one date."
 msgstr "Ein halber Tag ist ein einzelnes Datum."
 
-#: .\apps\absences\forms.py:225 .\apps\absences\models.py:313
+#: .\apps\absences\forms.py:244 .\apps\absences\models.py:313
 msgid "reply"
 msgstr "Antwort"
 
-#: .\apps\absences\forms.py:233
+#: .\apps\absences\forms.py:252
 msgid "Say why. Somebody whose time off is declined without a reason has to come and ask for one."
 msgstr "Bitte begründen. Wer eine Absage ohne Grund bekommt, muss nachfragen kommen."
 
@@ -300,135 +311,130 @@ msgstr "Ein halber Tag ist ein einzelnes Datum. Erfasse die ganzen Tage als eine
 msgid "Only special leave names a leave type."
 msgstr "Nur Sonderurlaub nennt eine Urlaubsart."
 
-#: .\apps\absences\views.py:89
+#: .\apps\absences\views.py:90
 #, python-format
 msgid "You work %(days)s days a week. A full week here is %(full)s days with %(entitlement)s days of holiday a year, and you get your share of it. This year is worth %(this_year)s days, counted from every contract in force this year. Days carried over are included. Weekends, public holidays and days you do not work never cost holiday."
 msgstr "Du arbeitest %(days)s Tage pro Woche. Eine volle Woche hat hier %(full)s Tage mit %(entitlement)s Urlaubstagen im Jahr, und du bekommst deinen Anteil davon. Dieses Jahr sind es %(this_year)s Tage, berechnet aus allen Verträgen, die in diesem Jahr galten. Übertragene Tage sind enthalten. Wochenenden, Feiertage und Tage, an denen du nicht arbeitest, kosten nie Urlaub."
 
-#: .\apps\absences\views.py:319 .\apps\organisation\views.py:101
-#: .\apps\timesheets\forms.py:57 .\apps\timesheets\models.py:171
-#: .\apps\timesheets\views.py:2085 .\apps\timesheets\views.py:2200
-#: .\templates\absences\_absence_when.html:1 .\templates\roster\plan.html:5
-#: .\templates\roster\plan.html:118 .\templates\timesheets\day.html:25
-#, python-format
-msgid "%(start)s to %(end)s"
-msgstr "%(start)s bis %(end)s"
-
-#: .\apps\absences\views.py:359
+#: .\apps\absences\views.py:360
 msgid "This day has been locked and nothing can be booked on it."
 msgstr "Dieser Tag ist gesperrt; darauf lässt sich nichts buchen."
 
-#: .\apps\absences\views.py:361
+#: .\apps\absences\views.py:362
 msgid "You are not due to work on this day."
 msgstr "An diesem Tag bist du nicht eingeteilt."
 
-#: .\apps\absences\views.py:433
+#: .\apps\absences\views.py:434
 #, python-format
 msgid "Not sent: %(why)s"
 msgstr "Nicht gesendet: %(why)s"
 
-#: .\apps\absences\views.py:447
+#: .\apps\absences\views.py:448
 msgid "Your sickness was sent to your manager. Until it is approved, no hours are credited for it. Sickness never costs holiday."
 msgstr "Deine Krankmeldung ist bei deinem Vorgesetzten. Bis sie genehmigt ist, werden dafür keine Stunden gutgeschrieben. Krankheit kostet nie Urlaub."
 
-#: .\apps\absences\views.py:452
+#: .\apps\absences\views.py:453
 msgid "Your request was sent to your manager. The days only count once it is approved."
 msgstr "Dein Antrag ist bei deinem Vorgesetzten. Die Tage zählen erst, wenn er genehmigt ist."
 
-#: .\apps\absences\views.py:470
+#: .\apps\absences\views.py:472
+msgid "Show it on Time off"
+msgstr "Unter Abwesenheit ansehen"
+
+#: .\apps\absences\views.py:486
 #, python-format
 msgid "There are worked times on %(dates)s. If you were not at work, remove them on the timesheet."
 msgstr "Am %(dates)s sind gearbeitete Zeiten eingetragen. Wenn du nicht bei der Arbeit warst, entferne sie im Stundenzettel."
 
-#: .\apps\absences\views.py:497
+#: .\apps\absences\views.py:513
 msgid "That is not something you can withdraw."
 msgstr "Das kannst du nicht zurückziehen."
 
-#: .\apps\absences\views.py:503
+#: .\apps\absences\views.py:519
 msgid "The request was withdrawn."
 msgstr "Der Antrag wurde zurückgezogen."
 
-#: .\apps\absences\views.py:510
+#: .\apps\absences\views.py:526
 msgid "Your manager has been asked to cancel it. Until they decide, it stays approved: the days stay booked and the hours stay credited."
 msgstr "Dein Vorgesetzter wurde um die Rücknahme gebeten. Bis er entscheidet, bleibt es genehmigt: Die Tage bleiben gebucht und die Stunden gutgeschrieben."
 
-#: .\apps\absences\views.py:516 .\apps\timesheets\views.py:1685
+#: .\apps\absences\views.py:532 .\apps\timesheets\views.py:1685
 msgid "You have already asked for that to be cancelled."
 msgstr "Du hast die Rücknahme bereits beantragt."
 
-#: .\apps\absences\views.py:519
+#: .\apps\absences\views.py:535
 msgid "That has already been decided."
 msgstr "Darüber wurde bereits entschieden."
 
-#: .\apps\absences\views.py:693
+#: .\apps\absences\views.py:709
 msgid "Not a working day for this person."
 msgstr "An diesem Tag ist die Person nicht eingeteilt."
 
-#: .\apps\absences\views.py:914
+#: .\apps\absences\views.py:930
 msgid "That request has already been decided."
 msgstr "Über diesen Antrag wurde bereits entschieden."
 
-#: .\apps\absences\views.py:919
+#: .\apps\absences\views.py:935
 msgid "That could not be saved."
 msgstr "Das konnte nicht gespeichert werden."
 
-#: .\apps\absences\views.py:934
+#: .\apps\absences\views.py:950
 #, python-format
 msgid "%(who)s’s absence was cancelled."
 msgstr "Die Abwesenheit von %(who)s wurde zurückgenommen."
 
-#: .\apps\absences\views.py:937
+#: .\apps\absences\views.py:953
 #, python-format
 msgid "%(who)s’s absence stays booked, and they were told why."
 msgstr "Die Abwesenheit von %(who)s bleibt bestehen, mit Begründung."
 
-#: .\apps\absences\views.py:943
+#: .\apps\absences\views.py:959
 #, python-format
 msgid "%(who)s’s time off was approved."
 msgstr "Die Abwesenheit von %(who)s wurde genehmigt."
 
-#: .\apps\absences\views.py:946
+#: .\apps\absences\views.py:962
 #, python-format
 msgid "%(who)s’s request was declined and they were told why."
 msgstr "Der Antrag von %(who)s wurde abgelehnt, mit Begründung."
 
-#: .\apps\absences\views.py:1068
+#: .\apps\absences\views.py:1084
 #, python-format
 msgid "%(count)s people are carrying days into %(next_year)s."
 msgstr "%(count)s Personen nehmen Resttage mit in das Jahr %(next_year)s."
 
-#: .\apps\absences\views.py:1074
+#: .\apps\absences\views.py:1090
 msgid "No reminder date was recorded, so the statutory days are treated as not expiring. Tell each person what they have left and that it will lapse, then record the date here."
 msgstr "Es wurde kein Hinweisdatum erfasst, daher gelten die gesetzlichen Tage als nicht verfallend. Teile jeder Person mit, wie viele Tage offen sind und dass diese verfallen, und trage das Datum hier ein."
 
-#: .\apps\absences\views.py:1079
+#: .\apps\absences\views.py:1095
 #, python-format
 msgid "Nobody has days left over from %(year)s."
 msgstr "Aus %(year)s sind bei niemandem Tage offen geblieben."
 
-#: .\apps\absences\views.py:1099
+#: .\apps\absences\views.py:1115
 #, python-format
 msgid "The deadline is %(date)s and it has not passed. Those days are still theirs to take."
 msgstr "Die Frist ist der %(date)s und noch nicht abgelaufen. Diese Tage stehen weiterhin zu."
 
-#: .\apps\absences\views.py:1107
+#: .\apps\absences\views.py:1123
 #, python-format
 msgid "%(count)s people lost carried-over days, and each row records what went and when."
 msgstr "Bei %(count)s Personen sind übertragene Tage verfallen; jede Zeile hält fest, wie viele und wann."
 
-#: .\apps\absences\views.py:1111
+#: .\apps\absences\views.py:1127
 msgid "There was nothing left to lapse."
 msgstr "Es war nichts mehr da, was verfallen konnte."
 
-#: .\apps\absences\views.py:1137
+#: .\apps\absences\views.py:1153
 msgid "The reminder date was recorded."
 msgstr "Das Hinweisdatum wurde erfasst."
 
-#: .\apps\absences\views.py:1139
+#: .\apps\absences\views.py:1155
 msgid "No new date was given, so nothing was changed."
 msgstr "Es wurde kein neues Datum angegeben, daher wurde nichts geändert."
 
-#: .\apps\absences\views.py:1148
+#: .\apps\absences\views.py:1164
 #, python-format
 msgid "%(who)s’s deadline was moved, and the reason recorded."
 msgstr "Die Frist von %(who)s wurde verschoben, mit Begründung."
@@ -2392,7 +2398,7 @@ msgstr "von Hand"
 msgid "rules"
 msgstr "Regeln"
 
-#: .\apps\timesheets\export.py:320 .\apps\timesheets\views.py:2210
+#: .\apps\timesheets\export.py:320 .\apps\timesheets\views.py:2213
 #: .\templates\absences\requests.html:236
 #: .\templates\absences\requests.html:287
 #: .\templates\absences\team_calendar.html:97
@@ -2402,12 +2408,12 @@ msgid "Employee"
 msgstr "Mitarbeiter/in"
 
 #: .\apps\timesheets\export.py:321 .\apps\timesheets\export.py:492
-#: .\apps\timesheets\views.py:2207
+#: .\apps\timesheets\views.py:2210
 msgid "Period"
 msgstr "Zeitraum"
 
 #: .\apps\timesheets\export.py:322 .\apps\timesheets\export.py:458
-#: .\apps\timesheets\views.py:2208
+#: .\apps\timesheets\views.py:2211
 msgid "Exported"
 msgstr "Exportiert"
 
@@ -2710,64 +2716,64 @@ msgstr "Dein Vorgesetzter wurde um die Rücknahme für %(date)s gebeten. Bis zur
 msgid "%(date)s has no status any more."
 msgstr "%(date)s hat keinen Status mehr."
 
-#: .\apps\timesheets\views.py:1735
+#: .\apps\timesheets\views.py:1737
 #, python-format
 msgid "%(date)s could not be saved: %(why)s"
 msgstr "%(date)s konnte nicht gespeichert werden: %(why)s"
 
-#: .\apps\timesheets\views.py:1755
+#: .\apps\timesheets\views.py:1758
 #, python-format
 msgid "%(status)s on %(date)s is requested and waits for a decision."
 msgstr "%(status)s am %(date)s ist beantragt und wartet auf eine Entscheidung."
 
-#: .\apps\timesheets\views.py:1757
+#: .\apps\timesheets\views.py:1760
 #, python-format
 msgid "%(date)s was recorded as %(status)s."
 msgstr "%(date)s wurde als %(status)s eingetragen."
 
-#: .\apps\timesheets\views.py:1835
+#: .\apps\timesheets\views.py:1838
 #, python-format
 msgid "There is more than one day with an In and no Out: %(dates)s. Only one stretch can be left open at a time, or Clock out has no way of knowing which one it ended."
 msgstr "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen: %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet."
 
-#: .\apps\timesheets\views.py:1959
+#: .\apps\timesheets\views.py:1962
 msgid "Nobody was ticked, so nothing was changed."
 msgstr "Es war niemand angehakt, es wurde also nichts geändert."
 
-#: .\apps\timesheets\views.py:1970
+#: .\apps\timesheets\views.py:1973
 #, python-format
 msgid "%(count)s day was unlocked."
 msgid_plural "%(count)s days were unlocked."
 msgstr[0] "%(count)s Tag wurde entsperrt."
 msgstr[1] "%(count)s Tage wurden entsperrt."
 
-#: .\apps\timesheets\views.py:1983
+#: .\apps\timesheets\views.py:1986
 #, python-format
 msgid "%(names)s still have time off waiting for a decision in that month. Decide it first: approving it afterwards would change hours the month had already been signed off on."
 msgstr "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden. Eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde."
 
-#: .\apps\timesheets\views.py:1993
+#: .\apps\timesheets\views.py:1996
 #, python-format
 msgid "%(count)s day was locked."
 msgid_plural "%(count)s days were locked."
 msgstr[0] "%(count)s Tag wurde gesperrt."
 msgstr[1] "%(count)s Tage wurden gesperrt."
 
-#: .\apps\timesheets\views.py:2015
+#: .\apps\timesheets\views.py:2018
 #, python-format
 msgid "%(date)s was unlocked and can be changed again."
 msgstr "%(date)s wurde entsperrt und kann wieder geändert werden."
 
-#: .\apps\timesheets\views.py:2020
+#: .\apps\timesheets\views.py:2023
 #, python-format
 msgid "%(date)s was locked."
 msgstr "%(date)s wurde gesperrt."
 
-#: .\apps\timesheets\views.py:2176
+#: .\apps\timesheets\views.py:2179
 msgid "A PDF is one person at a time. Choose a person, or take the spreadsheet."
 msgstr "Ein PDF gibt es nur für eine Person. Wähle eine Person aus oder nimm die Tabelle."
 
-#: .\apps\timesheets\views.py:2203
+#: .\apps\timesheets\views.py:2206
 msgid "everybody"
 msgstr "alle"
 

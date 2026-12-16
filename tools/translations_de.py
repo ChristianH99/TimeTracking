@@ -39,8 +39,9 @@ SINGULAR = {
     "—": "—",
     "The end is before the start.": "Das Ende liegt vor dem Anfang.",
     "Say which special leave this is.": "Bitte angeben, um welchen Sonderurlaub es sich handelt.",
-    "You already have time off recorded that overlaps these dates.":
-        "Für diesen Zeitraum ist bei dir bereits eine Abwesenheit eingetragen.",
+    "These dates overlap an absence you already have: %(what)s, %(when)s, %(state)s.":
+        "Diese Tage überschneiden sich mit einer Abwesenheit, die du schon hast: %(what)s, %(when)s, %(state)s.",
+    "Show it on Time off": "Unter Abwesenheit ansehen",
     "reply": "Antwort",
     "Say why. Somebody whose time off is declined without a reason has to come and ask for one.":
         "Bitte begründen. Wer eine Absage ohne Grund bekommt, muss nachfragen kommen.",

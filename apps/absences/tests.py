@@ -805,3 +805,39 @@ class TestTheOneDoorForAsking:
             "start_date": "2027-03-01", "end_date": "2027-03-02",
         })
         assert response["Location"].endswith("?year=2027")
+
+
+class TestAnOverlapNamesWhatItClashesWith:
+    """"Something overlaps" sent somebody looking through two years for it.
+    The refusal names the booking and links to the year it is in."""
+
+    def test_the_refusal_names_the_booking_and_links_to_its_year(self, org, anna, client, monday):
+        start = monday + dt.timedelta(days=400)
+        Absence.objects.create(employee=anna, kind=AbsenceKind.HOLIDAY,
+                               start_date=start, end_date=start + dt.timedelta(days=1),
+                               status=RequestStatus.REQUESTED)
+        response = client.post("/absences/book/", {
+            "kind": AbsenceKind.HOLIDAY,
+            "start_date": start.isoformat(),
+            "end_date": start.isoformat(),
+            "reason": "",
+        }, follow=True)
+        text = " ".join(str(m) for m in response.context["messages"])
+        assert start.strftime("%d.%m.%Y") in text
+        assert "Holiday" in text
+        assert f'href="/absences/?year={start.year}"' in text
+        assert anna.absences.count() == 1, "refused, nothing new written"
+
+    def test_the_text_around_the_link_is_escaped(self, org, anna, client, monday):
+        from apps.organisation.models import SpecialLeaveType
+        start = monday + dt.timedelta(days=30)
+        kind = SpecialLeaveType.objects.create(name="<b>Umzug</b>")
+        Absence.objects.create(employee=anna, kind=AbsenceKind.SPECIAL, special_type=kind,
+                               start_date=start, end_date=start, status=RequestStatus.APPROVED)
+        response = client.post("/absences/book/", {
+            "kind": AbsenceKind.HOLIDAY, "start_date": start.isoformat(),
+            "end_date": start.isoformat(), "reason": "",
+        }, follow=True)
+        body = response.content.decode()
+        assert "&lt;b&gt;Umzug&lt;/b&gt;" in body
+        assert "<b>Umzug</b>" not in body

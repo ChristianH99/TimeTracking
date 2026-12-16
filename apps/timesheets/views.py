@@ -1732,12 +1732,15 @@ def set_status(request, pk, date):
             # would still have withdrawn the one that was there, so a mistyped
             # correction would silently clear the day.
             transaction.set_rollback(True)
-            messages.error(request, _("%(date)s could not be saved: %(why)s") % {
+            from apps.absences.views import with_clash_link
+            messages.error(request, with_clash_link(request, form, _(
+                "%(date)s could not be saved: %(why)s"
+            ) % {
                 "date": the_date.strftime("%d.%m.%Y"),
                 "why": " ".join(
                     message for errors in form.errors.values() for message in errors
                 ),
-            })
+            }))
             return redirect(back)
 
         absence = form.save(commit=False)
