@@ -50,11 +50,11 @@
   Not a row of dashboard tiles: three facts in a line.{% endcomment %}
   <dl class="facts month-facts">
     <div class="fact">
-      <dt class="fact-label">{% translate "Hours balance" %}{% include "_tip.html" with label=_("Hours balance") text=_("All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed.") %}</dt>
+      <dt class="fact-label">{% if is_finished %}{% blocktranslate with date=month_end|date:"d.m.Y" %}Balance on {{ date }}{% endblocktranslate %}{% else %}{% translate "Balance today" %}{% endif %}{% include "_tip.html" with label=_("Balance") text=_("All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.") %}</dt>
       <dd class="fact-value"><span class="saldo{% if balance_to_date < 0 %} saldo--short{% elif balance_to_date > 0 %} saldo--over{% endif %}" data-total-running>{{ balance_to_date|hhmm_signed }}</span></dd>
     </div>
     <div class="fact">
-      <dt class="fact-label">{% if is_finished %}{% translate "This month" %}{% else %}{% translate "This month so far" %}{% endif %}{% include "_tip.html" with label=_("This month") text=_("Hours worked this month minus the target of the days so far.") %}</dt>
+      <dt class="fact-label">{% if is_finished %}{% translate "Difference this month" %}{% else %}{% translate "Difference this month so far" %}{% endif %}{% include "_tip.html" with label=_("Difference this month") text=_("The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added.") %}</dt>
       <dd class="fact-value"><span class="saldo{% if difference < 0 %} saldo--short{% elif difference > 0 %} saldo--over{% endif %}" data-total-saldo>{{ difference|hhmm_signed }}</span></dd>
     </div>
     {% if can_enter %}
@@ -70,7 +70,7 @@
 
   {% if opening %}
     <p class="help month-opening">
-      {% blocktranslate with amount=opening|hhmm_signed date=opening_on|date:"d.m.Y" %}The hours balance includes {{ amount }} carried over on {{ date }}.{% endblocktranslate %}
+      {% blocktranslate with amount=opening|hhmm_signed date=opening_on|date:"d.m.Y" %}The balance includes {{ amount }} carried over on {{ date }}.{% endblocktranslate %}
     </p>
   {% endif %}
 

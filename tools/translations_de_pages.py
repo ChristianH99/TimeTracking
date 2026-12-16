@@ -455,7 +455,6 @@ PAGES = {
     "Bookings": "Zeiten",
     "Actual": "Gearbeitet",
     "Supposed": "Soll",
-    "Saldo": "Saldo",
     "Running": "Laufend",
     "Comment": "Notiz",
     "So far": "Bis heute",

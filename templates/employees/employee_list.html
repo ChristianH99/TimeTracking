@@ -40,7 +40,7 @@
               <th scope="col">{% translate "Working week" %}{% include "_tip.html" with label=_("Working week") text=_("The days the contract gives hours to, and the hours a week.") %}</th>
               {% blocktranslate with days=settings.full_time_days_per_week leave=settings.full_time_leave_days asvar leave_tip %}Days off in a full year of this contract. A week of {{ days }} days carries {{ leave }} days; everybody gets that share, by the days they work.{% endblocktranslate %}
               <th scope="col">{% translate "Leave a year" %}{% include "_tip.html" with label=_("Leave a year") text=leave_tip %}</th>
-              <th scope="col" class="numeric">{% translate "Saldo" %}{% include "_tip.html" with label=_("Saldo") text=_("Hours worked minus hours due since they started. Plus means they are owed time.") %}</th>
+              <th scope="col" class="numeric">{% translate "Balance today" %}{% include "_tip.html" with label=_("Balance today") text=_("Hours worked minus hours due since they started. Plus means they are owed time.") %}</th>
               <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
             </tr>
           </thead>

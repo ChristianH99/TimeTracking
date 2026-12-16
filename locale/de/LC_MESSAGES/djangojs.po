@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:41+0100\n"
+"POT-Creation-Date: 2026-12-16 20:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -65,7 +65,7 @@ msgstr[1] "%(month)s für %(count)s Personen sperren?"
 msgid "Lock month"
 msgstr "Monat sperren"
 
-#: .\static\js\roster_plan.js:76 .\static\js\timesheet_month.js:587
+#: .\static\js\roster_plan.js:76 .\static\js\timesheet_month.js:591
 msgid "%(start)s to %(end)s"
 msgstr "%(start)s bis %(end)s"
 
@@ -152,15 +152,15 @@ msgstr "OK"
 msgid "Continue"
 msgstr "Weiter"
 
-#: .\static\js\shell.js:414 .\static\js\shell.js:595
+#: .\static\js\shell.js:414 .\static\js\shell.js:599
 msgid "Dismiss"
 msgstr "Schließen"
 
-#: .\static\js\shell.js:738
+#: .\static\js\shell.js:742
 msgid "Copied"
 msgstr "Kopiert"
 
-#: .\static\js\shell.js:739 .\static\js\shell.js:744
+#: .\static\js\shell.js:743 .\static\js\shell.js:748
 msgid "Press Ctrl-C"
 msgstr "Strg-C drücken"
 
@@ -245,22 +245,22 @@ msgstr "Kommen und Gehen in Zeile %s sind dieselbe Uhrzeit."
 msgid "Two of the times overlap, so that time would count twice. Change one of them."
 msgstr "Zwei Zeiten überschneiden sich, die Zeit würde also doppelt zählen. Ändere eine davon."
 
-#: .\static\js\timesheet_month.js:663
+#: .\static\js\timesheet_month.js:668
 msgid "The break is not a length. Try 45 or 0:45."
 msgstr "Die Pause ist keine Dauer. Versuch 45 oder 0:45."
 
-#: .\static\js\timesheet_month.js:671
+#: .\static\js\timesheet_month.js:676
 msgid "Enter a reason for the break you typed."
 msgstr "Gib einen Grund für die eingetragene Pause an."
 
-#: .\static\js\timesheet_month.js:683
+#: .\static\js\timesheet_month.js:688
 msgid "The correction is not a length. Try 0:30 or -0:15."
 msgstr "Die Korrektur ist keine Dauer. Versuch 0:30 oder -0:15."
 
-#: .\static\js\timesheet_month.js:686
+#: .\static\js\timesheet_month.js:691
 msgid "Enter a reason for the correction."
 msgstr "Gib einen Grund für die Korrektur an."
 
-#: .\static\js\timesheet_month.js:695
+#: .\static\js\timesheet_month.js:700
 msgid "Saving"
 msgstr "Wird gespeichert"

@@ -459,9 +459,13 @@ window.ttIcon = function ttIcon(name, label) {
     if (!owner) return;
     const gap = 8;
     const at = owner.getBoundingClientRect();
+    // Above or below the whole fact, not just the "?": the figure a tip
+    // explains sits right under its label, and a bubble over it hides the
+    // very number somebody opened the tip to understand.
+    const span = (owner.closest(".fact") || owner).getBoundingClientRect();
     const box = bubble.getBoundingClientRect();
-    const roomBelow = window.innerHeight - at.bottom;
-    let top = roomBelow >= box.height + gap ? at.bottom + gap : at.top - box.height - gap;
+    const roomBelow = window.innerHeight - span.bottom;
+    let top = roomBelow >= box.height + gap ? span.bottom + gap : span.top - box.height - gap;
     top = Math.max(gap, Math.min(top, window.innerHeight - box.height - gap));
     let left = at.left + at.width / 2 - box.width / 2;
     left = Math.max(gap, Math.min(left, window.innerWidth - box.width - gap));

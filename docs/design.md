@@ -267,6 +267,16 @@ timesheet, Time off, history, getting around. A manager adds the roster, the
 team pages, employees and export; staff add the settings; a superuser adds
 single sign-on. Tested per role in `apps/timesheets/test_ui.py`.
 
+**D29. Three balance figures, three names.** One word, Saldo, stood on three
+numbers: the column, the figure above the table and the month's own figure. On
+a past month the figure above the table is the balance at that month's end, not
+today's, and a reader took the three for one number that disagreed with itself.
+Now the column is **Saldo**; a single figure says which point of it it is
+(**Saldo heute**, or **Saldo am 30.11.2026** on a finished month); and the
+month's figure is **Plus/Minus im Monat**, because it is the Plus/Minus column
+added up. A toggletip inside a `.fact` opens below or above the whole fact,
+never over the figure it explains (`shell.js`).
+
 **D28. No dashes as punctuation, in English either.** Model labels, help texts,
 choices and messages were reworded, with migrations that change labels only and
 emit no SQL. A page `<title>` separates with a middle dot. New audit notes
@@ -544,7 +554,9 @@ One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
 | `counted_minutes`: worked after break, with correction | Actual / Ist | Worked / Gearbeitet | "Ist" is accounting jargon |
 | `contracted_minutes`: the contract's hours for the day less what an approved absence credits | Supposed / Soll | Target / Soll | The team's own word (D19); "Planned" was rejected because it reads as the roster |
 | Day saldo: worked minus target | Saldo / Saldo | Difference / Plus/Minus | The team's own word (D19) |
-| Running saldo / `hours_balance` | Running / Laufend; Hours balance / Stundensaldo | Balance, Hours balance / Saldo | The team's own word (D19; replaces "Stundenkonto") |
+| Running saldo / `hours_balance`, the column | Running / Laufend; Hours balance / Stundensaldo | Balance / Saldo | The team's own word (D19; replaces "Stundenkonto") |
+| The balance as one figure (timesheet top, team, people, employee page) | Hours balance / Saldo | Balance today / Saldo heute; on a finished month Balance on 30.11.2026 / Saldo am 30.11.2026 | It is one point of the column, so it says which (D29) |
+| The month's figure: the Plus/Minus column added up | This month / Dieser Monat | Difference this month (so far) / Plus/Minus im Monat (bisher) | Named after the column it sums (D29) |
 | Note on a day | Comment / Bemerkung | Note / Notiz | Shorter, everyday |
 | The status cell (absence of the day) | Status / Status | Absence / Abwesenheit | Says what is chosen there |
 | `AbsenceKind.OVERTIME` | Time off in lieu / Überstundenausgleich | unchanged | Precise and understood |

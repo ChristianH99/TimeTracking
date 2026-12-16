@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 20:08+0100\n"
+"POT-Creation-Date: 2026-12-16 20:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -249,9 +249,9 @@ msgstr "von"
 #: .\apps\absences\models.py:212 .\apps\absences\models.py:282
 #: .\apps\roster\models.py:186 .\apps\roster\models.py:295
 #: .\apps\timesheets\export.py:455 .\apps\timesheets\models.py:774
-#: .\templates\timesheets\_times_cell.html:13
-#: .\templates\timesheets\_times_cell.html:16
-#: .\templates\timesheets\_times_cell.html:27
+#: .\templates\timesheets\_times_cell.html:14
+#: .\templates\timesheets\_times_cell.html:17
+#: .\templates\timesheets\_times_cell.html:28
 msgid "to"
 msgstr "bis"
 
@@ -2360,7 +2360,8 @@ msgid "Difference"
 msgstr "Plus/Minus"
 
 #: .\apps\timesheets\export.py:162 .\apps\timesheets\export.py:372
-#: .\apps\timesheets\export.py:576 .\templates\timesheets\month.html:166
+#: .\apps\timesheets\export.py:576 .\templates\timesheets\month.html:58
+#: .\templates\timesheets\month.html:166
 msgid "Balance"
 msgstr "Saldo"
 
@@ -2520,7 +2521,7 @@ msgstr "%(worked)s gearbeitet. Das ist mehr als 8 Stunden (§3 ArbZG)."
 msgid "Only %(rest)s rest since work ended the day before. The Working Hours Act requires 11 hours (§5 ArbZG)."
 msgstr "Nur %(rest)s Ruhezeit seit dem Arbeitsende am Vortag. Das Arbeitszeitgesetz verlangt 11 Stunden (§5 ArbZG)."
 
-#: .\apps\timesheets\models.py:43 .\templates\timesheets\_times_cell.html:14
+#: .\apps\timesheets\models.py:43 .\templates\timesheets\_times_cell.html:15
 msgid "confirmed as rostered"
 msgstr "wie geplant bestätigt"
 
@@ -2926,7 +2927,7 @@ msgstr "Nächstes Jahr"
 msgid "Next month"
 msgstr "Nächster Monat"
 
-#: .\templates\_month_picker.html:44 .\templates\timesheets\month.html:62
+#: .\templates\_month_picker.html:44
 msgid "This month"
 msgstr "Dieser Monat"
 
@@ -3587,7 +3588,7 @@ msgid "Not recorded"
 msgstr "Nicht erfasst"
 
 #: .\templates\absences\year_end.html:109
-#: .\templates\timesheets\_times_cell.html:21
+#: .\templates\timesheets\_times_cell.html:22
 msgid "Change"
 msgstr "Ändern"
 
@@ -4558,8 +4559,10 @@ msgid "Only for somebody who arrives with hours in hand or leave not yet taken. 
 msgstr "Nur für Personen, die mit Stunden im Plus oder nicht genommenem Urlaub anfangen. Die Stunden werden ab dem Datum zum laufenden Saldo addiert. Die Urlaubstage werden zum Anspruch dieses einen Jahres addiert und wie alle anderen ins nächste Jahr übertragen."
 
 #: .\templates\employees\employee_form.html:176
-msgid "Balance now"
-msgstr "Saldo aktuell"
+#: .\templates\employees\employee_list.html:44
+#: .\templates\timesheets\month.html:58 .\templates\timesheets\team.html:57
+msgid "Balance today"
+msgstr "Saldo heute"
 
 #: .\templates\employees\employee_form.html:180
 msgid "Of which brought with them"
@@ -4714,10 +4717,6 @@ msgstr "Urlaubstage in einem vollen Jahr dieses Vertrags. Eine Woche mit %(days)
 #: .\templates\employees\employee_list.html:43
 msgid "Leave a year"
 msgstr "Urlaub pro Jahr"
-
-#: .\templates\employees\employee_list.html:44
-msgid "Saldo"
-msgstr "Saldo"
 
 #: .\templates\employees\employee_list.html:44
 msgid "Hours worked minus hours due since they started. Plus means they are owed time."
@@ -5915,46 +5914,46 @@ msgstr "Speichern und nächster Tag"
 msgid "Not as rostered"
 msgstr "Anders als geplant"
 
-#: .\templates\timesheets\_times_cell.html:12
+#: .\templates\timesheets\_times_cell.html:13
 #, python-format
 msgid "Change times on %(date)s"
 msgstr "Zeiten am %(date)s ändern"
 
-#: .\templates\timesheets\_times_cell.html:13
+#: .\templates\timesheets\_times_cell.html:14
 msgid "running"
 msgstr "läuft"
 
-#: .\templates\timesheets\_times_cell.html:13
+#: .\templates\timesheets\_times_cell.html:14
 #, python-format
 msgid "+%(n)s more"
 msgstr "+%(n)s weitere"
 
-#: .\templates\timesheets\_times_cell.html:16
-#: .\templates\timesheets\_times_cell.html:27
+#: .\templates\timesheets\_times_cell.html:17
+#: .\templates\timesheets\_times_cell.html:28
 msgid "Rostered:"
 msgstr "Dienstplan:"
 
-#: .\templates\timesheets\_times_cell.html:19
+#: .\templates\timesheets\_times_cell.html:20
 #, python-format
 msgid "Confirm the rostered times for %(date)s"
 msgstr "Dienstplanzeiten am %(date)s bestätigen"
 
-#: .\templates\timesheets\_times_cell.html:19
+#: .\templates\timesheets\_times_cell.html:20
 #: .\templates\timesheets\day.html:36
 msgid "Confirm"
 msgstr "Bestätigen"
 
-#: .\templates\timesheets\_times_cell.html:21
+#: .\templates\timesheets\_times_cell.html:22
 #, python-format
 msgid "Enter other times for %(date)s"
 msgstr "Andere Zeiten am %(date)s eintragen"
 
-#: .\templates\timesheets\_times_cell.html:25
+#: .\templates\timesheets\_times_cell.html:26
 #, python-format
 msgid "Enter times for %(date)s"
 msgstr "Zeiten am %(date)s eintragen"
 
-#: .\templates\timesheets\_times_cell.html:25
+#: .\templates\timesheets\_times_cell.html:26
 msgid "Enter times"
 msgstr "Zeiten eintragen"
 
@@ -6110,21 +6109,26 @@ msgstr "Monat entsperren"
 msgid "Lock month"
 msgstr "Monat sperren"
 
-#: .\templates\timesheets\month.html:58 .\templates\timesheets\team.html:57
-msgid "Hours balance"
-msgstr "Saldo"
+#: .\templates\timesheets\month.html:58
+#, python-format
+msgid "Balance on %(date)s"
+msgstr "Saldo am %(date)s"
 
 #: .\templates\timesheets\month.html:58
-msgid "All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed."
-msgstr "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden."
+msgid "All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed."
+msgstr "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Saldo. Plus sind Überstunden, Minus sind fehlende Stunden."
 
 #: .\templates\timesheets\month.html:62
-msgid "This month so far"
-msgstr "Dieser Monat bisher"
+msgid "Difference this month"
+msgstr "Plus/Minus im Monat"
 
 #: .\templates\timesheets\month.html:62
-msgid "Hours worked this month minus the target of the days so far."
-msgstr "In diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage."
+msgid "Difference this month so far"
+msgstr "Plus/Minus im Monat bisher"
+
+#: .\templates\timesheets\month.html:62
+msgid "The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added."
+msgstr "Die Spalte Plus/Minus zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum Saldo beigetragen."
 
 #: .\templates\timesheets\month.html:67
 #: .\templates\timesheets\month_end.html:40
@@ -6137,7 +6141,7 @@ msgstr "Zum ersten"
 
 #: .\templates\timesheets\month.html:78
 #, python-format
-msgid "The hours balance includes %(amount)s carried over on %(date)s."
+msgid "The balance includes %(amount)s carried over on %(date)s."
 msgstr "Der Saldo enthält %(amount)s, die am %(date)s übernommen wurden."
 
 #: .\templates\timesheets\month.html:87

@@ -125,12 +125,22 @@ UI = {
     "Lock month": "Monat sperren",
     "All hours you worked since you started, minus all hours your contract asked for. Plus means overtime, minus means hours you still owe. Days that have not happened yet do not count.":
         "Alle Stunden, die du seit deinem ersten Arbeitstag gearbeitet hast, weniger allen Stunden, die dein Vertrag vorsah. Plus sind Überstunden, Minus sind Stunden, die noch fehlen. Kommende Tage zählen noch nicht.",
-    "This month so far": "Dieser Monat bisher",
+    # The three balance figures, named apart (proposal 7): "Saldo heute" or
+    # "Saldo am <date>" at the top is one point of the Saldo column, and the
+    # month's figure is the Plus/Minus column added up, so it carries that name.
+    "Balance today": "Saldo heute",
+    "Balance on %(date)s": "Saldo am %(date)s",
+    "Difference this month": "Plus/Minus im Monat",
+    "Difference this month so far": "Plus/Minus im Monat bisher",
+    "All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.":
+        "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Saldo. Plus sind Überstunden, Minus sind fehlende Stunden.",
+    "The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added.":
+        "Die Spalte Plus/Minus zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum Saldo beigetragen.",
     "Hours worked this month minus the target hours of the days so far. It is part of the hours balance.":
         "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Er ist ein Teil des Saldos.",
     "Days without times": "Tage ohne Zeiten",
     "Show the first": "Zum ersten",
-    "The hours balance includes %(amount)s carried over on %(date)s.":
+    "The balance includes %(amount)s carried over on %(date)s.":
         "Der Saldo enthält %(amount)s, die am %(date)s übernommen wurden.",
     "This month is locked. Ask your manager if something has to be changed.":
         "Dieser Monat ist gesperrt. Frag deinen Vorgesetzten, wenn etwas geändert werden muss.",
@@ -340,10 +350,6 @@ UI = {
     "Time not recorded as In and Out, such as an evening meeting. A minus takes time off. Added after the break.":
         "Zeit, die nicht als Kommen und Gehen eingetragen ist, etwa ein Termin am Abend. Ein Minus zieht Zeit ab. Wird nach der Pause verrechnet.",
     "For example 0:30 or -0:15.": "Zum Beispiel 0:30 oder -0:15.",
-    "All hours worked since you started, minus all hours your contract asked for. Plus is overtime, minus is hours still owed.":
-        "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag. Plus sind Überstunden, Minus sind fehlende Stunden.",
-    "Hours worked this month minus the target of the days so far.":
-        "In diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage.",
     "Always enter the times you really worked. These notes block nothing.":
         "Trag immer die Zeiten ein, die du wirklich gearbeitet hast. Diese Hinweise sperren nichts.",
     "Holiday, sickness and other absences for one day. Hours count once your manager approves.":
