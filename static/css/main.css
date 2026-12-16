@@ -996,12 +996,33 @@ th.numeric, td.numeric { text-align: right; }
 
    Nothing is dropped at any width: the Times cell's second line
    (_extra_cell.html) carries whatever columns are hidden. */
-.month-facts { align-items: flex-end; }
 .month-opening { margin: calc(-1 * var(--space-3)) 0 var(--space-6); }
 
+/* The running balance on the month's toolbar line: label and figure on one
+   baseline, the figure at the size of a heading's text. */
+.toolbar-saldo { display: inline-flex; align-items: center; gap: var(--space-3); white-space: nowrap; }
+.toolbar-saldo-label { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--c-ink-2); }
+/* The month's actions as one group at the right of its line; when the line
+   is full the group wraps whole, and stays at the right. */
+.toolbar-end { margin-left: auto; justify-content: flex-end; }
+.toolbar-saldo-value { font-size: var(--text-lg); font-weight: 600; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+
 .limit-list { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.limit-item { display: flex; gap: var(--space-4); }
+.limit-item { display: flex; align-items: baseline; gap: var(--space-4); }
 .limit-item a { flex: 0 0 auto; min-width: 5.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.limit-text { flex: 1 1 auto; min-width: 0; }
+.limit-item .button { flex: 0 0 auto; }
+.limit-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); }
+.limit-foot p { margin: 0; }
+@media (max-width: 520px) {
+  /* The balance takes its own line and the exports stay together on the next,
+     rather than one export beside the figure and two wrapped under it. */
+  .toolbar-saldo { flex: 1 0 100%; }
+  .toolbar-end { margin-left: 0; justify-content: flex-start; }
+  .limit-item { flex-wrap: wrap; }
+  .limit-item a { min-width: 0; }
+  .limit-item .button { margin-left: auto; }
+}
 
 .month-wrap { container-type: inline-size; container-name: month; }
 .month-scroll {

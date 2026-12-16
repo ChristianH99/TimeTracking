@@ -337,6 +337,16 @@ sentence about time worked still says "gearbeitet" ("08:45 gearbeitet"), because
 "Ist" is a label and not a verb. The CSV's header words follow, which its fixed
 format allows.
 
+**D38. One figure above the month, on the toolbar's line.** Only the running
+balance (Laufender Saldo heute, or am … on a finished month) is shown above the
+table, between the pickers and the actions; the month's Saldo and the rest are
+at the foot of the table. The actions are one group that wraps whole and stays
+at the right; on a phone the balance takes its own line. **A working time
+warning can be accepted** (Akzeptieren, or Alle akzeptieren when there is more
+than one): it leaves the list above the table and keeps its mark on the row.
+Remembered in the browser per person and per sentence, so a figure that
+changes comes back.
+
 ## Tokens
 
 All in the token block at the top of `static/css/main.css`. Names only here.

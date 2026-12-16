@@ -263,27 +263,92 @@
   }
 
   /* The list of flagged days above the table. The sentences come from the
-     server already written; this only arranges them. */
+     server already written; this only arranges them, and leaves out the ones
+     already accepted.
+
+     **Accepting is remembered in this browser, per person and per sentence.**
+     The mark on the row stays; only the list item goes, so the box stops
+     taking the top of the month once somebody has read it. The sentence is
+     the key rather than the date, so a day whose figure changes after a save
+     says something new and comes back. */
+  const limitSummary = document.querySelector("[data-limit-summary]");
+  const limitKey = "timetrack.limits-accepted." + (limitSummary ? limitSummary.dataset.employee : "");
+
+  function acceptedLimits() {
+    try {
+      return JSON.parse(window.localStorage.getItem(limitKey)) || {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function acceptLimits(items) {
+    const accepted = acceptedLimits();
+    items.forEach((item) => { accepted[item.dataset.limitDate] = item.dataset.limitNote; });
+    try {
+      window.localStorage.setItem(limitKey, JSON.stringify(accepted));
+    } catch (error) {
+      // Storage refused (a private window): the item still goes for this page.
+    }
+    items.forEach((item) => { item.hidden = true; });
+    showLimits();
+  }
+
+  /* Hides what is accepted, the box when nothing is left, and offers Accept
+     all only when there is more than one. */
+  function showLimits() {
+    if (!limitSummary) return;
+    const accepted = acceptedLimits();
+    const items = Array.from(limitSummary.querySelectorAll("[data-limit-date]"));
+    items.forEach((item) => {
+      if (accepted[item.dataset.limitDate] === item.dataset.limitNote) item.hidden = true;
+    });
+    const open = items.filter((item) => !item.hidden);
+    limitSummary.hidden = open.length === 0;
+    const all = limitSummary.querySelector("[data-limit-accept-all]");
+    if (all) all.hidden = open.length < 2;
+  }
+
   function paintLimits(data) {
-    const summary = document.querySelector("[data-limit-summary]");
     const list = document.querySelector("[data-limit-list]");
-    if (!summary || !list) return;
+    if (!limitSummary || !list) return;
     list.textContent = "";
     data.filter((day) => day.limit_level).forEach((day) => {
       const row = rowFor(day.date);
       const item = document.createElement("li");
       item.className = "limit-item limit-item--" + day.limit_level;
+      item.dataset.limitDate = day.date;
+      item.dataset.limitNote = day.limit_note;
       const link = document.createElement("a");
       link.href = "#day-" + day.date;
       link.textContent = row ? row.dataset.short : day.date;
       const text = document.createElement("span");
+      text.className = "limit-text";
       text.textContent = day.limit_note;
+      const accept = document.createElement("button");
+      accept.type = "button";
+      accept.className = "button button--quiet button--small";
+      accept.dataset.limitAccept = "";
+      accept.textContent = gettext("Accept");
       item.appendChild(link);
       item.appendChild(document.createTextNode(" "));
       item.appendChild(text);
+      item.appendChild(accept);
       list.appendChild(item);
     });
-    summary.hidden = !list.children.length;
+    showLimits();
+  }
+
+  if (limitSummary) {
+    limitSummary.addEventListener("click", (event) => {
+      if (event.target.closest("[data-limit-accept-all]")) {
+        acceptLimits(Array.from(limitSummary.querySelectorAll("[data-limit-date]:not([hidden])")));
+        return;
+      }
+      const one = event.target.closest("[data-limit-accept]");
+      if (one) acceptLimits([one.closest("[data-limit-date]")]);
+    });
+    showLimits();
   }
 
   /* After a repaint the button that was pressed may have gone (Confirm becomes

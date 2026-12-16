@@ -15,10 +15,20 @@
   <div class="toolbar">
     {% include "_month_picker.html" %}
     {% if people %}{% include "_employee_picker.html" %}{% endif %}
-    <span class="toolbar-spacer"></span>
+    {% comment %}**Where the hours stand, on the month's line.** The one figure
+    people ask about: the running balance today, or at the month's end on a
+    finished month. The month's own Saldo and the rest are at the foot of the
+    table. On a phone it takes a line of its own.{% endcomment %}
+    <div class="toolbar-saldo">
+      <span class="toolbar-saldo-label">{% if is_finished %}{% blocktranslate with date=month_end|date:"d.m.Y" %}Balance on {{ date }}{% endblocktranslate %}{% else %}{% translate "Balance today" %}{% endif %}{% include "_tip.html" with label=_("Balance") text=_("All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.") %}</span>
+      <span class="toolbar-saldo-value saldo{% if balance_to_date < 0 %} saldo--short{% elif balance_to_date > 0 %} saldo--over{% endif %}" data-total-running>{{ balance_to_date|hhmm_signed }}</span>
+    </div>
     {% comment %}Your copy of the month and the trail behind it (DSGVO Art.
     15(3)). Plain links carrying only this month; the Export page is where a
-    range and several people are chosen.{% endcomment %}
+    range and several people are chosen. One group, so on a narrower screen
+    they move to the next line together, at the right, rather than one at a
+    time.{% endcomment %}
+    <div class="toolbar-actions toolbar-end">
     <a class="button button--quiet" href="{% if is_own %}{% url 'timesheets:export' 'pdf' %}{% else %}{% url 'timesheets:employee-export' employee.pk 'pdf' %}{% endif %}?month={{ month|date:'Y-m' }}">{% icon "printer" %}{% translate "PDF" %}</a>
     <a class="button button--quiet" href="{% if is_own %}{% url 'timesheets:export' 'csv' %}{% else %}{% url 'timesheets:employee-export' employee.pk 'csv' %}{% endif %}?month={{ month|date:'Y-m' }}">{% icon "file-spreadsheet" %}{% translate "CSV" %}</a>
     <a class="button button--quiet" href="{% if is_own %}{% url 'audit:mine' %}{% else %}{% url 'audit:employee' employee.pk %}{% endif %}">{% icon "history" %}{% translate "History" %}</a>
@@ -41,31 +51,8 @@
         {% endif %}
       </form>
     {% endif %}
+    </div>
   </div>
-
-  {% comment %}**Where the hours stand, said first.** Two figures people actually
-  ask about, at the size of the text around them, with a "?" each because the
-  difference between them is the one thing about balances that is not obvious.
-  Then how many days still have no answer.
-  Not a row of dashboard tiles: three facts in a line.{% endcomment %}
-  <dl class="facts month-facts">
-    <div class="fact">
-      <dt class="fact-label">{% if is_finished %}{% blocktranslate with date=month_end|date:"d.m.Y" %}Balance on {{ date }}{% endblocktranslate %}{% else %}{% translate "Balance today" %}{% endif %}{% include "_tip.html" with label=_("Balance") text=_("All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.") %}</dt>
-      <dd class="fact-value"><span class="saldo{% if balance_to_date < 0 %} saldo--short{% elif balance_to_date > 0 %} saldo--over{% endif %}" data-total-running>{{ balance_to_date|hhmm_signed }}</span></dd>
-    </div>
-    <div class="fact">
-      <dt class="fact-label">{% if is_finished %}{% translate "Difference this month" %}{% else %}{% translate "Difference this month so far" %}{% endif %}{% include "_tip.html" with label=_("Difference this month") text=_("The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added.") %}</dt>
-      <dd class="fact-value"><span class="saldo{% if difference < 0 %} saldo--short{% elif difference > 0 %} saldo--over{% endif %}" data-total-saldo>{{ difference|hhmm_signed }}</span></dd>
-    </div>
-    {% if can_enter %}
-      <div class="fact" data-awaiting-fact{% if not awaiting %} hidden{% endif %}>
-        <dt class="fact-label">{% translate "Days without times" %}</dt>
-        <dd class="fact-value">
-          <span data-awaiting-count>{{ awaiting }}</span>
-        </dd>
-      </div>
-    {% endif %}
-  </dl>
 
   {% if opening %}
     <p class="help month-opening">
@@ -89,20 +76,30 @@
   really worked. Nothing is blocked. The 24-week average is not worked out by
   the app, and nothing here implies that it is. Repainted after every save
   (timesheet_month.js), because a day's hours decide the next day's
-  rest.{% endcomment %}
-  <div class="notice notice--warning limit-summary" data-limit-summary{% if not limit_rows %} hidden{% endif %}>
+  rest.
+
+  **A warning can be accepted**, and then it leaves this list and keeps its
+  mark on the row, so the box does not take the top of the month for good.
+  Remembered in this browser per person and per sentence: a day whose figure
+  changes says something new and comes back. Accept all appears when there is
+  more than one.{% endcomment %}
+  <div class="notice notice--warning limit-summary" data-limit-summary data-employee="{{ employee.pk }}"{% if not limit_rows %} hidden{% endif %}>
     {% icon "triangle-alert" %}
     <div class="notice-text">
       <p><strong>{% translate "Working time limits" %}</strong></p>
       <ul class="limit-list" data-limit-list>
         {% for row in limit_rows %}
-          <li class="limit-item limit-item--{{ row.limit_level }}">
+          <li class="limit-item limit-item--{{ row.limit_level }}" data-limit-date="{{ row.date|date:'Y-m-d' }}" data-limit-note="{{ row.limit_note }}">
             <a href="#day-{{ row.date|date:'Y-m-d' }}">{{ row.date|date:"D d.m." }}</a>
-            <span>{{ row.limit_note }}</span>
+            <span class="limit-text">{{ row.limit_note }}</span>
+            <button type="button" class="button button--quiet button--small" data-limit-accept>{% translate "Accept" %}</button>
           </li>
         {% endfor %}
       </ul>
-      <p>{% translate "Always enter the times you really worked. These notes block nothing." %}</p>
+      <div class="limit-foot">
+        <p>{% translate "Always enter the times you really worked. These notes block nothing." %}</p>
+        <button type="button" class="button button--secondary button--small" data-limit-accept-all hidden>{% translate "Accept all" %}</button>
+      </div>
     </div>
   </div>
 

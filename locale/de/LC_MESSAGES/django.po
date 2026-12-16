@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:59+0100\n"
+"POT-Creation-Date: 2026-12-16 23:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -179,7 +179,7 @@ msgstr "Urlaub"
 #: .\templates\organisation\leave_type_form.html:4
 #: .\templates\organisation\leave_types.html:3
 #: .\templates\organisation\leave_types.html:5
-#: .\templates\timesheets\month.html:248
+#: .\templates\timesheets\month.html:242
 msgid "Special leave"
 msgstr "Sonderurlaub"
 
@@ -1494,7 +1494,7 @@ msgstr "Verfällt zum Stichtag"
 #: .\apps\organisation\forms.py:47 .\apps\organisation\forms.py:50
 #: .\apps\timesheets\export.py:147 .\templates\organisation\holidays.html:41
 #: .\templates\organisation\settings.html:160
-#: .\templates\timesheets\month.html:157
+#: .\templates\timesheets\month.html:151
 msgid "Day"
 msgstr "Tag"
 
@@ -1605,7 +1605,7 @@ msgstr "Angeboten"
 #: .\apps\organisation\forms.py:192 .\apps\timesheets\export.py:169
 #: .\apps\timesheets\export.py:373 .\templates\absences\_book_dialog.html:97
 #: .\templates\timesheets\_day_editor.html:104
-#: .\templates\timesheets\day.html:133 .\templates\timesheets\month.html:166
+#: .\templates\timesheets\day.html:133 .\templates\timesheets\month.html:160
 msgid "Note"
 msgstr "Notiz"
 
@@ -2310,13 +2310,13 @@ msgstr "Datum"
 
 #: .\apps\timesheets\export.py:148 .\apps\timesheets\export.py:365
 #: .\templates\employees\employee_leave.html:128
-#: .\templates\timesheets\month.html:158
+#: .\templates\timesheets\month.html:152
 msgid "Absence"
 msgstr "Abwesenheit"
 
 #: .\apps\timesheets\export.py:149 .\apps\timesheets\export.py:366
 #: .\templates\timesheets\_day_editor.html:40
-#: .\templates\timesheets\day.html:55 .\templates\timesheets\month.html:159
+#: .\templates\timesheets\day.html:55 .\templates\timesheets\month.html:153
 msgid "Times"
 msgstr "Zeiten"
 
@@ -2328,7 +2328,7 @@ msgstr "Anwesenheit"
 #: .\apps\timesheets\forms.py:195 .\templates\timesheets\_day_editor.html:61
 #: .\templates\timesheets\_day_editor.html:69
 #: .\templates\timesheets\_extra_cell.html:2
-#: .\templates\timesheets\day.html:100 .\templates\timesheets\month.html:160
+#: .\templates\timesheets\day.html:100 .\templates\timesheets\month.html:154
 msgid "Break"
 msgstr "Pause"
 
@@ -2345,7 +2345,7 @@ msgstr "Grund für die Pause von Hand"
 #: .\templates\timesheets\_day_editor.html:84
 #: .\templates\timesheets\_day_editor.html:89
 #: .\templates\timesheets\_extra_cell.html:2
-#: .\templates\timesheets\day.html:125 .\templates\timesheets\month.html:161
+#: .\templates\timesheets\day.html:125 .\templates\timesheets\month.html:155
 msgid "Correction"
 msgstr "Korrektur"
 
@@ -2364,7 +2364,7 @@ msgstr "Gutgeschrieben"
 #: .\apps\timesheets\export.py:158 .\apps\timesheets\export.py:369
 #: .\apps\timesheets\export.py:574 .\templates\organisation\settings.html:164
 #: .\templates\timesheets\_day_editor.html:57
-#: .\templates\timesheets\day.html:120 .\templates\timesheets\month.html:162
+#: .\templates\timesheets\day.html:120 .\templates\timesheets\month.html:156
 #: .\templates\timesheets\month_end.html:72
 msgid "Worked"
 msgstr "Ist"
@@ -2374,20 +2374,20 @@ msgid "Worked (hours)"
 msgstr "Ist (Stunden)"
 
 #: .\apps\timesheets\export.py:160 .\apps\timesheets\export.py:370
-#: .\apps\timesheets\export.py:575 .\templates\timesheets\month.html:163
+#: .\apps\timesheets\export.py:575 .\templates\timesheets\month.html:157
 #: .\templates\timesheets\month_end.html:73
 msgid "Target"
 msgstr "Soll"
 
 #: .\apps\timesheets\export.py:161 .\apps\timesheets\export.py:371
-#: .\apps\timesheets\export.py:576 .\templates\timesheets\month.html:164
+#: .\apps\timesheets\export.py:576 .\templates\timesheets\month.html:158
 #: .\templates\timesheets\month_end.html:74
 msgid "Difference"
 msgstr "Saldo"
 
 #: .\apps\timesheets\export.py:162 .\apps\timesheets\export.py:372
-#: .\apps\timesheets\export.py:577 .\templates\timesheets\month.html:58
-#: .\templates\timesheets\month.html:165
+#: .\apps\timesheets\export.py:577 .\templates\timesheets\month.html:26
+#: .\templates\timesheets\month.html:159
 msgid "Balance"
 msgstr "Lfd. Saldo"
 
@@ -2411,7 +2411,7 @@ msgstr "Bestätigt am"
 msgid "Confirmed by"
 msgstr "Bestätigt von"
 
-#: .\apps\timesheets\export.py:168 .\templates\timesheets\month.html:214
+#: .\apps\timesheets\export.py:168 .\templates\timesheets\month.html:208
 #: .\templates\timesheets\month_end.html:36
 #: .\templates\timesheets\month_end.html:105
 msgid "Locked"
@@ -3556,7 +3556,7 @@ msgid "Time off in %(month)s, one row per person"
 msgstr "Abwesenheiten im %(month)s, eine Zeile pro Person"
 
 #: .\templates\absences\team_calendar.html:102 .\templates\roster\plan.html:155
-#: .\templates\timesheets\month.html:205
+#: .\templates\timesheets\month.html:199
 msgid "Today"
 msgstr "Heute"
 
@@ -4159,7 +4159,7 @@ msgstr "Änderungsprotokoll"
 msgid "My history"
 msgstr "Mein Verlauf"
 
-#: .\templates\audit\log.html:5 .\templates\timesheets\month.html:27
+#: .\templates\audit\log.html:5 .\templates\timesheets\month.html:36
 msgid "History"
 msgstr "Verlauf"
 
@@ -4600,7 +4600,7 @@ msgstr "Nur für Personen, die mit Stunden im Plus oder nicht genommenem Urlaub 
 
 #: .\templates\employees\employee_form.html:176
 #: .\templates\employees\employee_list.html:44
-#: .\templates\timesheets\month.html:58 .\templates\timesheets\team.html:57
+#: .\templates\timesheets\month.html:26 .\templates\timesheets\team.html:57
 msgid "Balance today"
 msgstr "Laufender Saldo heute"
 
@@ -5302,7 +5302,7 @@ msgstr "Soll ist, was dein Vertrag an diesem Tag vorsieht. Saldo ist Ist weniger
 msgid "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started."
 msgstr "Der laufende Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah."
 
-#: .\templates\help\_timesheet.html:54 .\templates\timesheets\month.html:103
+#: .\templates\help\_timesheet.html:54 .\templates\timesheets\month.html:93
 msgid "Working time limits"
 msgstr "Arbeitszeitgrenzen"
 
@@ -5933,7 +5933,7 @@ msgid "Use the break rules again"
 msgstr "Wieder nach den Regeln berechnen"
 
 #: .\templates\timesheets\_day_editor.html:84
-#: .\templates\timesheets\month.html:161
+#: .\templates\timesheets\month.html:155
 msgid "Time not recorded as In and Out, such as an evening meeting. A minus takes time off. Added after the break."
 msgstr "Zeit, die nicht als Kommen und Gehen eingetragen ist, etwa ein Termin am Abend. Ein Minus zieht Zeit ab. Wird nach der Pause verrechnet."
 
@@ -6112,173 +6112,164 @@ msgstr "Zum Team"
 msgid "Everything from the last fortnight is confirmed."
 msgstr "Alles aus den letzten zwei Wochen ist bestätigt."
 
-#: .\templates\timesheets\month.html:25
-msgid "PDF"
-msgstr "PDF"
-
 #: .\templates\timesheets\month.html:26
-msgid "CSV"
-msgstr "CSV"
-
-#: .\templates\timesheets\month.html:35
-#, python-format
-msgid "Unlock %(month)s for %(name)s?"
-msgstr "%(month)s für %(name)s entsperren?"
-
-#: .\templates\timesheets\month.html:35
-#, python-format
-msgid "Lock %(month)s for %(name)s?"
-msgstr "%(month)s für %(name)s sperren?"
-
-#: .\templates\timesheets\month.html:36
-msgid "All days of the month can be changed again, by them and by you. You can lock the month again at any time."
-msgstr "Alle Tage des Monats lassen sich dann wieder ändern, von der Person und von dir. Du kannst den Monat jederzeit wieder sperren."
-
-#: .\templates\timesheets\month.html:36
-msgid "Nobody can change any day of this month afterwards: not the times, an absence, a correction or a note. You can unlock single days or the whole month again later."
-msgstr "Danach kann niemand mehr einen Tag dieses Monats ändern: keine Zeiten, keine Abwesenheit, keine Korrektur und keine Notiz. Du kannst einzelne Tage oder den ganzen Monat später wieder entsperren."
-
-#: .\templates\timesheets\month.html:37 .\templates\timesheets\month.html:42
-#: .\templates\timesheets\month_end.html:29
-msgid "Unlock month"
-msgstr "Monat entsperren"
-
-#: .\templates\timesheets\month.html:37 .\templates\timesheets\month.html:44
-#: .\templates\timesheets\month_end.html:28
-msgid "Lock month"
-msgstr "Monat sperren"
-
-#: .\templates\timesheets\month.html:58
 #, python-format
 msgid "Balance on %(date)s"
 msgstr "Laufender Saldo am %(date)s"
 
-#: .\templates\timesheets\month.html:58
+#: .\templates\timesheets\month.html:26
 msgid "All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed."
 msgstr "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Lfd. Saldo. Plus sind Überstunden, Minus sind fehlende Stunden."
 
-#: .\templates\timesheets\month.html:62
-msgid "Difference this month"
-msgstr "Saldo im Monat"
+#: .\templates\timesheets\month.html:34
+msgid "PDF"
+msgstr "PDF"
 
-#: .\templates\timesheets\month.html:62
-msgid "Difference this month so far"
-msgstr "Saldo im Monat bisher"
+#: .\templates\timesheets\month.html:35
+msgid "CSV"
+msgstr "CSV"
 
-#: .\templates\timesheets\month.html:62
-msgid "The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added."
-msgstr "Die Spalte Saldo zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum laufenden Saldo beigetragen."
+#: .\templates\timesheets\month.html:44
+#, python-format
+msgid "Unlock %(month)s for %(name)s?"
+msgstr "%(month)s für %(name)s entsperren?"
 
-#: .\templates\timesheets\month.html:67
-#: .\templates\timesheets\month_end.html:40
-msgid "Days without times"
-msgstr "Tage ohne Zeiten"
+#: .\templates\timesheets\month.html:44
+#, python-format
+msgid "Lock %(month)s for %(name)s?"
+msgstr "%(month)s für %(name)s sperren?"
 
-#: .\templates\timesheets\month.html:77
+#: .\templates\timesheets\month.html:45
+msgid "All days of the month can be changed again, by them and by you. You can lock the month again at any time."
+msgstr "Alle Tage des Monats lassen sich dann wieder ändern, von der Person und von dir. Du kannst den Monat jederzeit wieder sperren."
+
+#: .\templates\timesheets\month.html:45
+msgid "Nobody can change any day of this month afterwards: not the times, an absence, a correction or a note. You can unlock single days or the whole month again later."
+msgstr "Danach kann niemand mehr einen Tag dieses Monats ändern: keine Zeiten, keine Abwesenheit, keine Korrektur und keine Notiz. Du kannst einzelne Tage oder den ganzen Monat später wieder entsperren."
+
+#: .\templates\timesheets\month.html:46 .\templates\timesheets\month.html:51
+#: .\templates\timesheets\month_end.html:29
+msgid "Unlock month"
+msgstr "Monat entsperren"
+
+#: .\templates\timesheets\month.html:46 .\templates\timesheets\month.html:53
+#: .\templates\timesheets\month_end.html:28
+msgid "Lock month"
+msgstr "Monat sperren"
+
+#: .\templates\timesheets\month.html:61
 #, python-format
 msgid "The balance includes %(amount)s carried over on %(date)s."
 msgstr "Der laufende Saldo enthält %(amount)s, die am %(date)s übernommen wurden."
 
-#: .\templates\timesheets\month.html:86
+#: .\templates\timesheets\month.html:70
 msgid "This month is locked. Ask your manager if something has to be changed."
 msgstr "Dieser Monat ist gesperrt. Frag deinen Vorgesetzten, wenn etwas geändert werden muss."
 
-#: .\templates\timesheets\month.html:86
+#: .\templates\timesheets\month.html:70
 msgid "This month is locked. Unlock a single day with the lock on its row, or the whole month above."
 msgstr "Dieser Monat ist gesperrt. Einen einzelnen Tag entsperrst du mit dem Schloss in seiner Zeile, den ganzen Monat oben."
 
-#: .\templates\timesheets\month.html:88
+#: .\templates\timesheets\month.html:72
 msgid "Some days of this month are locked. Ask your manager if one of them has to be changed."
 msgstr "Einige Tage dieses Monats sind gesperrt. Frag deinen Vorgesetzten, wenn einer davon geändert werden muss."
 
-#: .\templates\timesheets\month.html:88
+#: .\templates\timesheets\month.html:72
 msgid "Some days of this month are locked."
 msgstr "Einige Tage dieses Monats sind gesperrt."
 
-#: .\templates\timesheets\month.html:112
+#: .\templates\timesheets\month.html:99
+msgid "Accept"
+msgstr "Akzeptieren"
+
+#: .\templates\timesheets\month.html:104
 msgid "Always enter the times you really worked. These notes block nothing."
 msgstr "Trag immer die Zeiten ein, die du wirklich gearbeitet hast. Diese Hinweise sperren nichts."
 
-#: .\templates\timesheets\month.html:154
+#: .\templates\timesheets\month.html:105
+msgid "Accept all"
+msgstr "Alle akzeptieren"
+
+#: .\templates\timesheets\month.html:148
 #, python-format
 msgid "Timesheet for %(month)s"
 msgstr "Stundenzettel für %(month)s"
 
-#: .\templates\timesheets\month.html:158
+#: .\templates\timesheets\month.html:152
 msgid "Holiday, sickness and other absences for one day. Hours count once your manager approves."
 msgstr "Urlaub, Krankheit und andere Abwesenheiten für einen Tag. Die Stunden zählen, sobald dein Vorgesetzter genehmigt."
 
-#: .\templates\timesheets\month.html:159
+#: .\templates\timesheets\month.html:153
 msgid "When you came and went. Confirm takes the rostered times; Change lets you enter others."
 msgstr "Wann du gekommen und gegangen bist. Bestätigen übernimmt den Dienstplan, mit Ändern trägst du andere Zeiten ein."
 
-#: .\templates\timesheets\month.html:160
+#: .\templates\timesheets\month.html:154
 msgid "Worked out by the break rules. A pencil marks a break entered by hand."
 msgstr "Nach den Pausenregeln berechnet. Ein Stift markiert eine selbst eingetragene Pause."
 
-#: .\templates\timesheets\month.html:163
+#: .\templates\timesheets\month.html:157
 msgid "Your contract hours for the day, less an approved absence or a public holiday."
 msgstr "Deine Vertragsstunden für den Tag, abzüglich einer genehmigten Abwesenheit oder eines Feiertags."
 
-#: .\templates\timesheets\month.html:164
+#: .\templates\timesheets\month.html:158
 msgid "Worked minus target for the day."
 msgstr "Ist weniger Soll für den Tag."
 
-#: .\templates\timesheets\month.html:165
+#: .\templates\timesheets\month.html:159
 msgid "Your hours balance at the end of each day."
 msgstr "Dein laufender Saldo am Ende jedes Tages."
 
-#: .\templates\timesheets\month.html:182
+#: .\templates\timesheets\month.html:176
 #, python-format
 msgid "New contract from %(date)s: %(after)s hours on %(after_days)s days a week (before: %(before)s hours on %(before_days)s days)."
 msgstr "Neuer Vertrag ab %(date)s: %(after)s Stunden an %(after_days)s Tagen pro Woche (vorher %(before)s Stunden an %(before_days)s Tagen)."
 
-#: .\templates\timesheets\month.html:184
+#: .\templates\timesheets\month.html:178
 #, python-format
 msgid "New contract from %(date)s: %(after)s hours on %(after_days)s days a week."
 msgstr "Neuer Vertrag ab %(date)s: %(after)s Stunden an %(after_days)s Tagen pro Woche."
 
-#: .\templates\timesheets\month.html:187
+#: .\templates\timesheets\month.html:181
 msgid "Your holiday entitlement changes with the number of working days."
 msgstr "Dein Urlaubsanspruch ändert sich mit der Zahl der Arbeitstage."
 
-#: .\templates\timesheets\month.html:187
+#: .\templates\timesheets\month.html:181
 msgid "The holiday entitlement changes with the number of working days."
 msgstr "Der Urlaubsanspruch ändert sich mit der Zahl der Arbeitstage."
 
-#: .\templates\timesheets\month.html:212
+#: .\templates\timesheets\month.html:206
 #, python-format
 msgid "Locked. Unlock %(date)s"
 msgstr "Gesperrt. %(date)s entsperren"
 
-#: .\templates\timesheets\month.html:218
+#: .\templates\timesheets\month.html:212
 #, python-format
 msgid "Not locked. Lock %(date)s again"
 msgstr "Nicht gesperrt. %(date)s wieder sperren"
 
-#: .\templates\timesheets\month.html:236
+#: .\templates\timesheets\month.html:230
 #, python-format
 msgid "Absence on %(date)s"
 msgstr "Abwesenheit am %(date)s"
 
-#: .\templates\timesheets\month.html:265
+#: .\templates\timesheets\month.html:259
 msgid "Change on the Time off page"
 msgstr "Auf der Seite Abwesenheit ändern"
 
-#: .\templates\timesheets\month.html:320
+#: .\templates\timesheets\month.html:314
 #, python-format
 msgid "Note on %(date)s"
 msgstr "Notiz am %(date)s"
 
-#: .\templates\timesheets\month.html:339
+#: .\templates\timesheets\month.html:333
 msgid "Month total"
 msgstr "Summe des Monats"
 
-#: .\templates\timesheets\month.html:339
+#: .\templates\timesheets\month.html:333
 msgid "Total so far"
 msgstr "Summe bis heute"
 
-#: .\templates\timesheets\month.html:350
+#: .\templates\timesheets\month.html:344
 msgid "Target for the whole month"
 msgstr "Soll im ganzen Monat"
 
@@ -6286,6 +6277,10 @@ msgstr "Soll im ganzen Monat"
 #, python-format
 msgid "%(locked)s of %(total)s"
 msgstr "%(locked)s von %(total)s"
+
+#: .\templates\timesheets\month_end.html:40
+msgid "Days without times"
+msgstr "Tage ohne Zeiten"
 
 #: .\templates\timesheets\month_end.html:44
 msgid "Requests waiting"

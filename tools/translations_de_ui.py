@@ -346,6 +346,8 @@ UI = {
     "You have %(left)s days of holiday left in %(year)s, and this asks for %(asked)s. Requests still waiting are already taken off. If you need more days off, ask your manager in person.":
         "Du hast %(year)s noch %(left)s Urlaubstage übrig, beantragt sind %(asked)s. Offene Anträge sind schon abgezogen. Wenn du mehr freie Tage brauchst, sprich deinen Vorgesetzten persönlich an.",
     "requested on": "beantragt am",
+    "Accept": "Akzeptieren",
+    "Accept all": "Alle akzeptieren",
     "decided on": "entschieden am",
     "decided by": "entschieden von",
     "The clock in at %(time)s was deleted.": "Das Kommen um %(time)s wurde gelöscht.",
@@ -397,6 +399,7 @@ UI = {
 }
 
 UI_JAVASCRIPT = {
+    "Accept": "Akzeptieren",
     "Confirmed: %s": "Bestätigt: %s",
     "That could not be saved. Please try again.": "Das ließ sich nicht speichern. Versuch es bitte noch einmal.",
     "The connection failed, so nothing was saved. Check the network and try again.":
