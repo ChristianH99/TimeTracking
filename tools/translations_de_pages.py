@@ -453,16 +453,16 @@ PAGES = {
     "This month": "Dieser Monat",
     "Status": "Status",
     "Bookings": "Zeiten",
-    "Actual": "Gearbeitet",
+    "Actual": "Ist",
     "Supposed": "Soll",
-    "Running": "Laufend",
+    "Running": "Laufender Saldo",
     "Comment": "Notiz",
     "So far": "Bis heute",
     "The whole month": "Ganzer Monat",
     # -- the timesheet saves itself ---------------------------------------
     "Saving": "Speichern",
     "There is no Save button. A comment is written when you leave the box; bookings and a correction are written when you accept the pop-up. Everything the change moves — the running column and the totals — is worked out again by the server and redrawn.":
-        "Es gibt keine Schaltfläche „Speichern“. Eine Notiz wird geschrieben, sobald du das Feld verlässt. Zeiten und eine Korrektur werden geschrieben, sobald du das Fenster bestätigst. Alles, was sich dadurch ändert (die Saldo-Spalte und die Summen), wird vom Server neu berechnet und neu gezeichnet.",
+        "Es gibt keine Schaltfläche „Speichern“. Eine Notiz wird geschrieben, sobald du das Feld verlässt. Zeiten und eine Korrektur werden geschrieben, sobald du das Fenster bestätigst. Alles, was sich dadurch ändert (die Spalte Lfd. Saldo und die Summen), wird vom Server neu berechnet und neu gezeichnet.",
     "A day is a column of comings and goings, in the order they happened. Click the cell to enter them. The cell shows the first four and counts the rest; the pop-up has all of them. A coming with no going yet is a shift still running: it is worth nothing until it has an end, because a figure that changes on every refresh is not one anybody can sign off.":
         "Ein Tag ist eine Spalte aus Kommen und Gehen, in der Reihenfolge, in der sie stattgefunden haben. Klicke zum Eintragen auf die Zelle. Die Zelle zeigt die ersten vier und zählt den Rest. Im Fenster stehen alle. Ein Kommen ohne Gehen ist eine noch laufende Schicht. Sie zählt null, solange sie kein Ende hat, denn eine Zahl, die sich bei jedem Neuladen ändert, kann niemand abzeichnen.",
     "The month": "Der Monat",
@@ -504,7 +504,7 @@ PAGES = {
     "Time that belongs on the day and was never read off a clock. It always needs a reason, and it is added after the break — so a correction can never push a day over a break threshold and deduct a break nobody took.":
         "Zeit, die zum Tag gehört und nie von einer Uhr abgelesen wurde. Sie braucht immer einen Grund und wird nach der Pause aufgeschlagen. Eine Korrektur kann einen Tag also nie über eine Pausenschwelle heben und eine Pause abziehen, die niemand genommen hat.",
     "Actual less supposed. Green is time over the contract, red is time under it. The running column carries on from the balance brought into the month, so the last row of the month is the balance to date.":
-        "Gearbeitet minus Soll. Grün ist Zeit über dem Vertrag, Rot ist Zeit darunter. Die Saldo-Spalte setzt den Übertrag in den Monat fort, die letzte Zeile des Monats ist also der Saldo bis heute.",
+        "Ist minus Soll. Grün ist Zeit über dem Vertrag, Rot ist Zeit darunter. Die Spalte Lfd. Saldo setzt den Übertrag in den Monat fort, die letzte Zeile des Monats ist also der laufende Saldo bis heute.",
 
     # -- the status pop-up -------------------------------------------------
     "Status for %(date)s": "Status für %(date)s",
@@ -961,7 +961,7 @@ AUDIT = {
     "Why corrected": "Grund der Korrektur",
     "Why the break was entered": "Grund für die Pause von Hand",
     "Credited": "Gutgeschrieben",
-    "Actual (hours)": "Gearbeitet (Stunden)",
+    "Actual (hours)": "Ist (Stunden)",
     "Working time note": "Hinweis zur Arbeitszeit",
     "Recorded on": "Erfasst am",
     "Days to record": "Tage bis zur Erfassung",
@@ -974,7 +974,7 @@ AUDIT = {
     "Exported": "Exportiert",
     "Total": "Summe",
     "Every duration is hh:mm. “Actual” includes hours credited for an approved absence, which are paid as though worked (§3 EFZG, §11 BUrlG); time off in lieu credits nothing, and that shortfall is the overtime being taken back. Breaks are deducted under §4 ArbZG.":
-        "Alle Dauern stehen als hh:mm. „Gearbeitet“ enthält Stunden, die für eine genehmigte Abwesenheit gutgeschrieben wurden und wie gearbeitete Zeit vergütet werden (§3 EFZG, §11 BUrlG). Der Überstundenausgleich wird nicht gutgeschrieben, genau dieses Minus ist der Abbau der Überstunden. Pausen werden nach §4 ArbZG abgezogen.",
+        "Alle Dauern stehen als hh:mm. „Ist“ enthält Stunden, die für eine genehmigte Abwesenheit gutgeschrieben wurden und wie gearbeitete Zeit vergütet werden (§3 EFZG, §11 BUrlG). Der Überstundenausgleich wird nicht gutgeschrieben, genau dieses Minus ist der Abbau der Überstunden. Pausen werden nach §4 ArbZG abgezogen.",
     "by": "von",
     "Working time record": "Arbeitszeitnachweis",
 }

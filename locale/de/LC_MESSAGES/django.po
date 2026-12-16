@@ -2343,7 +2343,7 @@ msgstr "Grund der Korrektur"
 
 #: .\apps\timesheets\export.py:156
 msgid "Worked after break"
-msgstr "Gearbeitet nach Pause"
+msgstr "Ist nach Pause"
 
 #: .\apps\timesheets\export.py:157
 msgid "Credited"
@@ -2355,11 +2355,11 @@ msgstr "Gutgeschrieben"
 #: .\templates\timesheets\day.html:120 .\templates\timesheets\month.html:162
 #: .\templates\timesheets\month_end.html:72
 msgid "Worked"
-msgstr "Gearbeitet"
+msgstr "Ist"
 
 #: .\apps\timesheets\export.py:159
 msgid "Worked (hours)"
-msgstr "Gearbeitet (Stunden)"
+msgstr "Ist (Stunden)"
 
 #: .\apps\timesheets\export.py:160 .\apps\timesheets\export.py:370
 #: .\apps\timesheets\export.py:575 .\templates\timesheets\month.html:163
@@ -2371,13 +2371,13 @@ msgstr "Soll"
 #: .\apps\timesheets\export.py:576 .\templates\timesheets\month.html:164
 #: .\templates\timesheets\month_end.html:74
 msgid "Difference"
-msgstr "Plus/Minus"
+msgstr "Saldo"
 
 #: .\apps\timesheets\export.py:162 .\apps\timesheets\export.py:372
 #: .\apps\timesheets\export.py:577 .\templates\timesheets\month.html:58
 #: .\templates\timesheets\month.html:165
 msgid "Balance"
-msgstr "Saldo"
+msgstr "Lfd. Saldo"
 
 #: .\apps\timesheets\export.py:163
 msgid "Working time note"
@@ -4590,7 +4590,7 @@ msgstr "Nur für Personen, die mit Stunden im Plus oder nicht genommenem Urlaub 
 #: .\templates\employees\employee_list.html:44
 #: .\templates\timesheets\month.html:58 .\templates\timesheets\team.html:57
 msgid "Balance today"
-msgstr "Saldo heute"
+msgstr "Laufender Saldo heute"
 
 #: .\templates\employees\employee_form.html:180
 msgid "Of which brought with them"
@@ -4808,7 +4808,7 @@ msgstr "Die Sprache wechselst du mit der Weltkugel oben rechts."
 
 #: .\templates\help\_manager.html:31
 msgid "One row per person: their hours balance since they started, and their holiday this year. The figures are the same ones they see on their own pages."
-msgstr "Eine Zeile pro Person: ihr Saldo seit dem ersten Arbeitstag und ihr Urlaub in diesem Jahr. Es sind dieselben Zahlen, die die Personen auf ihren eigenen Seiten sehen."
+msgstr "Eine Zeile pro Person: ihr laufender Saldo seit dem ersten Arbeitstag und ihr Urlaub in diesem Jahr. Es sind dieselben Zahlen, die die Personen auf ihren eigenen Seiten sehen."
 
 #: .\templates\help\_manager.html:32
 msgid "Without times counts rostered days this month, up to today, with no times and no absence. Open a name to see the month."
@@ -5228,7 +5228,7 @@ msgstr "Es gibt keinen Speichern-Knopf für die ganze Seite. Jeder Tag wird einz
 
 #: .\templates\help\_timesheet.html:27
 msgid "After every save the totals and the balance below that day are worked out again."
-msgstr "Nach jedem Speichern werden die Summen und der Saldo ab diesem Tag neu berechnet."
+msgstr "Nach jedem Speichern werden die Summen und der laufende Saldo ab diesem Tag neu berechnet."
 
 #: .\templates\help\_timesheet.html:28
 msgid "If something cannot be saved, a red message says why and the day stays as it was. Nothing is saved halfway."
@@ -5280,15 +5280,15 @@ msgstr "Die Zahlen lesen"
 
 #: .\templates\help\_timesheet.html:49
 msgid "Worked is the time you were at work, minus the break, plus or minus a correction."
-msgstr "Gearbeitet ist die Zeit, die du da warst, ohne die Pause und mit einer Korrektur verrechnet."
+msgstr "Ist ist die Zeit, die du da warst, ohne die Pause und mit einer Korrektur verrechnet."
 
 #: .\templates\help\_timesheet.html:50
 msgid "Target is what your contract asks for that day. Difference is worked minus target."
-msgstr "Soll ist, was dein Vertrag an diesem Tag vorsieht. Plus/Minus ist Gearbeitet weniger Soll."
+msgstr "Soll ist, was dein Vertrag an diesem Tag vorsieht. Saldo ist Ist weniger Soll."
 
 #: .\templates\help\_timesheet.html:51
 msgid "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started."
-msgstr "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah."
+msgstr "Der laufende Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah."
 
 #: .\templates\help\_timesheet.html:54 .\templates\timesheets\month.html:103
 msgid "Working time limits"
@@ -6139,23 +6139,23 @@ msgstr "Monat sperren"
 #: .\templates\timesheets\month.html:58
 #, python-format
 msgid "Balance on %(date)s"
-msgstr "Saldo am %(date)s"
+msgstr "Laufender Saldo am %(date)s"
 
 #: .\templates\timesheets\month.html:58
 msgid "All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed."
-msgstr "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Saldo. Plus sind Überstunden, Minus sind fehlende Stunden."
+msgstr "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Lfd. Saldo. Plus sind Überstunden, Minus sind fehlende Stunden."
 
 #: .\templates\timesheets\month.html:62
 msgid "Difference this month"
-msgstr "Plus/Minus im Monat"
+msgstr "Saldo im Monat"
 
 #: .\templates\timesheets\month.html:62
 msgid "Difference this month so far"
-msgstr "Plus/Minus im Monat bisher"
+msgstr "Saldo im Monat bisher"
 
 #: .\templates\timesheets\month.html:62
 msgid "The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added."
-msgstr "Die Spalte Plus/Minus zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum Saldo beigetragen."
+msgstr "Die Spalte Saldo zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum laufenden Saldo beigetragen."
 
 #: .\templates\timesheets\month.html:67
 #: .\templates\timesheets\month_end.html:40
@@ -6165,7 +6165,7 @@ msgstr "Tage ohne Zeiten"
 #: .\templates\timesheets\month.html:77
 #, python-format
 msgid "The balance includes %(amount)s carried over on %(date)s."
-msgstr "Der Saldo enthält %(amount)s, die am %(date)s übernommen wurden."
+msgstr "Der laufende Saldo enthält %(amount)s, die am %(date)s übernommen wurden."
 
 #: .\templates\timesheets\month.html:86
 msgid "This month is locked. Ask your manager if something has to be changed."
@@ -6210,11 +6210,11 @@ msgstr "Deine Vertragsstunden für den Tag, abzüglich einer genehmigten Abwesen
 
 #: .\templates\timesheets\month.html:164
 msgid "Worked minus target for the day."
-msgstr "Gearbeitet weniger Soll für den Tag."
+msgstr "Ist weniger Soll für den Tag."
 
 #: .\templates\timesheets\month.html:165
 msgid "Your hours balance at the end of each day."
-msgstr "Dein Saldo am Ende jedes Tages."
+msgstr "Dein laufender Saldo am Ende jedes Tages."
 
 #: .\templates\timesheets\month.html:182
 #, python-format

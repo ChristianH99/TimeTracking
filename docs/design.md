@@ -198,6 +198,7 @@ product owner:
 - *Kommen / Gehen* stay as the clock-in and clock-out buttons.
 - *German terms*: **Plus/Minus** (a day's difference), **Saldo** (the running
   hours balance; replaces "Stundenkonto" from D-glossary v1) and **Soll**.
+  Superseded by D37: Ist, Saldo, Laufender Saldo.
 - *The manager is "Vorgesetzter"* in German text: dein Vorgesetzter, deinen
   Vorgesetzten, deinem Vorgesetzten. English stays "your manager".
 - *Say less.* Text the layout already says is removed (see "Say less" under
@@ -285,7 +286,8 @@ Now the column is **Saldo**; a single figure says which point of it it is
 (**Saldo heute**, or **Saldo am 30.11.2026** on a finished month); and the
 month's figure is **Plus/Minus im Monat**, because it is the Plus/Minus column
 added up. A toggletip inside a `.fact` opens below or above the whole fact,
-never over the figure it explains (`shell.js`).
+never over the figure it explains (`shell.js`). The German words changed in
+D37; the three names stay three.
 
 **D30. The printed totals stop at today** (`export.totals_for`), as the screen's
 do; the whole range's Soll gets a line of its own when it differs.
@@ -324,6 +326,16 @@ from the roster is not labelled; the small green tick beside times copied from
 the roster already says which days match it, and the label was a word on many
 rows saying the opposite of a mark that was already there. `differs_from_roster`
 is still computed for each row and is not drawn.
+
+**D37. Ist, Soll, Saldo, Laufender Saldo.** The German column words follow the
+team's: **Ist** for what was worked (was Gearbeitet), **Soll** unchanged,
+**Saldo** for Ist minus Soll on a day and summed over a month (was Plus/Minus),
+and **Laufender Saldo** for the running balance (was Saldo), written **Lfd.
+Saldo** where it is a column head or table cell and in full in sentences and
+above the table ("Laufender Saldo heute"). The English words are unchanged. A
+sentence about time worked still says "gearbeitet" ("08:45 gearbeitet"), because
+"Ist" is a label and not a verb. The CSV's header words follow, which its fixed
+format allows.
 
 ## Tokens
 
@@ -594,12 +606,12 @@ One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
 | Break deducted (`break_minutes`) | Break / Pause | Break / Pause | Kept |
 | Break typed over the rules | (amber figure) | Break, marked with a pencil, "entered by hand" | Pencil says "typed", colour not needed. Whether it differs from the rules is shown in the day editor ("By the rules: 0:30") and deliberately not on the month: `break_differs_from_rules` is computed and not drawn |
 | `correction_minutes` + reason, after the break | Correction / Korrektur | Correction / Korrektur | Kept; the "?" says what it is |
-| `counted_minutes`: worked after break, with correction | Actual / Ist | Worked / Gearbeitet | "Ist" is accounting jargon |
+| `counted_minutes`: worked after break, with correction | Actual / Ist | Worked / Ist | The team's word, beside Soll (D37) |
 | `contracted_minutes`: the contract's hours for the day less what an approved absence credits | Supposed / Soll | Target / Soll | The team's own word (D19); "Planned" was rejected because it reads as the roster |
-| Day saldo: worked minus target | Saldo / Saldo | Difference / Plus/Minus | The team's own word (D19) |
-| Running saldo / `hours_balance`, the column | Running / Laufend; Hours balance / Stundensaldo | Balance / Saldo | The team's own word (D19; replaces "Stundenkonto") |
-| The balance as one figure (timesheet top, team, people, employee page) | Hours balance / Saldo | Balance today / Saldo heute; on a finished month Balance on 30.11.2026 / Saldo am 30.11.2026 | It is one point of the column, so it says which (D29) |
-| The month's figure: the Plus/Minus column added up | This month / Dieser Monat | Difference this month (so far) / Plus/Minus im Monat (bisher) | Named after the column it sums (D29) |
+| Day saldo: worked minus target | Saldo / Saldo | Difference / Saldo | The team's own word (D37) |
+| Running saldo / `hours_balance`, the column | Running / Laufend; Hours balance / Stundensaldo | Balance / Lfd. Saldo (Laufender Saldo in prose) | The team's own word (D37; replaces "Stundenkonto") |
+| The balance as one figure (timesheet top, team, people, employee page) | Hours balance / Saldo | Balance today / Laufender Saldo heute; on a finished month Balance on 30.11.2026 / Laufender Saldo am 30.11.2026 | It is one point of the column, so it says which (D29) |
+| The month's figure: the Saldo column added up | This month / Dieser Monat | Difference this month (so far) / Saldo im Monat (bisher) | Named after the column it sums (D29) |
 | Note on a day | Comment / Bemerkung | Note / Notiz | Shorter, everyday |
 | The status cell (absence of the day) | Status / Status | Absence / Abwesenheit | Says what is chosen there |
 | `AbsenceKind.OVERTIME` | Time off in lieu / Überstundenausgleich | unchanged | Precise and understood |

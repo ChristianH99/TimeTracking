@@ -271,7 +271,7 @@ YEAR_END = {
     "Nobody starts at nought. Somebody moving from another contract arrives with a figure already agreed — hours in hand, days of leave not yet taken — and this is where it goes. Leave it empty for anybody starting fresh.":
         "Niemand fängt bei null an. Wer aus einem anderen Vertrag wechselt, bringt einen bereits vereinbarten Stand mit, zum Beispiel Stunden im Guthaben und noch nicht genommene Urlaubstage. Hier gehört er hin. Bei einem Neuanfang leer lassen.",
     "The hours are added to their running balance from that date onwards. The leave days are added to that one year’s entitlement — whatever is left of them afterwards carries forward like anybody else’s.":
-        "Die Stunden fließen ab diesem Datum in den Saldo ein. Die Urlaubstage werden dem Anspruch dieses einen Jahres hinzugerechnet. Was davon offen bleibt, wird anschließend übertragen wie bei allen anderen auch.",
+        "Die Stunden fließen ab diesem Datum in den laufenden Saldo ein. Die Urlaubstage werden dem Anspruch dieses einen Jahres hinzugerechnet. Was davon offen bleibt, wird anschließend übertragen wie bei allen anderen auch.",
     "Of which brought with them": "davon mitgebracht",
 
     "Includes %(opening)s brought from a previous contract.":

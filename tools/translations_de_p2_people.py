@@ -110,7 +110,7 @@ P2_PEOPLE = {
     "Set by hand on the contract": "Von Hand im Vertrag festgelegt",
     "Nobody matches that.": "Dazu passt niemand.",
     "Timesheets of the team": "Stundenzettel des Teams",
-    "One row per person: their hours balance since they started, and their holiday this year. The figures are the same ones they see on their own pages.": "Eine Zeile pro Person: ihr Saldo seit dem ersten Arbeitstag und ihr Urlaub in diesem Jahr. Es sind dieselben Zahlen, die die Personen auf ihren eigenen Seiten sehen.",
+    "One row per person: their hours balance since they started, and their holiday this year. The figures are the same ones they see on their own pages.": "Eine Zeile pro Person: ihr laufender Saldo seit dem ersten Arbeitstag und ihr Urlaub in diesem Jahr. Es sind dieselben Zahlen, die die Personen auf ihren eigenen Seiten sehen.",
     "Without times counts rostered days this month, up to today, with no times and no absence. Open a name to see the month.": "„Ohne Zeiten“ zählt Dienstplantage in diesem Monat bis heute ohne Zeiten und ohne Abwesenheit. Öffne einen Namen, um den Monat zu sehen.",
     "What needs you is listed at the top: requests waiting, days without times, and last month if it is not locked yet.": "Oben steht, was dich braucht: wartende Anträge, Tage ohne Zeiten und der letzte Monat, wenn er noch nicht gesperrt ist.",
     "Locking a month": "Einen Monat sperren",

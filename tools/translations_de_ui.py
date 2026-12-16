@@ -6,10 +6,11 @@ uses **du**, as the whole app does from the overhaul on (docs/design.md,
 
     Zeiten          the In/Out pairs of a day (was "Buchungen")
     Kommen / Gehen  one In and one Out; also the topbar buttons
-    Gearbeitet      worked, after the break and with a correction ("Ist")
+    Ist             worked, after the break and with a correction (was "Gearbeitet")
     Soll            what the contract asks for that day, less approved absence
-    Plus/Minus      worked minus Soll for one day ("Saldo")
-    Saldo           the running balance since the start ("Laufend")
+    Saldo           Ist minus Soll for one day, or summed over a month (was "Plus/Minus")
+    Laufender Saldo the running balance since the start; "Lfd. Saldo" where
+                    the room is a table column (was "Saldo")
     Notiz           the note on a day ("Bemerkung")
     Vorgesetzter    the manager, in every case: dein Vorgesetzter, deinen
                     Vorgesetzten, deinem Vorgesetzten (the brief's word)
@@ -77,7 +78,7 @@ UI = {
     "There is no Save button for the whole page. Each day is saved on its own: when you press Confirm, when you save the day, or when you leave the note box.":
         "Es gibt keinen Speichern-Knopf für die ganze Seite. Jeder Tag wird einzeln gespeichert: wenn du auf Bestätigen tippst, wenn du den Tag speicherst oder wenn du das Notizfeld verlässt.",
     "After every save the totals and the balance below that day are worked out again.":
-        "Nach jedem Speichern werden die Summen und der Saldo ab diesem Tag neu berechnet.",
+        "Nach jedem Speichern werden die Summen und der laufende Saldo ab diesem Tag neu berechnet.",
     "If something cannot be saved, a red message says why and the day stays as it was. Nothing is saved halfway.":
         "Kann etwas nicht gespeichert werden, sagt dir eine rote Meldung warum, und der Tag bleibt, wie er war. Es wird nie nur die Hälfte gespeichert.",
     "Times, break and correction": "Zeiten, Pause und Korrektur",
@@ -100,11 +101,11 @@ UI = {
         "Abwesenheiten über mehrere Tage änderst du auf der Seite Abwesenheit.",
     "Reading the figures": "Die Zahlen lesen",
     "Worked is the time you were at work, minus the break, plus or minus a correction.":
-        "Gearbeitet ist die Zeit, die du da warst, ohne die Pause und mit einer Korrektur verrechnet.",
+        "Ist ist die Zeit, die du da warst, ohne die Pause und mit einer Korrektur verrechnet.",
     "Target is what your contract asks for that day. Difference is worked minus target.":
-        "Soll ist, was dein Vertrag an diesem Tag vorsieht. Plus/Minus ist Gearbeitet weniger Soll.",
+        "Soll ist, was dein Vertrag an diesem Tag vorsieht. Saldo ist Ist weniger Soll.",
     "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started.":
-        "Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah.",
+        "Der laufende Saldo ist dein Stand am Ende jedes Tages: alles, was du seit deinem ersten Arbeitstag gearbeitet hast, weniger allem, was dein Vertrag vorsah.",
     "Working time limits": "Arbeitszeitgrenzen",
     "A warning sign appears on days over 8 or 10 hours, or with less than 11 hours rest before them. It is only a note and blocks nothing. Always enter the times you really worked.":
         "Ein Warnzeichen erscheint an Tagen mit mehr als 8 oder 10 Stunden oder mit weniger als 11 Stunden Ruhe davor. Es ist nur ein Hinweis und sperrt nichts. Trag immer die Zeiten ein, die du wirklich gearbeitet hast.",
@@ -125,22 +126,22 @@ UI = {
     "Lock month": "Monat sperren",
     "All hours you worked since you started, minus all hours your contract asked for. Plus means overtime, minus means hours you still owe. Days that have not happened yet do not count.":
         "Alle Stunden, die du seit deinem ersten Arbeitstag gearbeitet hast, weniger allen Stunden, die dein Vertrag vorsah. Plus sind Überstunden, Minus sind Stunden, die noch fehlen. Kommende Tage zählen noch nicht.",
-    # The three balance figures, named apart (proposal 7): "Saldo heute" or
-    # "Saldo am <date>" at the top is one point of the Saldo column, and the
-    # month's figure is the Plus/Minus column added up, so it carries that name.
-    "Balance today": "Saldo heute",
-    "Balance on %(date)s": "Saldo am %(date)s",
-    "Difference this month": "Plus/Minus im Monat",
-    "Difference this month so far": "Plus/Minus im Monat bisher",
+    # The three balance figures, named apart (proposal 7): "Laufender Saldo
+    # heute" or "… am <date>" at the top is one point of the Lfd. Saldo column,
+    # and the month's figure is the Saldo column added up, so it carries that name.
+    "Balance today": "Laufender Saldo heute",
+    "Balance on %(date)s": "Laufender Saldo am %(date)s",
+    "Difference this month": "Saldo im Monat",
+    "Difference this month so far": "Saldo im Monat bisher",
     "All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.":
-        "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Saldo. Plus sind Überstunden, Minus sind fehlende Stunden.",
+        "Alle seit deinem ersten Arbeitstag gearbeiteten Stunden weniger allen Stunden laut Vertrag, bis zu diesem Tag. Es ist die letzte Zahl der Spalte Lfd. Saldo. Plus sind Überstunden, Minus sind fehlende Stunden.",
     "The Difference column added up: hours worked this month minus the target of the days so far. It is the part of the balance this month added.":
-        "Die Spalte Plus/Minus zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum Saldo beigetragen.",
+        "Die Spalte Saldo zusammengezählt: in diesem Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. So viel hat dieser Monat zum laufenden Saldo beigetragen.",
     "Hours worked this month minus the target hours of the days so far. It is part of the hours balance.":
-        "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Er ist ein Teil des Saldos.",
+        "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Er ist ein Teil des laufenden Saldos.",
     "Days without times": "Tage ohne Zeiten",
     "The balance includes %(amount)s carried over on %(date)s.":
-        "Der Saldo enthält %(amount)s, die am %(date)s übernommen wurden.",
+        "Der laufende Saldo enthält %(amount)s, die am %(date)s übernommen wurden.",
     "This month is locked. Ask your manager if something has to be changed.":
         "Dieser Monat ist gesperrt. Frag deinen Vorgesetzten, wenn etwas geändert werden muss.",
     "This month is locked. Unlock a single day with the lock on its row, or the whole month above.":
@@ -164,12 +165,12 @@ UI = {
     "Target": "Soll",
     "The hours your contract asks for on this day. An approved absence and a public holiday lower it, because you do not owe those hours.":
         "Die Stunden, die dein Vertrag an diesem Tag vorsieht. Eine genehmigte Abwesenheit und ein Feiertag senken es, weil du diese Stunden nicht schuldest.",
-    "Difference": "Plus/Minus",
+    "Difference": "Saldo",
     "Worked minus target for the day. Plus in green is more than the target, minus in red is less.":
-        "Gearbeitet weniger Soll an diesem Tag. Plus in Grün ist mehr als das Soll, Minus in Rot ist weniger.",
-    "Balance": "Saldo",
+        "Ist weniger Soll an diesem Tag. Plus in Grün ist mehr als das Soll, Minus in Rot ist weniger.",
+    "Balance": "Lfd. Saldo",
     "Your hours balance at the end of each day. The last day shows where you stand now.":
-        "Dein Saldo am Ende jedes Tages. Der letzte Tag zeigt, wo du jetzt stehst.",
+        "Dein laufender Saldo am Ende jedes Tages. Der letzte Tag zeigt, wo du jetzt stehst.",
     "New contract from %(date)s: %(after)s hours on %(after_days)s days a week (before: %(before)s hours on %(before_days)s days).":
         "Neuer Vertrag ab %(date)s: %(after)s Stunden an %(after_days)s Tagen pro Woche (vorher %(before)s Stunden an %(before_days)s Tagen).",
     "New contract from %(date)s: %(after)s hours on %(after_days)s days a week.":
@@ -370,8 +371,8 @@ UI = {
         "Nach den Pausenregeln berechnet. Ein Stift markiert eine selbst eingetragene Pause.",
     "Your contract hours for the day, less an approved absence or a public holiday.":
         "Deine Vertragsstunden für den Tag, abzüglich einer genehmigten Abwesenheit oder eines Feiertags.",
-    "Worked minus target for the day.": "Gearbeitet weniger Soll für den Tag.",
-    "Your hours balance at the end of each day.": "Dein Saldo am Ende jedes Tages.",
+    "Worked minus target for the day.": "Ist weniger Soll für den Tag.",
+    "Your hours balance at the end of each day.": "Dein laufender Saldo am Ende jedes Tages.",
     # -- help: time off ---------------------------------------------------------------
     "Requesting time off": "Abwesenheit beantragen",
     "Tap the first and then the last day in the calendar (the same day twice for one day). Or press Request holiday and type the dates. Choose the kind and send.":

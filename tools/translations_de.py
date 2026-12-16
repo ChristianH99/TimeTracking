@@ -448,7 +448,7 @@ SINGULAR = {
     "This week": "Diese Woche",
     "Next": "Weiter",
 
-    "Worked": "Gearbeitet",
+    "Worked": "Ist",
 
     "Approve": "Genehmigen",
     "Decline": "Ablehnen",
