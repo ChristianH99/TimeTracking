@@ -1761,6 +1761,8 @@ def set_status(request, pk, date):
             absence.kind == AbsenceKind.SPECIAL and absence.special_type
         ) else absence.get_kind_display(),
     })
+    from apps.absences.views import warn_about_times
+    warn_about_times(request, absence)
     return redirect(back)
 
 

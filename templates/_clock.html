@@ -16,7 +16,10 @@ second shift. apps/timesheets/clocking.py holds the whole argument. Nothing at
 all for an account with no employee behind it.{% endcomment %}
 {% if clock %}
   <form method="post" class="topbar-clock{% if clock.running %} is-running{% endif %}"
-        action="{% url 'timesheets:clock' clock.employee.pk %}">
+        action="{% url 'timesheets:clock' clock.employee.pk %}"{% if clock.today_confirmed %}
+        data-confirm-title="{% translate 'Today is already confirmed' %}"
+        data-confirm="{% translate 'Clocking in adds a new stretch to today, and today is then no longer marked as confirmed.' %}"
+        data-confirm-accept="{% translate 'Clock in' %}"{% endif %}>
     {% csrf_token %}
     {% comment %}Back to the page it was pressed on; validated in the view.{% endcomment %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">

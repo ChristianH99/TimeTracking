@@ -390,6 +390,22 @@ class Absence(models.Model):
             return Decimal("0")
         return Decimal("0.5") if self.is_half_day else Decimal("1")
 
+    def dates_with_times(self):
+        """Dates in this absence that already have worked times on them.
+
+        Asked after a whole-day absence is booked, so the page can say so. It
+        is a warning and never a refusal: somebody may have worked the morning
+        and gone home ill, and the times are a record of what happened
+        (§16 ArbZG). A half day is expected to have times and is not asked.
+        """
+        from apps.timesheets.models import WorkSegment
+        if self.is_half_day or self.end_date is None:
+            return []
+        return sorted(set(WorkSegment.objects.filter(
+            day__employee_id=self.employee_id,
+            day__date__range=(self.start_date, self.end_date),
+        ).values_list("day__date", flat=True)))
+
     def working_days(self, holiday_dates=None):
         """How much entitlement this absence actually spends, as a ``Decimal``.
 

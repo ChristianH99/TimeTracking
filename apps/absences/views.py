@@ -452,7 +452,24 @@ def book(request):
             "Your request was sent to your manager. The days only count once it is "
             "approved."
         ))
+    warn_about_times(request, absence)
     return redirect(back)
+
+
+def warn_about_times(request, absence):
+    """Say so when a whole-day absence lands on days with worked times.
+
+    A warning, never a refusal (``Absence.dates_with_times``). Used by this
+    app's booking dialog and by the timesheet's absence cell, so both say the
+    same sentence about the same days.
+    """
+    dates = absence.dates_with_times()
+    if not dates:
+        return
+    messages.warning(request, _(
+        "There are worked times on %(dates)s. If you were not at work, remove "
+        "them on the timesheet."
+    ) % {"dates": ", ".join(day.strftime("%d.%m.%Y") for day in dates)})
 
 
 @login_required
