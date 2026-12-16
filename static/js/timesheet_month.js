@@ -576,7 +576,11 @@
       dialog.querySelectorAll("[aria-invalid]").forEach((node) => node.removeAttribute("aria-invalid"));
     }
 
-    function open(row, focusOn) {
+    /* prefill: opened from Change beside the rostered times, so the editor
+       starts from the roster rather than from nothing. Only on a day with no
+       times yet; the snapshot is taken afterwards, so closing it untouched
+       asks nothing and saves nothing. */
+    function open(row, focusOn, prefill) {
       editing = row;
       title.textContent = row.dataset.label || row.dataset.day;
       clearErrors();
@@ -589,7 +593,8 @@
       pairRows.textContent = "";
       const existing = toPairs(readBookings(row));
       existing.forEach(pairLine);
-      if (!existing.length) pairLine(null);
+      if (!existing.length && prefill && planned.length) planned.forEach(pairLine);
+      else if (!existing.length) pairLine(null);
 
       const breakCell = row.querySelector("[data-break]");
       wasManual = Boolean(breakCell.dataset.break);
@@ -772,7 +777,7 @@
       const opener = event.target.closest("[data-edit-day]");
       if (!opener) return;
       const row = opener.closest("tr[data-day]");
-      if (row && canEnter(row)) open(row, opener.dataset.focus);
+      if (row && canEnter(row)) open(row, opener.dataset.focus, opener.hasAttribute("data-prefill-roster"));
     });
   }
 

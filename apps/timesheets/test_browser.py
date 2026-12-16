@@ -100,3 +100,38 @@ class TestATypedBreakFromBeforeReasons:
         page.wait_for_timeout(300)
         assert page.locator("[data-break-why]").get_attribute("aria-invalid") == "true"
         assert DayRecord.objects.get(pk=old_override.pk).break_minutes == 60
+
+
+class TestChangeStartsFromTheRoster:
+    """Change beside the rostered times opens the editor with those times
+    already in it, so a day that ran ten minutes long is one edit rather than
+    four typed times. Closing it untouched must ask nothing and save nothing."""
+
+    @pytest.fixture
+    def rostered(self, org, anna):
+        from apps.roster.models import Shift
+        return Shift.objects.create(employee=anna, date=DAY, start=dt.time(8), end=dt.time(14))
+
+    def _open(self, page):
+        page.goto(f"{page.live_server.url}/timesheet/?month={DAY:%Y-%m}")
+        page.locator(f'tr[data-day="{DAY.isoformat()}"] [data-prefill-roster]').click()
+
+    def test_the_rostered_times_are_filled_in(self, page, rostered):
+        self._open(page)
+        assert page.locator("[data-pair-in]").input_value() == "08:00"
+        assert page.locator("[data-pair-out]").input_value() == "14:00"
+        page.fill("[data-pair-out]", "14:10")
+        with page.expect_response(lambda r: "/timesheet/save/" in r.url) as answer:
+            page.click("[data-day-save]")
+        assert answer.value.status == 200
+        record = DayRecord.objects.get(employee=rostered.employee, date=DAY)
+        assert [(s.start, s.end) for s in record.segments.all()] == [(dt.time(8), dt.time(14, 10))]
+        assert record.confirmed_at is None
+
+    def test_closing_it_untouched_asks_nothing(self, page, rostered):
+        self._open(page)
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(200)
+        assert page.locator("[data-day-modal]").is_hidden()
+        assert page.locator("[data-app-dialog]").is_hidden()
+        assert not DayRecord.objects.filter(employee=rostered.employee, date=DAY).exists()

@@ -3,7 +3,8 @@ shapes after a save (paintTimes); a change here is a change there.
 
 1. Times entered: the pairs, which open the day editor.
 2. Nothing entered, rostered, the day can take hours and no whole-day absence
-   covers it: the rostered times, Confirm and Change, side by side.
+   covers it: the rostered times, Confirm and Change, side by side. Change
+   opens the editor with the rostered times already filled in.
 3. Nothing entered, nothing rostered: Enter times.
 A day that cannot take hours (future, locked) shows the roster, if any, and no
 buttons.{% endcomment %}
@@ -16,7 +17,7 @@ buttons.{% endcomment %}
   <span class="times-actions">
     <button type="button" class="button button--small times-confirm" data-confirm-roster
             aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Confirm the rostered times for {{ date }}{% endblocktranslate %}">{% icon "check" %}<span>{% translate "Confirm" %}</span></button>
-    <button type="button" class="button button--secondary button--small times-change" data-edit-day
+    <button type="button" class="button button--secondary button--small times-change" data-edit-day data-prefill-roster
             aria-label="{% blocktranslate with date=row.date|date:'d.m.Y' %}Enter other times for {{ date }}{% endblocktranslate %}">{% icon "pencil" %}<span>{% translate "Change" %}</span></button>
   </span>
 {% elif row.can_edit_hours %}
