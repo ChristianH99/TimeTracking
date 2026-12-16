@@ -147,6 +147,7 @@
           return { error: answer.data.error || gettext("That could not be saved. Please try again.") };
         }
         paint(answer.data.month);
+        if (answer.data.clock && window.ttClockReplace) window.ttClockReplace(answer.data.clock);
         return { ok: true };
       })
       .catch(() => ({

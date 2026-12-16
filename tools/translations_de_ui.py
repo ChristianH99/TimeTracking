@@ -343,6 +343,12 @@ UI = {
     "Tap the first and the last day to request them, or a booked day to see it.":
         "Tippe auf den ersten und den letzten Tag, um sie zu beantragen, oder auf einen gebuchten Tag, um ihn anzusehen.",
     "Now tap the last day.": "Tippe jetzt auf den letzten Tag.",
+    "The clock in at %(time)s was deleted.": "Das Kommen um %(time)s wurde gelöscht.",
+    "Delete this clock in?": "Kommen löschen?",
+    "You clocked in less than a minute ago, so there is nothing to clock out. Delete the time you clocked in?":
+        "Du hast vor weniger als einer Minute Kommen gedrückt, es gibt also noch nichts zum Gehen. Soll das Kommen gelöscht werden?",
+    "You have %(left)s days of %(what)s left in %(year)s, and this asks for %(asked)s. Requests still waiting are already taken off.":
+        "Von %(what)s hast du %(year)s noch %(left)s Tage übrig, beantragt sind %(asked)s. Offene Anträge sind schon abgezogen.",
     "This day only": "Nur dieser Tag",
     "Your manager decides. Until then it stays booked.":
         "Dein Vorgesetzter entscheidet. Bis dahin bleibt es gebucht.",

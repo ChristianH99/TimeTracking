@@ -296,7 +296,9 @@ window.modalController = function modalController(modal, options) {
  * stops the second pass asking again.
  */
 (function () {
-  document.querySelectorAll("form[data-confirm]").forEach((form) => {
+  // The topbar clock asks for itself (below), because it is redrawn after a
+  // save on the timesheet and has two different questions to ask.
+  document.querySelectorAll("form[data-confirm]:not(.topbar-clock)").forEach((form) => {
     let agreed = false;
     form.addEventListener("submit", async (event) => {
       if (agreed) return;
@@ -626,14 +628,6 @@ window.ttIcon = function ttIcon(name, label) {
  * count is exactly what it is for; nothing on the timesheet moves.
  */
 (function () {
-  const now = document.querySelector("[data-clock-now]");
-  const elapsed = document.querySelector("[data-clock-elapsed]");
-  if (!now && !elapsed) return;
-
-  const loadedAt = Date.now();
-  const startNow = now ? parseInt(now.dataset.clockNow, 10) : 0;
-  const startElapsed = elapsed ? parseInt(elapsed.dataset.clockElapsed, 10) : 0;
-
   // hh:mm, written here rather than borrowed from hours.js: that file is loaded
   // by the pages that need it and not by the shell, and pulling it onto every
   // page in the app to format two numbers is the wrong trade. (Naming its
@@ -641,26 +635,86 @@ window.ttIcon = function ttIcon(name, label) {
   // load it — the check greps the source, and rightly does not try to tell a
   // comment from code.)
   const pad = (value) => String(value).padStart(2, "0");
+  let timer = null;
 
-  function tick() {
-    const passed = Math.floor((Date.now() - loadedAt) / 60000);
-    if (now) {
-      // Wrapped at midnight: a page left open overnight rolls to 00:00 rather
-      // than reaching 24:37.
-      const minutes = (startNow + passed) % (24 * 60);
-      now.textContent = pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+  function bind(form) {
+    const now = form.querySelector("[data-clock-now]");
+    const elapsed = form.querySelector("[data-clock-elapsed]");
+    const loadedAt = Date.now();
+    const startNow = now ? parseInt(now.dataset.clockNow, 10) : 0;
+    const startElapsed = elapsed ? parseInt(elapsed.dataset.clockElapsed, 10) : 0;
+    const passed = () => Math.floor((Date.now() - loadedAt) / 60000);
+
+    function tick() {
+      if (now) {
+        // Wrapped at midnight: a page left open overnight rolls to 00:00 rather
+        // than reaching 24:37.
+        const minutes = (startNow + passed()) % (24 * 60);
+        now.textContent = pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+      }
+      if (elapsed) {
+        const minutes = startElapsed + passed();
+        elapsed.textContent = pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+      }
     }
-    if (elapsed) {
-      const minutes = startElapsed + passed;
-      elapsed.textContent = pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
-    }
+
+    // Every fifteen seconds rather than every minute: the display only changes
+    // once a minute, but a timer aligned to page load would otherwise show each
+    // new minute up to sixty seconds late, which is exactly when somebody is
+    // looking at it to decide whether to press Stop.
+    if (timer) window.clearInterval(timer);
+    timer = now || elapsed ? window.setInterval(tick, 15000) : null;
+
+    /* Two questions, asked through the app's own dialog. Clock out with
+       nothing elapsed would be a stretch of no length, which the server
+       refuses: the press was a mistake, so it offers to delete the clock in
+       instead. Clock in on a day already confirmed says that the confirmation
+       goes. */
+    let agreed = false;
+    form.addEventListener("submit", async (event) => {
+      if (agreed) return;
+      const discard = Boolean(elapsed) && startElapsed + passed() === 0 && Boolean(form.dataset.discardBody);
+      if (!discard && !form.dataset.confirm) return;
+      event.preventDefault();
+      const ok = await window.appConfirm(discard ? {
+        title: form.dataset.discardTitle || "",
+        body: form.dataset.discardBody,
+        accept: form.dataset.discardAccept,
+        danger: true,
+      } : {
+        title: form.dataset.confirmTitle || "",
+        body: form.dataset.confirm,
+        accept: form.dataset.confirmAccept || gettext("Continue"),
+      });
+      if (!ok) return;
+      if (discard) {
+        const flag = document.createElement("input");
+        flag.type = "hidden";
+        flag.name = "discard";
+        flag.value = "1";
+        form.appendChild(flag);
+      }
+      agreed = true;
+      form.requestSubmit();
+    });
   }
 
-  // Every fifteen seconds rather than every minute: the display only changes
-  // once a minute, but a timer aligned to page load would otherwise show each
-  // new minute up to sixty seconds late, which is exactly when somebody is
-  // looking at it to decide whether to press Stop.
-  window.setInterval(tick, 15000);
+  const form = document.querySelector("form.topbar-clock");
+  if (form) bind(form);
+
+  /* A save on the timesheet answers with the clock as it now stands: the day
+     editor can delete a running stretch or leave an In open, and a bar drawn
+     at page load would go on ticking a shift that is gone. */
+  window.ttClockReplace = (html) => {
+    const old = document.querySelector("form.topbar-clock");
+    if (!old || typeof html !== "string") return;
+    const holder = document.createElement("div");
+    holder.innerHTML = html.trim();
+    const fresh = holder.querySelector("form.topbar-clock");
+    if (!fresh) return;
+    old.replaceWith(fresh);
+    bind(fresh);
+  };
 })();
 
 /* The Settings disclosure in the sidebar footer.

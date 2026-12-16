@@ -905,6 +905,14 @@ Each of these is here because breaking it produces a page that still renders.
   fourth radio would be the one choice the form always refused until a second
   control had been answered. No grant, no button: a form whose only possible
   outcome is a refusal is worse than nothing at all.
+- **Special leave cannot be asked for beyond what is left of that type.**
+  `AbsenceRequestForm._refuse_beyond_special`, so the dialog and the
+  timesheet's status cell refuse it alike, naming what is left and what was
+  asked. What is left is the year's entitlement less what is approved **and**
+  what is still waiting, so two small requests cannot together ask for more
+  than there is; a request across New Year is checked per year. Holiday has no
+  such refusal: it is not a fixed pot for one occasion, and whether somebody
+  may go into next year's days is the manager's call.
 - **`views.book` is one door and the forms are still two.** `kind` decides
   which of `AbsenceRequestForm` and `SickForm` answers, exactly as
   `timesheets.views.set_status` decides it, and nothing else is added. It
@@ -1207,6 +1215,14 @@ Each of these is here because breaking it produces a page that still renders.
   second shift by being the older of the two. There is no second representation
   of "at work" — the button, the week row and the day form all read the same
   open stretch.
+- **Clock out inside the same minute offers to delete the clock in.** A
+  stretch of no length is refused, and the press was a mistake, so the bar
+  asks (shell.js, through `appConfirm`) and posts `discard`, which
+  `clocking.discard` answers by deleting the running stretch through the
+  model, so the trail records it. Every save on the timesheet answers with the
+  bar as it now stands (`_clock_html`), because the day editor can delete a
+  running stretch or leave an In open, and a bar drawn at page load went on
+  ticking a shift that was gone. Its `next` is the month, not the save route.
 - **Clocking does not round.** 07:58 is stored as 07:58. Rounding always in the
   same direction is how a minute a day becomes four hours a year, and §16 ArbZG
   expects a record of the time actually worked.

@@ -1051,7 +1051,12 @@ def clock(request, pk):
         # like anything else, and a lock with an exception nobody documented is
         # not a lock.
         assert_unlocked(employee, local_today(zone_for(employee)))
-        if clocking.open_stretch(employee) is None:
+        if request.POST.get("discard") and clocking.open_stretch(employee) is not None:
+            segment = clocking.discard(employee, by=request.user)
+            messages.success(request, _("The clock in at %(time)s was deleted.") % {
+                "time": segment.start.strftime("%H:%M"),
+            })
+        elif clocking.open_stretch(employee) is None:
             segment = clocking.start(employee, by=request.user)
             messages.success(request, _("Started at %(time)s.") % {
                 "time": segment.start.strftime("%H:%M"),
@@ -1282,6 +1287,21 @@ def confirm_day(request, pk, date):
     return redirect(_month_url(request, employee, the_date))
 
 
+def _clock_html(request, back):
+    """The topbar clock as it stands after this save.
+
+    The day editor can delete a running stretch, or leave an In with no Out,
+    and the bar was drawn when the page loaded; without this it kept ticking
+    a shift that no longer existed. Rendered for whoever is signed in, from
+    the same context processor as every page, so it cannot disagree with them.
+    ``back`` is where a press returns to: the path of *this* request is the
+    save route, which answers only to a POST.
+    """
+    from django.template.loader import render_to_string
+
+    return render_to_string("_clock.html", {"clock_next": back}, request=request)
+
+
 def _confirm_day_json(request, employee, the_date):
     """Confirm one day as rostered and answer with the month, for the page.
 
@@ -1315,6 +1335,7 @@ def _confirm_day_json(request, employee, the_date):
     return JsonResponse({
         "ok": True,
         "month": _month_payload(employee, month_start(the_date), settings),
+        "clock": _clock_html(request, _month_url(request, employee, the_date)),
     })
 
 
@@ -1853,6 +1874,7 @@ def save_day(request, pk, date):
     return JsonResponse({
         "ok": True,
         "month": _month_payload(employee, month_start(the_date), settings),
+        "clock": _clock_html(request, _month_url(request, employee, the_date)),
     })
 
 

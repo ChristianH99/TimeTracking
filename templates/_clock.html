@@ -10,6 +10,10 @@ clocked in?" must be answerable at a glance from any page.
 The words are the timesheet's own: a clocked start is an "In" and a stop is an
 "Out", the same two words as the rows in the day editor.
 
+Clock out pressed with nothing elapsed yet asks whether to delete the clock in
+instead (shell.js), because a stretch of no length cannot be saved and the
+press was a mistake.
+
 Exactly one of the two buttons, decided from the database by
 `apps.timesheets.context.clock`, so a tab left open overnight cannot start a
 second shift. apps/timesheets/clocking.py holds the whole argument. Nothing at
@@ -19,10 +23,13 @@ all for an account with no employee behind it.{% endcomment %}
         action="{% url 'timesheets:clock' clock.employee.pk %}"{% if clock.today_confirmed %}
         data-confirm-title="{% translate 'Today is already confirmed' %}"
         data-confirm="{% translate 'Clocking in adds a new stretch to today, and today is then no longer marked as confirmed.' %}"
-        data-confirm-accept="{% translate 'Clock in' %}"{% endif %}>
+        data-confirm-accept="{% translate 'Clock in' %}"{% endif %}{% if clock.running %}
+        data-discard-title="{% translate 'Delete this clock in?' %}"
+        data-discard-body="{% translate 'You clocked in less than a minute ago, so there is nothing to clock out. Delete the time you clocked in?' %}"
+        data-discard-accept="{% translate 'Delete' %}"{% endif %}>
     {% csrf_token %}
     {% comment %}Back to the page it was pressed on; validated in the view.{% endcomment %}
-    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="hidden" name="next" value="{% if clock_next %}{{ clock_next }}{% else %}{{ request.get_full_path }}{% endif %}">
     {% if clock.running %}
       <span class="topbar-clock-state">
         <span class="topbar-clock-dot" aria-hidden="true"></span>

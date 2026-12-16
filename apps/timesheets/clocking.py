@@ -180,6 +180,31 @@ def stop(employee, by, now=None):
     return segment
 
 
+@transaction.atomic
+def discard(employee, by, now=None):
+    """Delete the running stretch, for a Clock in pressed by mistake. Returns it.
+
+    Offered by the topbar when Clock out is pressed in the same minute, where a
+    stop would be a stretch of no length and is refused. Deleting it is what
+    the person meant, and sending them to the day editor to do it was a detour
+    through a page they had not asked for. The deletion goes through the model,
+    so the audit trail records it like any other removed stretch.
+    """
+    tz = zone_for(employee)
+    moment = now or local_now(tz)
+
+    segment = open_stretch(employee, moment)
+    if segment is None:
+        raise ClockError(_("There is no shift running, so there is nothing to stop."))
+
+    record = segment.day
+    segment.delete()
+    record.refresh_from_db()
+    record.apply_break_rules(settings=OrgSettings.current())
+    record.save(update_fields=["break_minutes"])
+    return segment
+
+
 def _refuse_if_covered(record, at):
     """Refuse a start inside a stretch already recorded on that day.
 
