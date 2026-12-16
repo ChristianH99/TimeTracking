@@ -350,8 +350,8 @@ def csv_filename(employee, first, last):
 # The spreadsheet is for a machine and carries twenty-four columns because an
 # auditor filters on them. A sheet of A4 does not have twenty-four columns, and
 # a table squeezed to fit is one nobody can read, so this prints what the
-# timesheet itself shows plus the day a figure was confirmed. Anything dropped
-# here is in the CSV.
+# timesheet itself shows. Anything dropped here is in the CSV, the day a figure
+# was confirmed included (the user found that column not needed on paper).
 #
 # Landscape, because a dozen columns of figures on portrait A4 leaves the note
 # column two centimetres wide. Helvetica, because reportlab cannot read the
@@ -370,7 +370,6 @@ PDF_COLUMNS = [
     ("contracted", _("Target"), 38),
     ("saldo", _("Difference"), 52),
     ("running", _("Balance"), 52),
-    ("confirmed", _("Confirmed"), 50),
     ("note", _("Note"), 0),  # takes what is left
 ]
 _PDF_NUMERIC = ("break", "correction", "counted", "contracted", "saldo", "running")
@@ -406,8 +405,6 @@ def _pdf_cell(key, row):
         return row["status"].replace(" – ", ", ")
     if key == "bookings":
         return _stretches(row["bookings"])
-    if key == "confirmed":
-        return row["confirmed_at"][:10] if row["confirmed_at"] else ""
     if key in _PDF_NUMERIC:
         # **Exactly what the row says, as the screen shows it.** Empty where
         # there is no answer (a weekend nobody worked), 00:00 where the answer

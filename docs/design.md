@@ -258,7 +258,8 @@ happens (a page left open a long time, blocked cookies).
 `to_pdf`: a header with person, period, who exported it and when; the table
 with the glossary's column names; weekends shaded; a header row repeated on
 every page; totals kept together; "Seite 1 von 3". An empty cell means no
-answer, `00:00` means nought, as on screen. The CSV's format is fixed
+answer, `00:00` means nought, as on screen. There is no Bestätigt column on
+paper; when and by whom a day was confirmed is in the CSV. The CSV's format is fixed
 (separator, BOM, column order, decimal column) and only its header words follow
 the glossary.
 
