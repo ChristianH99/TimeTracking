@@ -17,6 +17,7 @@ them, folded or not.{% endcomment %}
                                   aria-label="{{ cell.aria }}"
                                   data-date="{{ cell.date|date:'Y-m-d' }}"
                                   data-label="{{ cell.label }}"
+                                  data-short="{{ cell.date|date:'d.m.Y' }}"
                                   data-what="{{ cell.what }}"
                                   data-when="{{ cell.when }}"
                                   data-state="{{ cell.state }}"

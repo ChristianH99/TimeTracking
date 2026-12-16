@@ -1377,6 +1377,22 @@ button.cal-day--free:hover { border-color: var(--c-primary); background: var(--c
 .cal-cell.is-today .cal-day { border-color: var(--c-accent); border-style: solid; }
 .cal-cell.is-today .cal-day.is-pending { border-style: dashed; }
 button.cal-day:focus-visible { position: relative; }
+/* The first day of a range being picked (absences_year.js), filled in the
+   primary colour: it is a choice in progress, not a kind of absence.
+   The cell prefix outranks the pale ground of a day off, which a range may
+   start on. The live region is what sticks: a sticky box moves only inside its
+   parent, and the bar's parent would be exactly its own size. */
+.cal-cell button.cal-day.is-picked, .cal-cell button.cal-day.is-picked:hover { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+.pick-live { position: sticky; bottom: var(--space-5); z-index: var(--z-sticky-heading); }
+.pick-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-5); padding: var(--space-4) var(--space-5);
+  background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.pick-bar-text { margin: 0; min-width: 0; }
+.pick-bar-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
 .cal-holidays { list-style: none; margin: var(--space-3) 0 0; padding: 0; font-size: var(--text-sm); color: var(--c-ink-2); }
 .cal-holidays .num { display: inline-block; min-width: 1.5rem; text-align: right; margin-right: var(--space-2); }

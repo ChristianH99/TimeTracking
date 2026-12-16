@@ -103,15 +103,79 @@
     fresh.hidden = false;
   }
 
-  grid.addEventListener("click", (event) => {
-    const day = event.target.closest("button[data-date]");
-    if (!day) return;
-    title.textContent = day.dataset.label || "";
-    if (day.dataset.absence) openExisting(day);
-    else openFresh(day.dataset.date);
+  /* -- picking a range: the first tap marks a day, the second opens the dialog -- */
+
+  const pickBar = document.querySelector("[data-pick-bar]");
+  let picked = null;
+
+  function unpick() {
+    if (!picked) return;
+    picked.classList.remove("is-picked");
+    picked.removeAttribute("aria-pressed");
+    picked = null;
+    pickBar.hidden = true;
+  }
+
+  function pick(day) {
+    unpick();
+    picked = day;
+    day.classList.add("is-picked");
+    day.setAttribute("aria-pressed", "true");
+    pickBar.querySelector("[data-pick-day]").textContent = day.dataset.label || "";
+    pickBar.hidden = false;
+  }
+
+  /* The title is the day's label for one day, and the two dates joined by
+     the pattern the template wrote ("%(start)s to %(end)s") for a range. */
+  function openRange(first, last) {
+    unpick();
+    const from = first.dataset.date < last.dataset.date ? first : last;
+    const to = from === first ? last : first;
+    title.textContent = from === to ? (from.dataset.label || "") : rangeTitle(from, to);
+    openFresh(from.dataset.date);
+    end.value = to.dataset.date;
+    syncHalf();
     // After the halves are set: modalController focuses the first visible
     // control, and one inside a hidden half is not one.
     controller.open();
+  }
+
+  function rangeTitle(from, to) {
+    return grid.dataset.rangeTitle
+      .replace("%(start)s", from.dataset.short)
+      .replace("%(end)s", to.dataset.short);
+  }
+
+  grid.addEventListener("click", (event) => {
+    const day = event.target.closest("button[data-date]");
+    if (!day) return;
+    if (day.dataset.absence) {
+      unpick();
+      title.textContent = day.dataset.label || "";
+      openExisting(day);
+      controller.open();
+      return;
+    }
+    if (picked) openRange(picked, day);
+    else pick(day);
+  });
+
+  if (pickBar) {
+    pickBar.querySelector("[data-pick-one]").addEventListener("click", () => {
+      if (picked) openRange(picked, picked);
+    });
+    pickBar.querySelector("[data-pick-cancel]").addEventListener("click", () => {
+      const day = picked;
+      unpick();
+      if (day) day.focus();
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && picked && modal.hidden) {
+      const day = picked;
+      unpick();
+      day.focus();
+    }
   });
 
   /* The buttons at the top of the page open the same dialog on today. */

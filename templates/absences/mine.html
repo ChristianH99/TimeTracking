@@ -120,7 +120,8 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
   {% endif %}
 
   {% comment %}**The year, and the square is the control.** Tapping a day you
-  are due to work opens the request dialog on that date; tapping a booked day
+  are due to work marks it as the first day, and tapping a second day opens the
+  request dialog on that range (or "This day only" on the one); tapping a booked day
   shows what it is and what can be done. A day that costs nothing (weekend,
   public holiday, a day the contract gives no hours) is not a button. States are
   drawn three ways, never by colour alone: approved is filled, waiting is an
@@ -128,7 +129,7 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
   striped. Each square's full description is its accessible name.{% endcomment %}
   <section class="section" aria-labelledby="calendar-heading">
     <h2 class="section-title" id="calendar-heading">{% translate "Calendar" %}</h2>
-    <p class="help calendar-hint">{% translate "Tap a day to request it or to see what is booked." %}</p>
+    <p class="help calendar-hint">{% translate "Tap the first and the last day to request them, or a booked day to see it." %}</p>
     <ul class="cal-legend" aria-label="{% translate 'Key' %}">
       <li><span class="cal-swatch cal-day--holiday"></span>{% translate "Holiday" %}</li>
       <li><span class="cal-swatch cal-day--sick"></span>{% translate "Sick" %}</li>
@@ -141,10 +142,14 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
     {% comment %}In the current year the months already gone are folded away, so
     the page opens at this month instead of eleven months down. They are one
     press away and still in the same [data-year-calendar], so booking a past
-    sick day works exactly as before.{% endcomment %}
+    sick day works exactly as before. data-range-title is the dialog's title for
+    a range, with its placeholders left in for absences_year.js to fill: the
+    blocktranslate fills them with themselves, so the msgid is the one the
+    timesheet already uses.{% endcomment %}
     <div class="year-calendar-wrap" data-year-calendar
          data-today="{{ today|date:'Y-m-d' }}"
-         data-cancel-url="{% url 'absences:request-cancel' 0 %}">
+         data-cancel-url="{% url 'absences:request-cancel' 0 %}"
+         data-range-title="{% blocktranslate with start='%(start)s' end='%(end)s' %}{{ start }} to {{ end }}{% endblocktranslate %}">
       {% if fold_before > 1 %}
         <details class="disclosure cal-earlier">
           <summary>{% icon "chevron-right" %}{% blocktranslate with first=months.0.name last=last_folded %}Earlier this year: {{ first }} to {{ last }}{% endblocktranslate %}</summary>
@@ -155,6 +160,21 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
       {% endif %}
       <div class="year-calendar">
         {% for month in months %}{% if month.number >= fold_before %}{% include "absences/_cal_month.html" %}{% endif %}{% endfor %}
+      </div>
+    </div>
+    {% comment %}**A first day is picked, and the second tap is the range.** The
+    dialog used to open on the first tap and cover the calendar, so a week was
+    booked by typing its end date into a box beside the very days it named. Now
+    the first tap marks the day and this bar says what comes next; it sticks to
+    the bottom of the screen and covers a strip, not the year. The live region
+    is always there, so showing the bar is announced.{% endcomment %}
+    <div class="pick-live" role="status">
+      <div class="pick-bar" data-pick-bar hidden>
+        <p class="pick-bar-text"><strong data-pick-day></strong> {% translate "Now tap the last day." %}</p>
+        <div class="pick-bar-actions">
+          <button type="button" class="button button--small" data-pick-one>{% translate "This day only" %}</button>
+          <button type="button" class="button button--quiet button--small" data-pick-cancel>{% translate "Cancel" %}</button>
+        </div>
       </div>
     </div>
   </section>

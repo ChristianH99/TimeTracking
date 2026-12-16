@@ -339,8 +339,10 @@ UI = {
     "The request is removed and shown as withdrawn.":
         "Der Antrag wird entfernt und als zurückgezogen angezeigt.",
     "Stays booked until decided.": "Bleibt bis zur Entscheidung gebucht.",
-    "Tap a day to request it or to see what is booked.":
-        "Tippe auf einen Tag, um ihn zu beantragen oder zu sehen, was gebucht ist.",
+    "Tap the first and the last day to request them, or a booked day to see it.":
+        "Tippe auf den ersten und den letzten Tag, um sie zu beantragen, oder auf einen gebuchten Tag, um ihn anzusehen.",
+    "Now tap the last day.": "Tippe jetzt auf den letzten Tag.",
+    "This day only": "Nur dieser Tag",
     "Your manager decides. Until then it stays booked.":
         "Dein Vorgesetzter entscheidet. Bis dahin bleibt es gebucht.",
     "Your requests and their state appear here.": "Hier stehen deine Anträge und ihr Stand.",
