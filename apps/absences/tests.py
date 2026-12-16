@@ -970,3 +970,44 @@ def _day_figure_de(value):
 
     with translation.override("de"):
         return _day_figure(value)
+
+
+class TestHolidayCannotBeAskedBeyondWhatIsLeft:
+    """More holiday than is left is a conversation, not a request: it is
+    refused and the person is sent to their manager."""
+
+    def _form(self, anna, start, end):
+        from apps.absences.forms import AbsenceRequestForm
+
+        return AbsenceRequestForm(data={
+            "kind": AbsenceKind.HOLIDAY,
+            "start_date": start.isoformat(), "end_date": end.isoformat(),
+        }, employee=anna)
+
+    def test_more_than_the_whole_year_is_refused(self, org, anna, monday):
+        left = Balance(anna, monday.year, org).remaining_if_all_approved
+        start = dt.date(monday.year, 2, 1)
+        end = dt.date(monday.year, 4, 30)
+        form = self._form(anna, start, end)
+        assert not form.is_valid()
+        message = str(form.errors)
+        assert "ask your manager in person" in message
+        assert f"{left.normalize():f} days of holiday left" in message
+
+    def test_what_is_waiting_is_already_spoken_for(self, org, anna, monday, monkeypatch):
+        """Waiting requests are in ``remaining_if_all_approved``, the figure
+        the page shows; with two days left by it, three are refused and two
+        are not."""
+        monkeypatch.setattr(Balance, "remaining_if_all_approved", Decimal("2"))
+        assert not self._form(anna, monday, monday + dt.timedelta(days=2)).is_valid()
+        assert self._form(anna, monday, monday + dt.timedelta(days=1)).is_valid()
+
+    def test_time_off_in_lieu_is_not_limited(self, org, anna, monday, monkeypatch):
+        from apps.absences.forms import AbsenceRequestForm
+
+        monkeypatch.setattr(Balance, "remaining_if_all_approved", Decimal("0"))
+        form = AbsenceRequestForm(data={
+            "kind": AbsenceKind.OVERTIME,
+            "start_date": monday.isoformat(), "end_date": monday.isoformat(),
+        }, employee=anna)
+        assert form.is_valid(), form.errors

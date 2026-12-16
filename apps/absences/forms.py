@@ -18,6 +18,23 @@ def _day_figure(value):
     return text.replace(".", get_format("DECIMAL_SEPARATOR"))
 
 
+def _in_year(absence, year):
+    """What a stored absence spends in one calendar year, as the balance counts it."""
+    if absence.status not in (
+        RequestStatus.REQUESTED, RequestStatus.APPROVED, RequestStatus.CANCELLING,
+    ):
+        return Decimal("0")
+    first = max(absence.start_date, dt.date(year, 1, 1))
+    last = min(absence.end_date, dt.date(year, 12, 31))
+    if first > last:
+        return Decimal("0")
+    clipped = Absence(
+        employee=absence.employee, kind=absence.kind, start_date=first,
+        end_date=last, is_half_day=absence.is_half_day,
+    )
+    return clipped.working_days(BankHoliday.dates_between(first, last))
+
+
 class AbsenceRequestForm(forms.ModelForm):
     """Holiday, time off in lieu or special leave, asked for by the person themselves.
 
@@ -94,6 +111,8 @@ class AbsenceRequestForm(forms.ModelForm):
                 ))
             if kind == AbsenceKind.SPECIAL and data.get("special_type"):
                 self._refuse_beyond_special(start, end, data)
+            if kind == AbsenceKind.HOLIDAY:
+                self._refuse_beyond_holiday(start, end, data)
             clash = self._overlaps(start, end)
             if clash:
                 # Named, because "something overlaps" sent somebody looking
@@ -186,6 +205,41 @@ class AbsenceRequestForm(forms.ModelForm):
                     "left": _day_figure(left), "what": leave_type.name,
                     "year": year, "asked": _day_figure(asked),
                 })
+                return
+
+    def _refuse_beyond_holiday(self, start, end, data):
+        """Holiday may not be asked for beyond what is left of the year.
+
+        What is left is ``Balance.remaining_if_all_approved``, the figure the
+        Time off page shows: the year's entitlement with whatever carried in
+        and is still spendable, less what is approved **and** what is waiting.
+        More than that is a conversation, not a request, so the refusal sends
+        the person to their manager rather than leaving a request on the pile
+        that can only be declined. A request across New Year is checked
+        against each year for the days that fall in it.
+        """
+        settings = OrgSettings.current()
+        for year in range(start.year, end.year + 1):
+            first = max(start, dt.date(year, 1, 1))
+            last = min(end, dt.date(year, 12, 31))
+            asked = Absence(
+                employee=self.employee, kind=AbsenceKind.HOLIDAY, start_date=first,
+                end_date=last, is_half_day=bool(data.get("is_half_day")),
+            ).working_days(BankHoliday.dates_between(first, last))
+            if not asked:
+                continue
+            balance = Balance(self.employee, year, settings)
+            left = balance.remaining_if_all_approved
+            if self.instance.pk and self.instance.kind == AbsenceKind.HOLIDAY:
+                # Editing a request: its own days are in the figure already.
+                left += _in_year(self.instance, year)
+            left = max(left, Decimal("0"))
+            if asked > left:
+                self.add_error(None, _(
+                    "You have %(left)s days of holiday left in %(year)s, and this asks "
+                    "for %(asked)s. Requests still waiting are already taken off. If you "
+                    "need more days off, ask your manager in person."
+                ) % {"left": _day_figure(left), "year": year, "asked": _day_figure(asked)})
                 return
 
     def _days(self, start, end):
