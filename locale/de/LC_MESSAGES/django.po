@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:38+0100\n"
+"POT-Creation-Date: 2026-12-16 22:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -101,28 +101,28 @@ msgstr "Bitte begründen. Eine Verlängerung, die niemand erklären kann, kann a
 msgid "Those days have already lapsed. Grant new days instead: moving the deadline now would erase the record of when they went."
 msgstr "Diese Tage sind schon verfallen. Gewähre stattdessen neue Tage: Wenn du die Frist jetzt verschiebst, geht die Aufzeichnung verloren, wann sie verfallen sind."
 
-#: .\apps\absences\forms.py:61
+#: .\apps\absences\forms.py:78
 msgid "Choose a kind"
 msgstr "Wähle eine Art"
 
-#: .\apps\absences\forms.py:69 .\apps\absences\forms.py:267
+#: .\apps\absences\forms.py:86 .\apps\absences\forms.py:321
 #: .\apps\absences\models.py:228 .\apps\absences\models.py:331
 msgid "The end is before the start."
 msgstr "Das Ende liegt vor dem Anfang."
 
-#: .\apps\absences\forms.py:73
+#: .\apps\absences\forms.py:90
 msgid "Say which special leave this is."
 msgstr "Bitte angeben, um welchen Sonderurlaub es sich handelt."
 
-#: .\apps\absences\forms.py:79
+#: .\apps\absences\forms.py:96
 msgid "A half day is one date. Ask for the whole days as one request and the half day as another."
 msgstr "Ein halber Tag ist ein einzelnes Datum. Beantrage die ganzen Tage als einen Antrag und den halben Tag als einen zweiten."
 
-#: .\apps\absences\forms.py:91
+#: .\apps\absences\forms.py:108
 msgid "You are not due to work on any of those days, so there is nothing to book off. Public holidays and days your contract gives no hours are not counted."
 msgstr "An keinem dieser Tage bist du zur Arbeit eingeteilt, es gibt also nichts freizunehmen. Feiertage und Tage, für die dein Vertrag keine Stunden vorsieht, werden nicht gezählt."
 
-#: .\apps\absences\forms.py:105 .\apps\absences\views.py:333
+#: .\apps\absences\forms.py:124 .\apps\absences\views.py:333
 #: .\apps\organisation\views.py:101 .\apps\timesheets\forms.py:57
 #: .\apps\timesheets\models.py:171 .\apps\timesheets\views.py:2118
 #: .\apps\timesheets\views.py:2233 .\templates\absences\_absence_when.html:1
@@ -132,30 +132,35 @@ msgstr "An keinem dieser Tage bist du zur Arbeit eingeteilt, es gibt also nichts
 msgid "%(start)s to %(end)s"
 msgstr "%(start)s bis %(end)s"
 
-#: .\apps\absences\forms.py:110
+#: .\apps\absences\forms.py:129
 #, python-format
 msgid "These dates overlap an absence you already have: %(what)s, %(when)s, %(state)s."
 msgstr "Diese Tage überschneiden sich mit einer Abwesenheit, die du schon hast: %(what)s, %(when)s, %(state)s."
 
-#: .\apps\absences\forms.py:136
+#: .\apps\absences\forms.py:155
 #, python-format
 msgid "%(dates)s is locked, so nothing can be booked across it. Ask a manager to unlock it."
 msgstr "%(dates)s ist gesperrt, dort kann nichts eingetragen werden. Bitte deinen Vorgesetzten, den Tag zu entsperren."
 
-#: .\apps\absences\forms.py:183
+#: .\apps\absences\forms.py:202
 #, python-format
 msgid "You have %(left)s days of %(what)s left in %(year)s, and this asks for %(asked)s. Requests still waiting are already taken off."
 msgstr "Von %(what)s hast du %(year)s noch %(left)s Tage übrig, beantragt sind %(asked)s. Offene Anträge sind schon abgezogen."
 
-#: .\apps\absences\forms.py:270
+#: .\apps\absences\forms.py:239
+#, python-format
+msgid "You have %(left)s days of holiday left in %(year)s, and this asks for %(asked)s. Requests still waiting are already taken off. If you need more days off, ask your manager in person."
+msgstr "Du hast %(year)s noch %(left)s Urlaubstage übrig, beantragt sind %(asked)s. Offene Anträge sind schon abgezogen. Wenn du mehr freie Tage brauchst, sprich deinen Vorgesetzten persönlich an."
+
+#: .\apps\absences\forms.py:324
 msgid "A half day is one date."
 msgstr "Ein halber Tag ist ein einzelnes Datum."
 
-#: .\apps\absences\forms.py:305 .\apps\absences\models.py:313
+#: .\apps\absences\forms.py:359 .\apps\absences\models.py:313
 msgid "reply"
 msgstr "Antwort"
 
-#: .\apps\absences\forms.py:313
+#: .\apps\absences\forms.py:367
 msgid "Say why. Somebody whose time off is declined without a reason has to come and ask for one."
 msgstr "Bitte begründen. Wer eine Absage ohne Grund bekommt, muss nachfragen kommen."
 

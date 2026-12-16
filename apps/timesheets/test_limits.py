@@ -349,3 +349,23 @@ class TestACorrectionIsNotWhatMakesADayLong:
         assert record.worked_minutes == 600
         row = build_month(anna, dt.date(2025, 9, 1))["rows"][1]
         assert row["limit_level"] == ""
+
+
+class TestTheMarkSaysWhatIsWrong:
+    """The warning mark on the Actual cell is explained by the cell's own
+    tooltip, the same sentence the list above the table gives, so hovering it
+    always says what is wrong rather than leaving a symbol to be looked up."""
+
+    def test_the_cell_carries_the_sentence(self, anna, org, client, english):
+        import re
+
+        _record(anna, dt.date(2025, 9, 2), [((6, 0), (17, 45))])
+        body = client.get(reverse("timesheets:mine"), {"month": "2025-09"}).content.decode()
+        cell = re.search(r'<td class="numeric col-worked" data-actual data-limit="breach"[^>]*>', body)
+        assert cell, "the long day is marked"
+        assert "more than the 10 hours a day" in cell.group(0)
+
+    def test_an_ordinary_cell_has_no_tooltip(self, anna, org, client):
+        _record(anna, dt.date(2025, 9, 2), [((8, 0), (16, 0))])
+        body = client.get(reverse("timesheets:mine"), {"month": "2025-09"}).content.decode()
+        assert 'data-limit="" title=' not in body

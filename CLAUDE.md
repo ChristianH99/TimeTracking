@@ -771,7 +771,8 @@ Each of these is here because breaking it produces a page that still renders.
   would be a query the month does not otherwise need, and the same query one date
   wider is free.
 - **The flag is marked on the *Actual* cell**, with `data-limit` and the sentence
-  in a `title` on the `<td>` rather than on a span inside it — the script rewrites
+  in a `title` on the `<td>` (set again by the script after every save, so
+  hovering the mark always says what is wrong) rather than on a span inside it — the script rewrites
   that cell's contents after every save, and an attribute on the cell survives it.
   The colour is `--breach` / `--breach-soft`, two steps of one hue and neither
   `--amber` (a figure somebody typed over a computed one) nor `--danger` (an
@@ -910,9 +911,11 @@ Each of these is here because breaking it produces a page that still renders.
   timesheet's status cell refuse it alike, naming what is left and what was
   asked. What is left is the year's entitlement less what is approved **and**
   what is still waiting, so two small requests cannot together ask for more
-  than there is; a request across New Year is checked per year. Holiday has no
-  such refusal: it is not a fixed pot for one occasion, and whether somebody
-  may go into next year's days is the manager's call.
+  than there is; a request across New Year is checked per year. **Holiday is
+  refused the same way** (`_refuse_beyond_holiday`, against
+  `Balance.remaining_if_all_approved`, the figure the page shows), and the
+  message tells the person to ask their manager in person: more days than are
+  left is a conversation, not a request that can only be declined.
 - **`views.book` is one door and the forms are still two.** `kind` decides
   which of `AbsenceRequestForm` and `SickForm` answers, exactly as
   `timesheets.views.set_status` decides it, and nothing else is added. It

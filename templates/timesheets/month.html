@@ -284,7 +284,7 @@
                 {% include "timesheets/_correction_cell.html" %}
               </td>
 
-              <td class="numeric col-worked" data-actual data-limit="{{ row.limit_level }}">
+              <td class="numeric col-worked" data-actual data-limit="{{ row.limit_level }}"{% if row.limit_note %} title="{{ row.limit_note }}"{% endif %}>
                 {% include "timesheets/_worked_cell.html" %}
               </td>
 

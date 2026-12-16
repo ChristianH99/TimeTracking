@@ -215,6 +215,10 @@
        the next day's rest period. */
     const actual = row.querySelector("[data-actual]");
     actual.dataset.limit = data.limit_level;
+    // The sentence on the cell itself, so hovering the mark always says what
+    // is wrong; on the <td> because the contents are rewritten just below.
+    if (data.limit_note) actual.title = data.limit_note;
+    else actual.removeAttribute("title");
     actual.innerHTML = cells.worked;
     row.dataset.limitNote = data.limit_note || "";
 
