@@ -146,6 +146,7 @@
         if (!answer.response.ok || !answer.data.ok) {
           return { error: answer.data.error || gettext("That could not be saved. Please try again.") };
         }
+        if (answer.data.accepted_limits) acceptedLimits = answer.data.accepted_limits;
         paint(answer.data.month);
         if (answer.data.clock && window.ttClockReplace) window.ttClockReplace(answer.data.clock);
         return { ok: true };
@@ -266,42 +267,46 @@
      server already written; this only arranges them, and leaves out the ones
      already accepted.
 
-     **Accepting is remembered in this browser, per person and per sentence.**
-     The mark on the row stays; only the list item goes, so the box stops
-     taking the top of the month once somebody has read it. The sentence is
-     the key rather than the date, so a day whose figure changes after a save
+     **Accepting is kept on the server, per reader and per sentence**
+     (LimitAcceptance). The mark on the row stays; only the list item goes, so
+     the box stops taking the top of the month once somebody has read it. The
+     sentence is part of the key, so a day whose figure changes after a save
      says something new and comes back. */
   const limitSummary = document.querySelector("[data-limit-summary]");
-  const limitKey = "timetrack.limits-accepted." + (limitSummary ? limitSummary.dataset.employee : "");
-
-  function acceptedLimits() {
-    try {
-      return JSON.parse(window.localStorage.getItem(limitKey)) || {};
-    } catch (error) {
-      return {};
-    }
-  }
+  let acceptedLimits = window.pageData("accepted-limits") || {};
 
   function acceptLimits(items) {
-    const accepted = acceptedLimits();
-    items.forEach((item) => { accepted[item.dataset.limitDate] = item.dataset.limitNote; });
-    try {
-      window.localStorage.setItem(limitKey, JSON.stringify(accepted));
-    } catch (error) {
-      // Storage refused (a private window): the item still goes for this page.
-    }
-    items.forEach((item) => { item.hidden = true; });
-    showLimits();
+    if (!items.length) return;
+    const body = new URLSearchParams();
+    items.forEach((item) => body.append("date", item.dataset.limitDate));
+    fetch(limitSummary.dataset.acceptUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": window.csrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: body.toString(),
+      credentials: "same-origin",
+    })
+      .then((response) => response.json().then((data) => ({ response, data })))
+      .then((answer) => {
+        if (!answer.response.ok || !answer.data.ok) throw new Error("refused");
+        acceptedLimits = answer.data.accepted_limits || {};
+        showLimits();
+      })
+      .catch(() => {
+        window.ttToast(gettext("That could not be saved. Please try again."), { error: true });
+      });
   }
 
   /* Hides what is accepted, the box when nothing is left, and offers Accept
      all only when there is more than one. */
   function showLimits() {
     if (!limitSummary) return;
-    const accepted = acceptedLimits();
     const items = Array.from(limitSummary.querySelectorAll("[data-limit-date]"));
     items.forEach((item) => {
-      if (accepted[item.dataset.limitDate] === item.dataset.limitNote) item.hidden = true;
+      item.hidden = acceptedLimits[item.dataset.limitDate] === item.dataset.limitNote;
     });
     const open = items.filter((item) => !item.hidden);
     limitSummary.hidden = open.length === 0;

@@ -135,7 +135,7 @@ def cutoff_for(years, today=None):
 # --------------------------------------------------------------------------
 
 def _working_time(cutoff):
-    from apps.timesheets.models import DayLock, DayRecord
+    from apps.timesheets.models import DayLock, DayRecord, LimitAcceptance
 
     # `WorkSegment` is not listed and does not need to be: it cascades from the
     # day, so a day going takes its punches with it. Listing it would delete
@@ -144,6 +144,8 @@ def _working_time(cutoff):
     return [
         (DayRecord, DayRecord.objects.filter(date__lt=cutoff)),
         (DayLock, DayLock.objects.filter(date__lt=cutoff)),
+        # Read beside the day it is about, so it goes with it.
+        (LimitAcceptance, LimitAcceptance.objects.filter(date__lt=cutoff)),
     ]
 
 

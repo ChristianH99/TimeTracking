@@ -20,7 +20,7 @@
     finished month. The month's own Saldo and the rest are at the foot of the
     table. On a phone it takes a line of its own.{% endcomment %}
     <div class="toolbar-saldo">
-      <span class="toolbar-saldo-label">{% if is_finished %}{% blocktranslate with date=month_end|date:"d.m.Y" %}Balance on {{ date }}{% endblocktranslate %}{% else %}{% translate "Balance today" %}{% endif %}{% include "_tip.html" with label=_("Balance") text=_("All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.") %}</span>
+      <span class="toolbar-saldo-label">{% if is_finished %}{% blocktranslate with date=month_end|date:"d.m.Y" %}Balance on {{ date }}{% endblocktranslate %}{% else %}{% translate "Running balance" %}{% endif %}{% include "_tip.html" with label=_("Balance") text=_("All hours worked since you started, minus all hours your contract asked for, up to this day. It is the last figure of the Balance column. Plus is overtime, minus is hours still owed.") %}</span>
       <span class="toolbar-saldo-value saldo{% if balance_to_date < 0 %} saldo--short{% elif balance_to_date > 0 %} saldo--over{% endif %}" data-total-running>{{ balance_to_date|hhmm_signed }}</span>
     </div>
     {% comment %}Your copy of the month and the trail behind it (DSGVO Art.
@@ -80,10 +80,11 @@
 
   **A warning can be accepted**, and then it leaves this list and keeps its
   mark on the row, so the box does not take the top of the month for good.
-  Remembered in this browser per person and per sentence: a day whose figure
-  changes says something new and comes back. Accept all appears when there is
-  more than one.{% endcomment %}
-  <div class="notice notice--warning limit-summary" data-limit-summary data-employee="{{ employee.pk }}"{% if not limit_rows %} hidden{% endif %}>
+  Kept on the server per reader and per sentence (LimitAcceptance): a day
+  whose figure changes says something new and comes back, and a manager's list
+  is not emptied by the employee reading theirs. Accept all appears when there
+  is more than one.{% endcomment %}
+  <div class="notice notice--warning limit-summary" data-limit-summary data-accept-url="{% url 'timesheets:accept-limits' employee.pk %}"{% if not limit_rows %} hidden{% endif %}>
     {% icon "triangle-alert" %}
     <div class="notice-text">
       <p><strong>{% translate "Working time limits" %}</strong></p>
@@ -344,6 +345,7 @@
   OrgSettings.required_break and a test holds the two to the same
   answers.{% endcomment %}
   {{ break_rules_json|json_script:"break-rules" }}
+  {{ accepted_limits|json_script:"accepted-limits" }}
 {% endblock %}
 
 {% block scripts %}

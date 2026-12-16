@@ -369,3 +369,50 @@ class TestTheMarkSaysWhatIsWrong:
         _record(anna, dt.date(2025, 9, 2), [((8, 0), (16, 0))])
         body = client.get(reverse("timesheets:mine"), {"month": "2025-09"}).content.decode()
         assert 'data-limit="" title=' not in body
+
+
+class TestAcceptingAWarning:
+    """Accepting is per reader and per sentence, kept on the server, and
+    changes nothing about the day: the mark stays and no figure reads it."""
+
+    URL = "/timesheet/{pk}/limits/accept/"
+
+    def _long_day(self, anna, day=dt.date(2025, 9, 2), end=(17, 45)):
+        return _record(anna, day, [((6, 0), end)])
+
+    def test_an_accepted_warning_leaves_the_list_and_keeps_its_mark(self, anna, org, client):
+        from apps.timesheets.models import LimitAcceptance
+
+        self._long_day(anna)
+        response = client.post(self.URL.format(pk=anna.pk), {"date": "2025-09-02"})
+        assert response.json()["ok"]
+        row = LimitAcceptance.objects.get(employee=anna)
+        assert row.accepted_by == anna.user
+        assert "§3 ArbZG" in row.note
+        page = client.get(reverse("timesheets:mine"), {"month": "2025-09"})
+        assert page.context["limit_rows"] == []
+        assert 'data-limit="breach"' in page.content.decode(), "the mark on the row stays"
+
+    def test_a_changed_figure_comes_back(self, anna, org, client):
+        record = self._long_day(anna)
+        client.post(self.URL.format(pk=anna.pk), {"date": "2025-09-02"})
+        WorkSegment.objects.filter(day=record).update(end=dt.time(18, 30))
+        page = client.get(reverse("timesheets:mine"), {"month": "2025-09"})
+        assert [row["date"] for row in page.context["limit_rows"]] == [dt.date(2025, 9, 2)]
+
+    def test_it_is_per_reader(self, anna, org, client, manager_client):
+        self._long_day(anna)
+        client.post(self.URL.format(pk=anna.pk), {"date": "2025-09-02"})
+        page = manager_client.get(f"/team/{anna.pk}/", {"month": "2025-09"})
+        assert len(page.context["limit_rows"]) == 1, "the manager has not read it yet"
+
+    def test_a_day_without_a_warning_is_skipped(self, anna, org, client):
+        from apps.timesheets.models import LimitAcceptance
+
+        _record(anna, dt.date(2025, 9, 3), [((8, 0), (16, 0))])
+        client.post(self.URL.format(pk=anna.pk), {"date": "2025-09-03"})
+        assert not LimitAcceptance.objects.exists()
+
+    def test_nobody_else_may_accept_for_you(self, anna, cem, org, client):
+        response = client.post(self.URL.format(pk=cem.pk), {"date": "2025-09-02"})
+        assert response.status_code == 404

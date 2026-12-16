@@ -45,7 +45,7 @@ from apps.timesheets.forms import DayForm, SegmentFormSet
 from apps.timesheets.hours import contracted_minutes
 from apps.timesheets.templatetags.hours import hhmm, hhmm_signed
 from apps.timesheets.models import (
-    DayLock, DayRecord, EntrySource, assert_unlocked,
+    DayLock, DayRecord, EntrySource, LimitAcceptance, assert_unlocked,
 )
 from apps.timesheets.zones import local_today, zone_for
 
@@ -883,7 +883,16 @@ def _month_context(request, employee):
     context["pairs_shown"] = f":{PAIRS_SHOWN}"
     # The days the working time law flags, listed above the table with their
     # sentences so they are read without scanning thirty-one rows.
-    context["limit_rows"] = [row for row in context["rows"] if row["limit_level"]]
+    # Less the ones this reader has accepted, while the day still says exactly
+    # what was accepted; the map goes to the script so a repaint after a save
+    # leaves out the same ones.
+    first = context["rows"][0]["date"] if context["rows"] else None
+    accepted = _accepted_limits(request, employee, first)
+    context["limit_rows"] = [
+        row for row in context["rows"]
+        if row["limit_level"] and accepted.get(row["date"].isoformat()) != row["limit_note"]
+    ]
+    context["accepted_limits"] = accepted
     # Whether "days without times" means anything here: a month entirely in
     # the future or entirely locked has nothing to answer.
     context["can_enter"] = any(row["can_edit_hours"] for row in context["rows"])
@@ -1287,6 +1296,58 @@ def confirm_day(request, pk, date):
     return redirect(_month_url(request, employee, the_date))
 
 
+def _accepted_limits(request, employee, first):
+    """``{"YYYY-MM-DD": sentence}`` this reader has accepted in the month."""
+    if first is None:
+        return {}
+    first = month_start(first)
+    last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+    return {
+        day.isoformat(): note
+        for day, note in LimitAcceptance.for_reader(employee, request.user, first, last).items()
+    }
+
+
+@login_required
+@require_POST
+def accept_limits(request, pk):
+    """Accept the working time warnings on the dates posted, for this reader.
+
+    The sentence stored is the one the server says for that day now, never
+    one the browser sent, so what was accepted is what the page showed. A date
+    with no warning is skipped. Nothing about the day changes: the mark stays
+    on its row and no figure reads this. Answers with what this reader has
+    accepted in the month, for the list above the table.
+    """
+    employee = get_object_or_404(Employee, pk=pk)
+    if not own_or_manager(request, employee):
+        raise Http404
+    try:
+        dates = sorted({dt.date.fromisoformat(raw) for raw in request.POST.getlist("date")})
+    except ValueError:
+        return JsonResponse({"ok": False}, status=400)
+    if not dates:
+        return JsonResponse({"ok": False}, status=400)
+    settings = OrgSettings.current()
+    months = {}
+    for day in dates:
+        first = month_start(day)
+        if first not in months:
+            months[first] = {
+                row["date"]: row for row in build_month(employee, first, settings)["rows"]
+            }
+        row = months[first].get(day)
+        if row and row["limit_level"]:
+            LimitAcceptance.objects.update_or_create(
+                employee=employee, date=day, accepted_by=request.user,
+                defaults={"note": row["limit_note"]},
+            )
+    return JsonResponse({
+        "ok": True,
+        "accepted_limits": _accepted_limits(request, employee, dates[0]),
+    })
+
+
 def _clock_html(request, back):
     """The topbar clock as it stands after this save.
 
@@ -1336,6 +1397,7 @@ def _confirm_day_json(request, employee, the_date):
         "ok": True,
         "month": _month_payload(employee, month_start(the_date), settings),
         "clock": _clock_html(request, _month_url(request, employee, the_date)),
+        "accepted_limits": _accepted_limits(request, employee, month_start(the_date)),
     })
 
 
@@ -1875,6 +1937,7 @@ def save_day(request, pk, date):
         "ok": True,
         "month": _month_payload(employee, month_start(the_date), settings),
         "clock": _clock_html(request, _month_url(request, employee, the_date)),
+        "accepted_limits": _accepted_limits(request, employee, month_start(the_date)),
     })
 
 

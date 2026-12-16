@@ -169,7 +169,7 @@ Everything is one POST to one view; no field, rule or validation moved.{% endcom
         {% if preview and employee %}
           <dl class="facts">
             <div class="fact">
-              <dt class="fact-label">{% translate "Balance today" %}</dt>
+              <dt class="fact-label">{% translate "Running balance" %}</dt>
               <dd class="fact-value saldo{% if running.total < 0 %} saldo--short{% elif running.total > 0 %} saldo--over{% endif %}">{{ running.total|hhmm_signed }}</dd>
             </div>
             <div class="fact">

@@ -129,7 +129,7 @@ UI = {
     # The three balance figures, named apart (proposal 7): "Laufender Saldo
     # heute" or "… am <date>" at the top is one point of the Lfd. Saldo column,
     # and the month's figure is the Saldo column added up, so it carries that name.
-    "Balance today": "Laufender Saldo heute",
+    "Running balance": "Laufender Saldo",
     "Balance on %(date)s": "Laufender Saldo am %(date)s",
     "Difference this month": "Saldo im Monat",
     "Difference this month so far": "Saldo im Monat bisher",
@@ -345,6 +345,11 @@ UI = {
     "Now tap the last day.": "Tippe jetzt auf den letzten Tag.",
     "You have %(left)s days of holiday left in %(year)s, and this asks for %(asked)s. Requests still waiting are already taken off. If you need more days off, ask your manager in person.":
         "Du hast %(year)s noch %(left)s Urlaubstage übrig, beantragt sind %(asked)s. Offene Anträge sind schon abgezogen. Wenn du mehr freie Tage brauchst, sprich deinen Vorgesetzten persönlich an.",
+    "warning": "Warnung",
+    "accepted by": "akzeptiert von",
+    "accepted on": "akzeptiert am",
+    "accepted warning": "akzeptierte Warnung",
+    "accepted warnings": "akzeptierte Warnungen",
     "requested on": "beantragt am",
     "Accept": "Akzeptieren",
     "Accept all": "Alle akzeptieren",

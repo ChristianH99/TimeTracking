@@ -751,6 +751,15 @@ Each of these is here because breaking it produces a page that still renders.
   it as a breach would cry wolf on every busy Tuesday in Germany. **The 24-week
   average is the missing half** and it belongs beside `balance.py`, because it
   needs a window that crosses months and contract changes.
+- **A warning can be accepted, and that is recorded per reader.**
+  `LimitAcceptance`, one row per person, date and reader, holding the sentence
+  the server said for that day (never one the browser sent). It only decides
+  what the list above the month shows: the mark on the row stays, and no
+  figure reads it. Per reader, because an employee reading their own warnings
+  must not empty their manager's list; per sentence, because a day whose
+  figure changes says something new. Audited by signal and kept with the
+  working time class, since "this was seen, by whom and when" is the half of
+  §3/§5 nothing else on the record shows.
 - **The length of a day is judged on its bookings after the break, never on a
   correction.** `_day_row` hands `limits.for_day` the worked minutes less the
   correction. A correction is not a booking: nobody knows whether its minutes

@@ -32,6 +32,9 @@ BY_SIGNAL = {
     # fires no `post_save` at all, and a trail that captured the deletes and not
     # the creates would show every edit as the day being emptied.
     "timesheets.WorkSegment",
+    # A working time warning somebody read and accepted: "this was seen, by
+    # whom and when" is the half of §3/§5 nothing else on the record shows.
+    "timesheets.LimitAcceptance",
 
     # What was booked off, and every decision on it.
     "absences.Absence",
