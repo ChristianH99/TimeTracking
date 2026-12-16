@@ -345,6 +345,9 @@ UI = {
     "Now tap the last day.": "Tippe jetzt auf den letzten Tag.",
     "You have %(left)s days of holiday left in %(year)s, and this asks for %(asked)s. Requests still waiting are already taken off. If you need more days off, ask your manager in person.":
         "Du hast %(year)s noch %(left)s Urlaubstage übrig, beantragt sind %(asked)s. Offene Anträge sind schon abgezogen. Wenn du mehr freie Tage brauchst, sprich deinen Vorgesetzten persönlich an.",
+    "requested on": "beantragt am",
+    "decided on": "entschieden am",
+    "decided by": "entschieden von",
     "The clock in at %(time)s was deleted.": "Das Kommen um %(time)s wurde gelöscht.",
     "Delete this clock in?": "Kommen löschen?",
     "You clocked in less than a minute ago, so there is nothing to clock out. Delete the time you clocked in?":

@@ -71,3 +71,22 @@ def test_a_stored_choice_is_shown_by_its_label():
     rows = {label: (old, new) for label, old, new in entry.rows}
     assert rows[_label("timesheets.DayRecord", "source")] == ("confirmed as rostered", "entered by hand")
     assert rows[_label("timesheets.DayRecord", "note")] == ("roster", "x")
+
+
+def test_a_stored_moment_is_shown_on_the_entry_s_clock(settings):
+    """Values are written from the database, which holds UTC, and say nothing
+    about a zone; the entry's own time is shown in local time. Shown raw, one
+    line read 22:48 and the next 21:48 about the same moment. In winter
+    Berlin is an hour ahead and in summer two."""
+    from django.utils import timezone
+
+    settings.TIME_ZONE = "Europe/Berlin"
+    with timezone.override("Europe/Berlin"):
+        entry = _present(_entry(
+            subject="absences.Absence",
+            changes={"requested_at": ["", "2026-12-16 21:48"],
+                     "decided_at": ["2026-07-01 08:00", ""]},
+        ))
+    rows = {label: (old, new) for label, old, new in entry.rows}
+    assert rows[_label("absences.Absence", "requested_at")] == ("", "16.12.2026 22:48")
+    assert rows[_label("absences.Absence", "decided_at")] == ("01.07.2026 10:00", "")

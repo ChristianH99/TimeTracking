@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:47+0100\n"
+"POT-Creation-Date: 2026-12-16 22:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -106,7 +106,7 @@ msgid "Choose a kind"
 msgstr "Wähle eine Art"
 
 #: .\apps\absences\forms.py:86 .\apps\absences\forms.py:321
-#: .\apps\absences\models.py:228 .\apps\absences\models.py:331
+#: .\apps\absences\models.py:228 .\apps\absences\models.py:332
 msgid "The end is before the start."
 msgstr "Das Ende liegt vor dem Anfang."
 
@@ -126,7 +126,7 @@ msgstr "An keinem dieser Tage bist du zur Arbeit eingeteilt, es gibt also nichts
 #: .\apps\organisation\views.py:101 .\apps\timesheets\forms.py:57
 #: .\apps\timesheets\models.py:171 .\apps\timesheets\views.py:2118
 #: .\apps\timesheets\views.py:2233 .\templates\absences\_absence_when.html:1
-#: .\templates\absences\mine.html:159 .\templates\roster\plan.html:5
+#: .\templates\absences\mine.html:161 .\templates\roster\plan.html:5
 #: .\templates\roster\plan.html:118 .\templates\timesheets\day.html:25
 #, python-format
 msgid "%(start)s to %(end)s"
@@ -156,7 +156,7 @@ msgstr "Du hast %(year)s noch %(left)s Urlaubstage übrig, beantragt sind %(aske
 msgid "A half day is one date."
 msgstr "Ein halber Tag ist ein einzelnes Datum."
 
-#: .\apps\absences\forms.py:359 .\apps\absences\models.py:313
+#: .\apps\absences\forms.py:359 .\apps\absences\models.py:314
 msgid "reply"
 msgstr "Antwort"
 
@@ -165,14 +165,14 @@ msgid "Say why. Somebody whose time off is declined without a reason has to come
 msgstr "Bitte begründen. Wer eine Absage ohne Grund bekommt, muss nachfragen kommen."
 
 #: .\apps\absences\models.py:45 .\templates\absences\_book_dialog.html:53
-#: .\templates\absences\mine.html:33 .\templates\absences\mine.html:140
+#: .\templates\absences\mine.html:35 .\templates\absences\mine.html:142
 #: .\templates\absences\requests.html:158
 #: .\templates\absences\team_calendar.html:83
 msgid "Holiday"
 msgstr "Urlaub"
 
 #: .\apps\absences\models.py:46 .\templates\absences\_book_dialog.html:56
-#: .\templates\absences\mine.html:194
+#: .\templates\absences\mine.html:196
 #: .\templates\employees\employee_form.html:98
 #: .\templates\employees\employee_leave.html:90
 #: .\templates\help\_settings.html:29 .\templates\organisation\_subnav.html:6
@@ -184,31 +184,31 @@ msgid "Special leave"
 msgstr "Sonderurlaub"
 
 #: .\apps\absences\models.py:47 .\templates\absences\_book_dialog.html:54
-#: .\templates\absences\mine.html:141 .\templates\absences\requests.html:159
+#: .\templates\absences\mine.html:143 .\templates\absences\requests.html:159
 #: .\templates\absences\team_calendar.html:84
 msgid "Sick"
 msgstr "Krank"
 
-#: .\apps\absences\models.py:48 .\templates\absences\mine.html:143
+#: .\apps\absences\models.py:48 .\templates\absences\mine.html:145
 #: .\templates\absences\requests.html:161
 #: .\templates\absences\team_calendar.html:86
 msgid "Workplace closed"
 msgstr "Betrieb geschlossen"
 
 #: .\apps\absences\models.py:52 .\templates\absences\_book_dialog.html:55
-#: .\templates\absences\mine.html:142 .\templates\absences\requests.html:160
+#: .\templates\absences\mine.html:144 .\templates\absences\requests.html:160
 #: .\templates\absences\team_calendar.html:85
 msgid "Time off in lieu"
 msgstr "Überstundenausgleich"
 
-#: .\apps\absences\models.py:56 .\templates\absences\mine.html:144
+#: .\apps\absences\models.py:56 .\templates\absences\mine.html:146
 #: .\templates\absences\requests.html:162
 #: .\templates\absences\team_calendar.html:87
 msgid "Waiting for approval"
 msgstr "Wartet auf Genehmigung"
 
-#: .\apps\absences\models.py:57 .\templates\absences\mine.html:36
-#: .\templates\absences\mine.html:197 .\templates\absences\requests.html:47
+#: .\apps\absences\models.py:57 .\templates\absences\mine.html:38
+#: .\templates\absences\mine.html:199 .\templates\absences\requests.html:47
 #: .\templates\absences\year_end.html:53
 #: .\templates\employees\employee_leave.html:30
 #: .\templates\employees\employee_leave.html:99
@@ -216,7 +216,7 @@ msgstr "Wartet auf Genehmigung"
 msgid "Approved"
 msgstr "Genehmigt"
 
-#: .\apps\absences\models.py:65 .\templates\absences\mine.html:145
+#: .\apps\absences\models.py:65 .\templates\absences\mine.html:147
 #: .\templates\absences\requests.html:163
 #: .\templates\absences\team_calendar.html:88
 msgid "Cancellation requested"
@@ -305,23 +305,35 @@ msgstr "Die Hälfte dieses einen Tages. Nur für ein einzelnes Datum."
 msgid "status"
 msgstr "Status"
 
-#: .\apps\absences\models.py:317
+#: .\apps\absences\models.py:307
+msgid "requested on"
+msgstr "beantragt am"
+
+#: .\apps\absences\models.py:308
+msgid "decided on"
+msgstr "entschieden am"
+
+#: .\apps\absences\models.py:312
+msgid "decided by"
+msgstr "entschieden von"
+
+#: .\apps\absences\models.py:318
 msgid "absence"
 msgstr "Abwesenheit"
 
-#: .\apps\absences\models.py:318
+#: .\apps\absences\models.py:319
 msgid "absences"
 msgstr "Abwesenheiten"
 
-#: .\apps\absences\models.py:334
+#: .\apps\absences\models.py:335
 msgid "Say which special leave this is, or it cannot be counted."
 msgstr "Bitte angeben, um welchen Sonderurlaub es sich handelt, sonst kann er nicht angerechnet werden."
 
-#: .\apps\absences\models.py:339
+#: .\apps\absences\models.py:340
 msgid "A half day is one date. Book the whole days as one absence and the half day as another."
 msgstr "Ein halber Tag ist ein einzelnes Datum. Erfasse die ganzen Tage als eine Abwesenheit und den halben Tag als eine zweite."
 
-#: .\apps\absences\models.py:348
+#: .\apps\absences\models.py:349
 msgid "Only special leave names a leave type."
 msgstr "Nur Sonderurlaub nennt eine Urlaubsart."
 
@@ -1037,11 +1049,11 @@ msgstr "Ausgeschiedene Personen"
 msgid "Somebody who has left is erased once nothing about them is left: no day, no time off, no roster entry and no audit entry. Their name is written into the audit trail and that cannot be edited, so the only way to remove it is to let the trail expire first. The longest period above is what decides when."
 msgstr "Wer ausgeschieden ist, wird gelöscht, sobald nichts mehr über die Person vorhanden ist: kein Tag, keine Abwesenheit, kein Dienstplaneintrag und kein Protokolleintrag. Der Name steht im Änderungsprotokoll, und das lässt sich nicht bearbeiten. Ihn zu entfernen geht nur, indem das Protokoll zuerst verfällt. Die längste Frist oben entscheidet, wann."
 
-#: .\apps\audit\views.py:110 .\apps\timesheets\export.py:253
+#: .\apps\audit\views.py:111 .\apps\timesheets\export.py:253
 msgid "yes"
 msgstr "ja"
 
-#: .\apps\audit\views.py:110
+#: .\apps\audit\views.py:111
 msgid "no"
 msgstr "Nein"
 
@@ -1377,7 +1389,7 @@ msgstr "Urlaubsart"
 
 #: .\apps\employees\models.py:746 .\apps\organisation\models.py:666
 #: .\apps\organisation\models.py:785 .\apps\timesheets\models.py:356
-#: .\templates\absences\mine.html:106 .\templates\absences\requests.html:74
+#: .\templates\absences\mine.html:108 .\templates\absences\requests.html:74
 msgid "days"
 msgstr "Tage"
 
@@ -1581,7 +1593,7 @@ msgid "How it is worked out"
 msgstr "So wird er berechnet"
 
 #: .\apps\organisation\forms.py:190 .\templates\absences\_decide_facts.html:6
-#: .\templates\absences\mine.html:220
+#: .\templates\absences\mine.html:222
 #: .\templates\absences\team_calendar.html:105
 msgid "Days"
 msgstr "Tage"
@@ -2590,7 +2602,7 @@ msgstr "Bestätigt am"
 msgid "hours first recorded at"
 msgstr "Stunden erstmals erfasst am"
 
-#: .\apps\timesheets\models.py:355 .\templates\absences\mine.html:106
+#: .\apps\timesheets\models.py:355 .\templates\absences\mine.html:108
 #: .\templates\absences\requests.html:74
 msgid "day"
 msgstr "Tag"
@@ -2975,19 +2987,19 @@ msgid "Close"
 msgstr "Schließen"
 
 #: .\templates\absences\_book_dialog.html:26
-#: .\templates\absences\_decide_facts.html:4 .\templates\absences\mine.html:219
+#: .\templates\absences\_decide_facts.html:4 .\templates\absences\mine.html:221
 #: .\templates\absences\requests.html:289
 msgid "What"
 msgstr "Was"
 
 #: .\templates\absences\_book_dialog.html:27
-#: .\templates\absences\_decide_facts.html:5 .\templates\absences\mine.html:218
+#: .\templates\absences\_decide_facts.html:5 .\templates\absences\mine.html:220
 #: .\templates\absences\requests.html:288
 #: .\templates\employees\employee_leave.html:129
 msgid "When"
 msgstr "Wann"
 
-#: .\templates\absences\_book_dialog.html:28 .\templates\absences\mine.html:221
+#: .\templates\absences\_book_dialog.html:28 .\templates\absences\mine.html:223
 #: .\templates\absences\requests.html:290
 #: .\templates\timesheets\month_end.html:75
 msgid "State"
@@ -3009,13 +3021,13 @@ msgstr "Genehmigt. Über die Rücknahme entscheidet dein Vorgesetzter, bis dahin
 msgid "Cancellation requested. It stays booked until your manager decides."
 msgstr "Rücknahme beantragt. Es bleibt gebucht, bis dein Vorgesetzter entscheidet."
 
-#: .\templates\absences\_book_dialog.html:41 .\templates\absences\mine.html:113
-#: .\templates\absences\mine.html:242
+#: .\templates\absences\_book_dialog.html:41 .\templates\absences\mine.html:115
+#: .\templates\absences\mine.html:244
 msgid "Withdraw request"
 msgstr "Antrag zurückziehen"
 
-#: .\templates\absences\_book_dialog.html:42 .\templates\absences\mine.html:250
-#: .\templates\absences\mine.html:252
+#: .\templates\absences\_book_dialog.html:42 .\templates\absences\mine.html:252
+#: .\templates\absences\mine.html:254
 msgid "Ask to cancel"
 msgstr "Rücknahme beantragen"
 
@@ -3031,7 +3043,7 @@ msgstr "Kostet keinen Urlaub. Die Stunden zählen, sobald sie genehmigt ist."
 msgid "Costs no holiday. The hours come off your overtime."
 msgstr "Kostet keinen Urlaub. Die Stunden gehen von deinen Überstunden ab."
 
-#: .\templates\absences\_book_dialog.html:68 .\templates\absences\mine.html:197
+#: .\templates\absences\_book_dialog.html:68 .\templates\absences\mine.html:199
 msgid "Kind"
 msgstr "Art"
 
@@ -3056,12 +3068,12 @@ msgstr "Nur für einen einzelnen Tag."
 msgid "(optional)"
 msgstr "(freiwillig)"
 
-#: .\templates\absences\_book_dialog.html:103 .\templates\absences\mine.html:15
-#: .\templates\absences\mine.html:266
+#: .\templates\absences\_book_dialog.html:103 .\templates\absences\mine.html:25
+#: .\templates\absences\mine.html:268
 msgid "Request holiday"
 msgstr "Urlaub beantragen"
 
-#: .\templates\absences\_book_dialog.html:104 .\templates\absences\mine.html:15
+#: .\templates\absences\_book_dialog.html:104 .\templates\absences\mine.html:26
 msgid "Enter sickness"
 msgstr "Krankheit eintragen"
 
@@ -3074,7 +3086,7 @@ msgid "Request special leave"
 msgstr "Sonderurlaub beantragen"
 
 #: .\templates\absences\_book_dialog.html:108
-#: .\templates\absences\mine.html:186
+#: .\templates\absences\mine.html:188
 #: .\templates\accounts\sso_settings.html:169
 #: .\templates\accounts\user_form.html:61
 #: .\templates\accounts\user_password.html:26 .\templates\base.html:223
@@ -3099,50 +3111,50 @@ msgstr "Person"
 msgid "Time off"
 msgstr "Abwesenheit"
 
-#: .\templates\absences\mine.html:19 .\templates\absences\year_end.html:31
+#: .\templates\absences\mine.html:12 .\templates\absences\year_end.html:31
 #: .\templates\employees\employee_leave.html:16
 #: .\templates\organisation\holidays.html:13
 msgid "Year"
 msgstr "Jahr"
 
-#: .\templates\absences\mine.html:20
+#: .\templates\absences\mine.html:13
 #: .\templates\employees\employee_leave.html:17
 #: .\templates\organisation\holidays.html:14
 #, python-format
 msgid "Previous year, %(year)s"
 msgstr "Vorheriges Jahr, %(year)s"
 
-#: .\templates\absences\mine.html:22
+#: .\templates\absences\mine.html:15
 #: .\templates\employees\employee_leave.html:19
 #: .\templates\organisation\holidays.html:16
 #, python-format
 msgid "Next year, %(year)s"
 msgstr "Nächstes Jahr, %(year)s"
 
-#: .\templates\absences\mine.html:23 .\templates\absences\year_end.html:35
+#: .\templates\absences\mine.html:16 .\templates\absences\year_end.html:35
 msgid "This year"
 msgstr "Dieses Jahr"
 
-#: .\templates\absences\mine.html:33 .\templates\absences\requests.html:44
+#: .\templates\absences\mine.html:35 .\templates\absences\requests.html:44
 #: .\templates\timesheets\team.html:58
 #, python-format
 msgid "Holiday %(year)s"
 msgstr "Urlaub %(year)s"
 
-#: .\templates\absences\mine.html:35 .\templates\absences\mine.html:197
+#: .\templates\absences\mine.html:37 .\templates\absences\mine.html:199
 #: .\templates\absences\requests.html:46 .\templates\absences\year_end.html:52
 #: .\templates\employees\employee_leave.html:29
 #: .\templates\employees\employee_leave.html:98
 msgid "Entitlement"
 msgstr "Anspruch"
 
-#: .\templates\absences\mine.html:37 .\templates\absences\requests.html:48
+#: .\templates\absences\mine.html:39 .\templates\absences\requests.html:48
 #: .\templates\absences\requests.html:237
 #: .\templates\employees\employee_leave.html:31
 msgid "Waiting"
 msgstr "Wartet"
 
-#: .\templates\absences\mine.html:38 .\templates\absences\mine.html:197
+#: .\templates\absences\mine.html:40 .\templates\absences\mine.html:199
 #: .\templates\absences\requests.html:49 .\templates\absences\year_end.html:54
 #: .\templates\employees\employee_leave.html:32
 #: .\templates\employees\employee_leave.html:100
@@ -3150,164 +3162,164 @@ msgstr "Wartet"
 msgid "Left"
 msgstr "Übrig"
 
-#: .\templates\absences\mine.html:48 .\templates\absences\requests.html:52
+#: .\templates\absences\mine.html:50 .\templates\absences\requests.html:52
 #, python-format
 msgid "If everything waiting is approved, %(left)s days are left."
 msgstr "Wird alles Beantragte genehmigt, bleiben %(left)s Tage übrig."
 
-#: .\templates\absences\mine.html:52
+#: .\templates\absences\mine.html:54
 msgid "Sick this year: 1 day."
 msgstr "Krank in diesem Jahr: 1 Tag."
 
-#: .\templates\absences\mine.html:52
+#: .\templates\absences\mine.html:54
 #, python-format
 msgid "Sick this year: %(days)s days."
 msgstr "Krank in diesem Jahr: %(days)s Tage."
 
-#: .\templates\absences\mine.html:53
+#: .\templates\absences\mine.html:55
 msgid "Time off in lieu: 1 day."
 msgstr "Überstundenausgleich: 1 Tag."
 
-#: .\templates\absences\mine.html:53
+#: .\templates\absences\mine.html:55
 #, python-format
 msgid "Time off in lieu: %(days)s days."
 msgstr "Überstundenausgleich: %(days)s Tage."
 
-#: .\templates\absences\mine.html:54
+#: .\templates\absences\mine.html:56
 msgid "Neither costs holiday."
 msgstr "Beides kostet keinen Urlaub."
 
-#: .\templates\absences\mine.html:54
+#: .\templates\absences\mine.html:56
 msgid "This costs no holiday."
 msgstr "Das kostet keinen Urlaub."
 
-#: .\templates\absences\mine.html:68
+#: .\templates\absences\mine.html:70
 #, python-format
 msgid "%(days)s days are carried over from %(year)s."
 msgstr "%(days)s Tage sind aus %(year)s übertragen."
 
-#: .\templates\absences\mine.html:73
+#: .\templates\absences\mine.html:75
 #, python-format
 msgid "Use the extra days by %(date)s, or they lapse."
 msgstr "Nimm die zusätzlichen Tage bis zum %(date)s, sonst verfallen sie."
 
-#: .\templates\absences\mine.html:75
+#: .\templates\absences\mine.html:77
 #, python-format
 msgid "Use them by %(date)s, or they lapse."
 msgstr "Nimm sie bis zum %(date)s, sonst verfallen sie."
 
-#: .\templates\absences\mine.html:77
+#: .\templates\absences\mine.html:79
 #: .\templates\employees\employee_leave.html:57
 #, python-format
 msgid "The extra days lapse after %(date)s."
 msgstr "Die zusätzlichen Tage verfallen nach dem %(date)s."
 
-#: .\templates\absences\mine.html:79
+#: .\templates\absences\mine.html:81
 #: .\templates\employees\employee_leave.html:59
 #, python-format
 msgid "They lapse after %(date)s."
 msgstr "Sie verfallen nach dem %(date)s."
 
-#: .\templates\absences\mine.html:81
+#: .\templates\absences\mine.html:83
 #: .\templates\employees\employee_leave.html:61
 msgid "They do not lapse."
 msgstr "Sie verfallen nicht."
 
-#: .\templates\absences\mine.html:85
+#: .\templates\absences\mine.html:87
 #: .\templates\employees\employee_leave.html:65
 #, python-format
 msgid "%(lost)s days lapsed on %(date)s."
 msgstr "%(lost)s Tage sind am %(date)s verfallen."
 
-#: .\templates\absences\mine.html:88
+#: .\templates\absences\mine.html:90
 #: .\templates\employees\employee_leave.html:68
 #, python-format
 msgid "The deadline was extended: %(reason)s"
 msgstr "Die Frist wurde verlängert: %(reason)s"
 
-#: .\templates\absences\mine.html:100 .\templates\absences\requests.html:64
+#: .\templates\absences\mine.html:102 .\templates\absences\requests.html:64
 #: .\templates\absences\requests.html:228
 msgid "Waiting for a decision"
 msgstr "Wartet auf Entscheidung"
 
-#: .\templates\absences\mine.html:111 .\templates\absences\mine.html:240
+#: .\templates\absences\mine.html:113 .\templates\absences\mine.html:242
 msgid "Withdraw this request?"
 msgstr "Antrag zurückziehen?"
 
-#: .\templates\absences\mine.html:112 .\templates\absences\mine.html:241
+#: .\templates\absences\mine.html:114 .\templates\absences\mine.html:243
 msgid "The request is removed and shown as withdrawn."
 msgstr "Der Antrag wird entfernt und als zurückgezogen angezeigt."
 
-#: .\templates\absences\mine.html:115 .\templates\absences\mine.html:244
+#: .\templates\absences\mine.html:117 .\templates\absences\mine.html:246
 msgid "Withdraw"
 msgstr "Zurückziehen"
 
-#: .\templates\absences\mine.html:118
+#: .\templates\absences\mine.html:120
 msgid "Stays booked until decided."
 msgstr "Bleibt bis zur Entscheidung gebucht."
 
-#: .\templates\absences\mine.html:137 .\templates\absences\requests.html:152
+#: .\templates\absences\mine.html:139 .\templates\absences\requests.html:152
 msgid "Calendar"
 msgstr "Kalender"
 
-#: .\templates\absences\mine.html:138
+#: .\templates\absences\mine.html:140
 msgid "Tap the first and the last day to request them, or a booked day to see it."
 msgstr "Tippe auf den ersten und den letzten Tag, um sie zu beantragen, oder auf einen gebuchten Tag, um ihn anzusehen."
 
-#: .\templates\absences\mine.html:139 .\templates\absences\requests.html:157
+#: .\templates\absences\mine.html:141 .\templates\absences\requests.html:157
 #: .\templates\absences\team_calendar.html:82
 msgid "Key"
 msgstr "Legende"
 
-#: .\templates\absences\mine.html:146 .\templates\absences\requests.html:164
+#: .\templates\absences\mine.html:148 .\templates\absences\requests.html:164
 #: .\templates\absences\team_calendar.html:89
 msgid "Half day"
 msgstr "Halber Tag"
 
-#: .\templates\absences\mine.html:162
+#: .\templates\absences\mine.html:164
 #, python-format
 msgid "Earlier this year: %(first)s to %(last)s"
 msgstr "Früher in diesem Jahr: %(first)s bis %(last)s"
 
-#: .\templates\absences\mine.html:183
+#: .\templates\absences\mine.html:185
 msgid "Now tap the last day."
 msgstr "Tippe jetzt auf den letzten Tag."
 
-#: .\templates\absences\mine.html:185
+#: .\templates\absences\mine.html:187
 msgid "This day only"
 msgstr "Nur dieser Tag"
 
-#: .\templates\absences\mine.html:194
+#: .\templates\absences\mine.html:196
 msgid "Days off for particular occasions, such as a birthday or a training course, granted on top of your holiday. Each kind is counted on its own."
 msgstr "Freie Tage für bestimmte Anlässe, etwa Geburtstag oder Fortbildung, zusätzlich zu deinem Urlaub. Jede Art wird für sich gezählt."
 
-#: .\templates\absences\mine.html:212
+#: .\templates\absences\mine.html:214
 #, python-format
 msgid "All requests in %(year)s"
 msgstr "Alle Anträge %(year)s"
 
-#: .\templates\absences\mine.html:222 .\templates\absences\requests.html:242
+#: .\templates\absences\mine.html:224 .\templates\absences\requests.html:242
 #: .\templates\absences\year_end.html:59
 msgid "Action"
 msgstr "Aktion"
 
-#: .\templates\absences\mine.html:232 .\templates\absences\requests.html:301
+#: .\templates\absences\mine.html:234 .\templates\absences\requests.html:301
 msgid "Reply:"
 msgstr "Antwort:"
 
-#: .\templates\absences\mine.html:248
+#: .\templates\absences\mine.html:250
 msgid "Ask to cancel?"
 msgstr "Rücknahme beantragen?"
 
-#: .\templates\absences\mine.html:249
+#: .\templates\absences\mine.html:251
 msgid "Your manager decides. Until then it stays booked."
 msgstr "Dein Vorgesetzter entscheidet. Bis dahin bleibt es gebucht."
 
-#: .\templates\absences\mine.html:264
+#: .\templates\absences\mine.html:266
 msgid "No requests yet"
 msgstr "Noch keine Anträge"
 
-#: .\templates\absences\mine.html:265
+#: .\templates\absences\mine.html:267
 msgid "Your requests and their state appear here."
 msgstr "Hier stehen deine Anträge und ihr Stand."
 

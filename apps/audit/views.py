@@ -37,6 +37,7 @@ from django.core.paginator import Paginator
 from django.db import models
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 
@@ -109,7 +110,12 @@ def _readable(field, text):
         if isinstance(field, models.BooleanField) and text in ("yes", "no"):
             return _("yes") if text == "yes" else _("no")
         if isinstance(field, models.DateTimeField):
-            return dt.datetime.strptime(text, "%Y-%m-%d %H:%M").strftime("%d.%m.%Y %H:%M")
+            # Written from the database's value, which is UTC, and without
+            # saying so. Shown on the clock the entry's own time is shown in,
+            # or one line reads 22:48 and the next 21:48 about the same moment.
+            # The stored text is unchanged.
+            moment = dt.datetime.strptime(text, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)
+            return timezone.localtime(moment).strftime("%d.%m.%Y %H:%M")
         if isinstance(field, models.DateField):
             return dt.date.fromisoformat(text).strftime("%d.%m.%Y")
     except (TypeError, ValueError):

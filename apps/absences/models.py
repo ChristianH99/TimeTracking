@@ -304,11 +304,12 @@ class Absence(models.Model):
     )
     reason = models.CharField(_("note"), max_length=200, blank=True)
 
-    requested_at = models.DateTimeField(auto_now_add=True)
-    decided_at = models.DateTimeField(null=True, blank=True, editable=False)
+    requested_at = models.DateTimeField(_("requested on"), auto_now_add=True)
+    decided_at = models.DateTimeField(_("decided on"), null=True, blank=True, editable=False)
     decided_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="+", editable=False,
+        verbose_name=_("decided by"),
     )
     decision_note = models.CharField(_("reply"), max_length=200, blank=True)
 
