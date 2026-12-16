@@ -221,7 +221,7 @@ class CompanyClosure(models.Model):
         verbose_name_plural = _("closures")
 
     def __str__(self):
-        return f"{self.name} ({self.start_date} – {self.end_date})"
+        return f"{self.name} ({self.start_date} to {self.end_date})"
 
     def clean(self):
         if self.end_date and self.start_date and self.end_date < self.start_date:
@@ -324,7 +324,7 @@ class Absence(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.employee} {self.get_kind_display()} {self.start_date}–{self.end_date}"
+        return f"{self.employee} {self.get_kind_display()} {self.start_date} to {self.end_date}"
 
     def clean(self):
         if self.end_date and self.start_date and self.end_date < self.start_date:

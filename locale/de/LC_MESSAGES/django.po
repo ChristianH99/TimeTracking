@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 20:37+0100\n"
+"POT-Creation-Date: 2026-12-16 21:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4239,12 +4239,9 @@ msgstr "Start"
 msgid "My time"
 msgstr "Meine Zeit"
 
-#: .\templates\base.html:58 .\templates\employees\employee_leave.html:11
-#: .\templates\employees\employee_list.html:101 .\templates\help\index.html:19
-#: .\templates\help\index.html:32 .\templates\timesheets\month.html:3
-#: .\templates\timesheets\month.html:4
-msgid "Timesheet"
-msgstr "Stundenzettel"
+#: .\templates\base.html:58
+msgid "My timesheet"
+msgstr "Mein Stundenzettel"
 
 #: .\templates\base.html:71 .\templates\help\index.html:24
 #: .\templates\help\index.html:41
@@ -4262,10 +4259,9 @@ msgstr "wartend:"
 msgid "Roster"
 msgstr "Dienstplan"
 
-#: .\templates\base.html:80 .\templates\timesheets\team.html:3
-#: .\templates\timesheets\team.html:4
-msgid "Timesheets"
-msgstr "Stundenzettel"
+#: .\templates\base.html:80 .\templates\help\_manager.html:29
+msgid "Timesheets of the team"
+msgstr "Stundenzettel des Teams"
 
 #: .\templates\base.html:86 .\templates\timesheets\month_end.html:3
 #: .\templates\timesheets\month_end.html:4
@@ -4620,6 +4616,13 @@ msgstr "%(name)s löschen?"
 msgid "The contract is removed for good. This cannot be undone."
 msgstr "Der Vertrag wird endgültig entfernt. Das kann nicht rückgängig gemacht werden."
 
+#: .\templates\employees\employee_leave.html:11
+#: .\templates\employees\employee_list.html:101 .\templates\help\index.html:19
+#: .\templates\help\index.html:32 .\templates\timesheets\month.html:3
+#: .\templates\timesheets\month.html:4
+msgid "Timesheet"
+msgstr "Stundenzettel"
+
 #: .\templates\employees\employee_leave.html:35
 #, python-format
 msgid "Sick this year: %(days)s days. Sickness costs no leave."
@@ -4779,10 +4782,6 @@ msgstr "Ein Fragezeichen neben einem Wort erklärt es in ein bis zwei Sätzen. T
 #: .\templates\help\_general.html:8
 msgid "The language can be changed with the globe at the top right."
 msgstr "Die Sprache wechselst du mit der Weltkugel oben rechts."
-
-#: .\templates\help\_manager.html:29
-msgid "Timesheets of the team"
-msgstr "Stundenzettel des Teams"
 
 #: .\templates\help\_manager.html:31
 msgid "One row per person: their hours balance since they started, and their holiday this year. The figures are the same ones they see on their own pages."
@@ -6291,6 +6290,10 @@ msgstr "Öffnen"
 #: .\templates\timesheets\month_end.html:125
 msgid "Each employee gets a row here, to check and lock their month."
 msgstr "Jede Mitarbeitende und jeder Mitarbeitende bekommt hier eine Zeile, um den Monat zu prüfen und zu sperren."
+
+#: .\templates\timesheets\team.html:3 .\templates\timesheets\team.html:4
+msgid "Timesheets"
+msgstr "Stundenzettel"
 
 #: .\templates\timesheets\team.html:26
 msgid "Needs your attention"

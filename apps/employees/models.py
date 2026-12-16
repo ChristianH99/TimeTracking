@@ -763,7 +763,7 @@ class SpecialLeaveGrant(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.employee} — {self.leave_type}"
+        return f"{self.employee}: {self.leave_type}"
 
     def clean(self):
         """A figure typed over a computed one has to say why.

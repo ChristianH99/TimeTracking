@@ -197,7 +197,7 @@ class TimeSlot(models.Model):
         indexes = [models.Index(fields=["week"])]
 
     def __str__(self):
-        return f"{self.week} {self.start:%H:%M}–{self.end:%H:%M}"
+        return f"{self.week} {self.start:%H:%M} to {self.end:%H:%M}"
 
     def clean(self):
         if self.week and self.week.weekday() != 0:
@@ -324,7 +324,7 @@ class Shift(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.employee} {self.date} {self.start:%H:%M}–{self.end:%H:%M}"
+        return f"{self.employee} {self.date} {self.start:%H:%M} to {self.end:%H:%M}"
 
     def clean(self):
         if self.start and self.end and self.start == self.end:

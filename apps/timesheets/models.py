@@ -782,8 +782,8 @@ class WorkSegment(models.Model):
 
     def __str__(self):
         if self.end is None:
-            return f"{self.start:%H:%M}–…"
-        return f"{self.start:%H:%M}–{self.end:%H:%M}"
+            return f"{self.start:%H:%M}, still running"
+        return f"{self.start:%H:%M} to {self.end:%H:%M}"
 
     def save(self, *args, **kwargs):
         """Saves, then stamps the day as having been recorded.

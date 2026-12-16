@@ -49,7 +49,7 @@ name.{% endcomment %}
         <p class="shell-nav-group">{% translate "My time" %}</p>
         <a class="shell-nav-item{% if 'mine.timesheet' in nav_current %} active{% endif %}"
            href="{% url 'timesheets:mine' %}"{% if 'mine.timesheet' in nav_current %} aria-current="page"{% endif %}>
-          {% icon "clock" %}<span class="shell-nav-item-label">{% translate "Timesheet" %}</span></a>
+          {% icon "clock" %}<span class="shell-nav-item-label">{% translate "My timesheet" %}</span></a>
         <a class="shell-nav-item{% if 'mine.absences' in nav_current %} active{% endif %}"
            href="{% url 'absences:mine' %}"{% if 'mine.absences' in nav_current %} aria-current="page"{% endif %}>
           {% icon "calendar" %}<span class="shell-nav-item-label">{% translate "Time off" %}</span></a>
@@ -70,7 +70,7 @@ name.{% endcomment %}
             {% icon "calendar-days" %}<span class="shell-nav-item-label">{% translate "Roster" %}</span></a>
           <a class="shell-nav-item{% if 'team.timesheets' in nav_current %} active{% endif %}"
              href="{% url 'timesheets:team' %}"{% if 'team.timesheets' in nav_current %} aria-current="page"{% endif %}>
-            {% icon "users" %}<span class="shell-nav-item-label">{% translate "Timesheets" %}</span></a>
+            {% icon "users" %}<span class="shell-nav-item-label">{% translate "Timesheets of the team" %}</span></a>
           <a class="shell-nav-item{% if 'team.absences' in nav_current %} active{% endif %}"
              href="{% url 'absences:calendar' %}"{% if 'team.absences' in nav_current %} aria-current="page"{% endif %}>
             {% icon "calendar-check" %}<span class="shell-nav-item-label">{% translate "Who is off" %}</span></a>

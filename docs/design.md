@@ -575,7 +575,7 @@ One term per concept, everywhere: screens, help, errors, PDFs and CSV headers.
 | One stretch's start and end | Coming, Going / Kommen, Gehen | In, Out / Kommen, Gehen | The German pair is the everyday stamping vocabulary; English "In/Out" is shorter than Coming/Going |
 | Clocking a start or stop now | Start, Stop / Start, Beenden | Clock in, Clock out / Kommen, Gehen | Same act as an In or an Out |
 | Break deducted (`break_minutes`) | Break / Pause | Break / Pause | Kept |
-| Break typed over the rules | (amber figure) | Break, marked with a pencil, "entered by hand" | Pencil says "typed", colour not needed |
+| Break typed over the rules | (amber figure) | Break, marked with a pencil, "entered by hand" | Pencil says "typed", colour not needed. Whether it differs from the rules is shown in the day editor ("By the rules: 0:30") and deliberately not on the month: `break_differs_from_rules` is computed and not drawn |
 | `correction_minutes` + reason, after the break | Correction / Korrektur | Correction / Korrektur | Kept; the "?" says what it is |
 | `counted_minutes`: worked after break, with correction | Actual / Ist | Worked / Gearbeitet | "Ist" is accounting jargon |
 | `contracted_minutes`: the contract's hours for the day less what an approved absence credits | Supposed / Soll | Target / Soll | The team's own word (D19); "Planned" was rejected because it reads as the roster |

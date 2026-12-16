@@ -1,5 +1,5 @@
-{% load i18n %}{% comment %}The Times cell of one row. timesheet_month.js draws the same three
-shapes after a save (paintTimes); a change here is a change there.
+{% load i18n %}{% comment %}The Times cell of one row. After a save the server renders it again
+from this partial and the page swaps it in, so this is the only drawing of it.
 
 1. Times entered: the pairs, which open the day editor.
 2. Nothing entered, rostered, the day can take hours and no whole-day absence
