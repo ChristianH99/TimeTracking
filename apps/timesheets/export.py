@@ -384,16 +384,20 @@ _WEEKEND = "#F1EFEB"
 _HEADER_GROUND = "#E7E4DE"
 
 
-def _stretches(text, to_word):
-    """``08:00-12:00, 13:00-`` as ``08:00 bis 12:00, 13:00 bis``: a range in words."""
+def _stretches(text):
+    """``08:00-12:00, 13:00-`` as ``08:00–12:00, 13:00–``: the CSV's hyphen as
+    an en dash. Between two times the dash is the range sign, not punctuation,
+    and it is what keeps a column of times narrow enough to read down; the
+    user asked for it back after "08:00 bis 16:30" on paper (docs/design.md
+    D28 makes the exception)."""
     parts = []
     for piece in text.split(", ") if text else []:
         start, _sep, end = piece.partition("-")
-        parts.append(f"{start} {to_word} {end}".strip())
+        parts.append(f"{start}\u2013{end}")
     return ", ".join(parts)
 
 
-def _pdf_cell(key, row, to_word):
+def _pdf_cell(key, row):
     if key == "date":
         return f"{row['weekday']} {row['date']}"
     if key == "status":
@@ -401,7 +405,7 @@ def _pdf_cell(key, row, to_word):
         # read as a minus sign beside the figures.
         return row["status"].replace(" – ", ", ")
     if key == "bookings":
-        return _stretches(row["bookings"], to_word)
+        return _stretches(row["bookings"])
     if key == "confirmed":
         return row["confirmed_at"][:10] if row["confirmed_at"] else ""
     if key in _PDF_NUMERIC:
@@ -523,7 +527,7 @@ def to_pdf(employee, first, last, rows_source=None, requested_by=""):
     for row in rows_source:
         line = []
         for key in keys:
-            text = _pdf_cell(key, row, to_word)
+            text = _pdf_cell(key, row)
             line.append(
                 Paragraph(_escape(text), right if key in _PDF_NUMERIC else cell)
                 if text else ""

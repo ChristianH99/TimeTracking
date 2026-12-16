@@ -781,19 +781,6 @@
     });
   }
 
-  /* ---- "Days without times": straight to the first ---------------------- */
-
-  const jump = document.querySelector("[data-jump-awaiting]");
-  if (jump) {
-    jump.addEventListener("click", () => {
-      const first = table.querySelector("tr.is-awaiting");
-      if (!first) return;
-      first.scrollIntoView({ block: "center" });
-      const target = first.querySelector("[data-confirm-roster], [data-edit-day]");
-      if (target) target.focus({ preventScroll: true });
-    });
-  }
-
   /* ---- the absence dropdown -------------------------------------------- */
 
   /* Choosing an absence posts one form and reloads: an absence changes what

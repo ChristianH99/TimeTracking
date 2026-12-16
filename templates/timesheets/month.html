@@ -46,7 +46,7 @@
   {% comment %}**Where the hours stand, said first.** Two figures people actually
   ask about, at the size of the text around them, with a "?" each because the
   difference between them is the one thing about balances that is not obvious.
-  Then how many days still have no answer, with a way straight to the first.
+  Then how many days still have no answer.
   Not a row of dashboard tiles: three facts in a line.{% endcomment %}
   <dl class="facts month-facts">
     <div class="fact">
@@ -60,9 +60,8 @@
     {% if can_enter %}
       <div class="fact" data-awaiting-fact{% if not awaiting %} hidden{% endif %}>
         <dt class="fact-label">{% translate "Days without times" %}</dt>
-        <dd class="fact-value fact-value--action">
+        <dd class="fact-value">
           <span data-awaiting-count>{{ awaiting }}</span>
-          <button type="button" class="button button--secondary button--small" data-jump-awaiting>{% translate "Show the first" %}</button>
         </dd>
       </div>
     {% endif %}

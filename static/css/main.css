@@ -997,7 +997,6 @@ th.numeric, td.numeric { text-align: right; }
    Nothing is dropped at any width: the Times cell's second line
    (_extra_cell.html) carries whatever columns are hidden. */
 .month-facts { align-items: flex-end; }
-.fact-value--action { display: flex; align-items: center; gap: var(--space-5); }
 .month-opening { margin: calc(-1 * var(--space-3)) 0 var(--space-6); }
 
 .limit-list { list-style: none; margin: var(--space-3) 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1047,7 +1046,7 @@ th.numeric, td.numeric { text-align: right; }
 .day-row.is-today > .col-day { box-shadow: inset 3px 0 0 var(--c-accent); }
 .day-today { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--c-accent); line-height: 1.2; }
 
-/* Jumped to from the limits list or "Show the first". */
+/* Jumped to from the limits list. */
 .day-row:target > * { background: var(--c-primary-soft); }
 
 /* -- the day cell -- */

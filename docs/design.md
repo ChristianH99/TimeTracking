@@ -272,6 +272,9 @@ choices and messages were reworded, with migrations that change labels only and
 emit no SQL. A page `<title>` separates with a middle dot. New audit notes
 write a range as "to"/"bis"; entries already stored are left as written,
 because the trail cannot be edited.
+One exception: between two clock times on the printed sheet the en dash is
+the range sign, not punctuation (`08:00–16:30`). "08:00 bis 16:30" made the
+Times column too wide to read down, and the user asked for the dash back.
 
 **D29. Three balance figures, three names.** One word, Saldo, stood on three
 numbers: the column, the figure above the table and the month's own figure. On
@@ -306,9 +309,11 @@ Bestätigen stays the one-tap path.
 **D35. A range is chosen like a date range picker.** On the Time off calendar
 the first click marks a day and a bar stuck to the bottom of the screen says
 "Tippe jetzt auf den letzten Tag" (with Nur dieser Tag and Abbrechen). Moving
-the mouse bands the days up to the pointer; the second click fixes the range,
-which stays on the calendar while the bar names it and offers Weiter, which
-opens the dialog. A further click starts again; the same day twice is one day.
+the mouse bands the days up to the pointer; the second click fixes the range
+and opens the dialog on it at once, with the range still drawn behind it.
+Closing the dialog lets go of the range. The same day twice is one day. (A
+first version kept the range on the calendar and asked for Weiter before the
+dialog; the user wanted the dialog on the second click.)
 The two ends are filled in `--c-primary`, which is not a kind's colour, and the
 days between share one band in `--c-primary-soft` drawn on the cells, weekends
 included, with the figures in bold.
@@ -523,6 +528,7 @@ filler, no exclamation marks, no "Oops".
 **No dashes as punctuation** in either language: no em dash, no en dash, no
 spaced hyphen, no dash as an empty value. Ranges are "bis" / "to", or separated
 by layout (the Times cell uses an arrow icon with "bis" for screen readers).
+The printed sheet joins two clock times with an en dash (D28).
 Hyphens in words (E-Mail) and minus signs on numbers are fine. An empty value is
 an empty cell.
 
