@@ -230,6 +230,9 @@ def rows_for(employee, first, last):
                 "contracted": hhmm(row["contracted_minutes"]),
                 "saldo": hhmm(row["saldo"]) if row["saldo"] is not None else "",
                 "running": hhmm(row["running_saldo"]) if row["running_saldo"] is not None else "",
+                # Not a column: whether the day has happened, which is what the
+                # screen's totals are clamped to (a future day has no saldo).
+                "_to_date": row["saldo"] is not None,
                 "limits": row["limit_note"],
                 "recorded_at": (
                     timezone.localtime(record.hours_entered_at).strftime("%d.%m.%Y %H:%M")
@@ -271,12 +274,19 @@ def totals_for(rows_source):
 
     worked = sum(minutes(row["worked"]) for row in rows_source)
     credited = sum(minutes(row["credited"]) for row in rows_source)
-    contracted = sum(minutes(row["contracted"]) for row in rows_source)
+    # **Target up to today, as on the screen.** A range reaching into the
+    # future used to sum the Soll of days nobody could have worked yet, so the
+    # sheet's difference contradicted the Saldo printed beside it. The whole
+    # range's target is reported separately, as the month's footer does.
+    contracted = sum(minutes(row["contracted"]) for row in rows_source
+                     if row.get("_to_date", True))
+    contracted_range = sum(minutes(row["contracted"]) for row in rows_source)
     counted = sum(minutes(row["counted"]) for row in rows_source)
     return {
         "worked": worked,
         "credited": credited,
         "contracted": contracted,
+        "contracted_range": contracted_range,
         "counted": counted,
         "difference": counted - contracted,
     }
@@ -580,7 +590,13 @@ def to_pdf(employee, first, last, rows_source=None, requested_by=""):
         ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ("LEFTPADDING", (0, 0), (-1, -1), 4),
     ]))
-    story.append(KeepTogether([Spacer(1, 10), summary]))
+    block = [Spacer(1, 10), summary]
+    if totals["contracted_range"] != totals["contracted"]:
+        block.append(Paragraph(
+            f"<font color='{_INK_2}'>{_escape(_('Totals up to today. Target for the whole period'))}"
+            f"</font>&nbsp;&nbsp;<b>{_escape(hhmm(totals['contracted_range']))}</b>",
+            figure_style))
+    story.append(KeepTogether(block))
 
     # **The note is a page footer, not the end of the story.** As a flowable it
     # sat after the table, and a month that fills its page pushed it onto a

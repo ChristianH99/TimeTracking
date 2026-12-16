@@ -178,6 +178,30 @@ class TestTheRowsAreTheScreen:
         totals = export.totals_for(rows)
         assert totals["difference"] == totals["counted"] - totals["contracted"]
 
+    def test_the_totals_stop_at_today_like_the_screen(self, anna, org):
+        """A range reaching into the future summed the target of days nobody
+        could have worked yet, so the printed difference contradicted the
+        Saldo beside it. The difference must equal the Plus/Minus column, and
+        the whole range's target is reported apart."""
+        today = dt.date.today()
+        first = today - dt.timedelta(days=14)
+        last = today + dt.timedelta(days=14)
+        rows = export.rows_for(anna, first, last)
+        totals = export.totals_for(rows)
+
+        def minutes(text):
+            sign = -1 if text.startswith("-") else 1
+            h, _, m = text.lstrip("-").partition(":")
+            return sign * (int(h) * 60 + int(m))
+
+        assert totals["difference"] == sum(minutes(r["saldo"]) for r in rows if r["saldo"])
+        future = [r for r in rows if not r["_to_date"]]
+        assert future, "the range must reach past today for this test to mean anything"
+        assert totals["contracted_range"] == totals["contracted"] + sum(
+            minutes(r["contracted"]) for r in future)
+        assert totals["contracted_range"] > totals["contracted"]
+        assert export.to_pdf(anna, first, last, rows)[:4] == b"%PDF"
+
 
 # --------------------------------------------------------------------------
 # The files

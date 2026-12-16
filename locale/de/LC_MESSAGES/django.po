@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:51+0100\n"
+"POT-Creation-Date: 2026-12-16 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -237,7 +237,7 @@ msgstr "von"
 
 #: .\apps\absences\models.py:212 .\apps\absences\models.py:282
 #: .\apps\roster\models.py:186 .\apps\roster\models.py:295
-#: .\apps\timesheets\export.py:445 .\apps\timesheets\models.py:774
+#: .\apps\timesheets\export.py:455 .\apps\timesheets\models.py:774
 #: .\templates\timesheets\_times_cell.html:13
 #: .\templates\timesheets\_times_cell.html:16
 #: .\templates\timesheets\_times_cell.html:27
@@ -1012,7 +1012,7 @@ msgstr "Ausgeschiedene Personen"
 msgid "Somebody who has left is erased once nothing about them is left: no day, no time off, no roster entry and no audit entry. Their name is written into the audit trail and that cannot be edited, so the only way to remove it is to let the trail expire first. The longest period above is what decides when."
 msgstr "Wer ausgeschieden ist, wird gelöscht, sobald nichts mehr über die Person vorhanden ist: kein Tag, keine Abwesenheit, kein Dienstplaneintrag und kein Protokolleintrag. Der Name steht im Änderungsprotokoll, und das lässt sich nicht bearbeiten. Ihn zu entfernen geht nur, indem das Protokoll zuerst verfällt. Die längste Frist oben entscheidet, wann."
 
-#: .\apps\audit\views.py:110 .\apps\timesheets\export.py:250
+#: .\apps\audit\views.py:110 .\apps\timesheets\export.py:253
 msgid "yes"
 msgstr "ja"
 
@@ -1566,7 +1566,7 @@ msgid "Offered"
 msgstr "Angeboten"
 
 #: .\apps\organisation\forms.py:192 .\apps\timesheets\export.py:169
-#: .\apps\timesheets\export.py:364 .\templates\absences\_book_dialog.html:97
+#: .\apps\timesheets\export.py:374 .\templates\absences\_book_dialog.html:97
 #: .\templates\timesheets\_day_editor.html:104
 #: .\templates\timesheets\day.html:133 .\templates\timesheets\month.html:167
 msgid "Note"
@@ -2266,18 +2266,18 @@ msgstr "Für heute ist bereits %(span)s erfasst, und der jetzige Zeitpunkt liegt
 msgid "half day"
 msgstr "halber Tag"
 
-#: .\apps\timesheets\export.py:146 .\apps\timesheets\export.py:354
+#: .\apps\timesheets\export.py:146 .\apps\timesheets\export.py:364
 #: .\templates\organisation\holidays.html:40
 msgid "Date"
 msgstr "Datum"
 
-#: .\apps\timesheets\export.py:148 .\apps\timesheets\export.py:355
+#: .\apps\timesheets\export.py:148 .\apps\timesheets\export.py:365
 #: .\templates\employees\employee_leave.html:121
 #: .\templates\timesheets\month.html:159
 msgid "Absence"
 msgstr "Abwesenheit"
 
-#: .\apps\timesheets\export.py:149 .\apps\timesheets\export.py:356
+#: .\apps\timesheets\export.py:149 .\apps\timesheets\export.py:366
 #: .\templates\timesheets\_day_editor.html:40
 #: .\templates\timesheets\day.html:55 .\templates\timesheets\month.html:160
 msgid "Times"
@@ -2287,7 +2287,7 @@ msgstr "Zeiten"
 msgid "Time here"
 msgstr "Anwesenheit"
 
-#: .\apps\timesheets\export.py:151 .\apps\timesheets\export.py:357
+#: .\apps\timesheets\export.py:151 .\apps\timesheets\export.py:367
 #: .\apps\timesheets\forms.py:195 .\templates\timesheets\_day_editor.html:61
 #: .\templates\timesheets\_day_editor.html:69
 #: .\templates\timesheets\_extra_cell.html:2
@@ -2303,7 +2303,7 @@ msgstr "Pause aus"
 msgid "Why the break was entered"
 msgstr "Grund für die Pause von Hand"
 
-#: .\apps\timesheets\export.py:154 .\apps\timesheets\export.py:358
+#: .\apps\timesheets\export.py:154 .\apps\timesheets\export.py:368
 #: .\apps\timesheets\forms.py:202 .\templates\timesheets\_day_editor.html:56
 #: .\templates\timesheets\_day_editor.html:84
 #: .\templates\timesheets\_day_editor.html:89
@@ -2324,8 +2324,8 @@ msgstr "Gearbeitet nach Pause"
 msgid "Credited"
 msgstr "Gutgeschrieben"
 
-#: .\apps\timesheets\export.py:158 .\apps\timesheets\export.py:359
-#: .\apps\timesheets\export.py:563 .\templates\organisation\settings.html:164
+#: .\apps\timesheets\export.py:158 .\apps\timesheets\export.py:369
+#: .\apps\timesheets\export.py:573 .\templates\organisation\settings.html:164
 #: .\templates\timesheets\_day_editor.html:57
 #: .\templates\timesheets\day.html:120 .\templates\timesheets\month.html:163
 #: .\templates\timesheets\month_end.html:72
@@ -2336,20 +2336,20 @@ msgstr "Gearbeitet"
 msgid "Worked (hours)"
 msgstr "Gearbeitet (Stunden)"
 
-#: .\apps\timesheets\export.py:160 .\apps\timesheets\export.py:360
-#: .\apps\timesheets\export.py:564 .\templates\timesheets\month.html:164
+#: .\apps\timesheets\export.py:160 .\apps\timesheets\export.py:370
+#: .\apps\timesheets\export.py:574 .\templates\timesheets\month.html:164
 #: .\templates\timesheets\month_end.html:73
 msgid "Target"
 msgstr "Soll"
 
-#: .\apps\timesheets\export.py:161 .\apps\timesheets\export.py:361
-#: .\apps\timesheets\export.py:565 .\templates\timesheets\month.html:165
+#: .\apps\timesheets\export.py:161 .\apps\timesheets\export.py:371
+#: .\apps\timesheets\export.py:575 .\templates\timesheets\month.html:165
 #: .\templates\timesheets\month_end.html:74
 msgid "Difference"
 msgstr "Plus/Minus"
 
-#: .\apps\timesheets\export.py:162 .\apps\timesheets\export.py:362
-#: .\apps\timesheets\export.py:566 .\templates\timesheets\month.html:166
+#: .\apps\timesheets\export.py:162 .\apps\timesheets\export.py:372
+#: .\apps\timesheets\export.py:576 .\templates\timesheets\month.html:166
 msgid "Balance"
 msgstr "Saldo"
 
@@ -2387,7 +2387,7 @@ msgstr "von Hand"
 msgid "rules"
 msgstr "Regeln"
 
-#: .\apps\timesheets\export.py:310 .\apps\timesheets\views.py:2208
+#: .\apps\timesheets\export.py:320 .\apps\timesheets\views.py:2208
 #: .\templates\absences\requests.html:236
 #: .\templates\absences\requests.html:287
 #: .\templates\absences\team_calendar.html:97
@@ -2396,37 +2396,41 @@ msgstr "Regeln"
 msgid "Employee"
 msgstr "Mitarbeiter/in"
 
-#: .\apps\timesheets\export.py:311 .\apps\timesheets\export.py:482
+#: .\apps\timesheets\export.py:321 .\apps\timesheets\export.py:492
 #: .\apps\timesheets\views.py:2205
 msgid "Period"
 msgstr "Zeitraum"
 
-#: .\apps\timesheets\export.py:312 .\apps\timesheets\export.py:448
+#: .\apps\timesheets\export.py:322 .\apps\timesheets\export.py:458
 #: .\apps\timesheets\views.py:2206
 msgid "Exported"
 msgstr "Exportiert"
 
-#: .\apps\timesheets\export.py:321 .\apps\timesheets\export.py:569
+#: .\apps\timesheets\export.py:331 .\apps\timesheets\export.py:579
 msgid "Total"
 msgstr "Summe"
 
-#: .\apps\timesheets\export.py:363
+#: .\apps\timesheets\export.py:373
 msgid "Confirmed"
 msgstr "Bestätigt"
 
-#: .\apps\timesheets\export.py:446
+#: .\apps\timesheets\export.py:456
 msgid "Working time record"
 msgstr "Arbeitszeitnachweis"
 
-#: .\apps\timesheets\export.py:448
+#: .\apps\timesheets\export.py:458
 msgid "by"
 msgstr "von"
 
-#: .\apps\timesheets\export.py:592
+#: .\apps\timesheets\export.py:596
+msgid "Totals up to today. Target for the whole period"
+msgstr "Summen bis heute. Soll im ganzen Zeitraum"
+
+#: .\apps\timesheets\export.py:608
 msgid "Every duration is hh:mm. “Target” is the contracted time less hours credited for an approved absence, which are paid as though worked (§3 EFZG, §11 BUrlG); time off in lieu credits nothing, and that shortfall is the overtime being taken back. Breaks are deducted under §4 ArbZG."
 msgstr "Alle Dauern stehen als hh:mm. „Soll“ ist die vertragliche Zeit abzüglich der Stunden, die für eine genehmigte Abwesenheit gutgeschrieben werden und wie gearbeitete Zeit vergütet werden (§3 EFZG, §11 BUrlG); Überstundenausgleich wird nicht gutgeschrieben, dieses Minus ist der Abbau der Überstunden. Pausen werden nach §4 ArbZG abgezogen."
 
-#: .\apps\timesheets\export.py:598
+#: .\apps\timesheets\export.py:614
 #, python-format
 msgid "Page %(page)s of %(total)s"
 msgstr "Seite %(page)s von %(total)s"
