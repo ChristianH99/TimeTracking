@@ -861,14 +861,19 @@ Each of these is here because breaking it produces a page that still renders.
   whether that is settled, whether it is half — and six nested `{% if %}`s is
   logic no test can reach. `apps/absences/tests.py::TestTheYearAsAGrid` asserts
   on the cell dictionary and never on the markup.
-- **A range is two taps, and the first opens nothing.** The first tap on a free
-  square marks it and shows a bar stuck to the bottom of the screen ("Now tap
-  the last day", This day only, Cancel); the second tap, in either direction,
-  opens the dialog on the range. The dialog used to open on the first tap and
-  cover the calendar, so a week was booked by typing an end date beside the very
-  days it named. A booked square still opens at once. A single day costs a
-  second tap for it (the same square again, or This day only), which is the
-  price of the range being a tap rather than a typed date.
+- **A range is chosen on the calendar the way a date range picker does it.**
+  The first click on a free square marks it and a bar stuck to the bottom of
+  the screen says "Now tap the last day" (This day only, Cancel). While the
+  mouse or the keyboard focus moves, the days from the first to it are banded;
+  the second click, in either direction, fixes the range, which *stays drawn*,
+  and the bar names it and offers Continue, which opens the dialog on it. A
+  further click starts again; the same day twice is that one day; a booked
+  square still opens at once. Touch has no hover, so there the band appears on
+  the second tap. The band is drawn on the `td[data-cell]` cells, not the
+  squares, so it runs through weekends and days off as one stretch, which is
+  what a range is. The dialog used to open on the first tap and cover the
+  calendar, so a week was booked by typing an end date beside the very days it
+  named. The user asked for this from a screen recording of a range picker.
 - **The year opens at this month, and every waiting request is listed.** In the
   current year the months already gone are a `<details>` above the rest, inside
   the same `[data-year-calendar]`; "Waiting for a decision" lists every

@@ -303,11 +303,15 @@ every undecided request, next year's included.
 the day editor with them filled in; closing it untouched saves nothing.
 Bestätigen stays the one-tap path.
 
-**D35. A range is two taps.** On the Time off calendar the first tap marks a day
-and a bar stuck to the bottom of the screen says "Tippe jetzt auf den letzten
-Tag" (with Nur dieser Tag and Abbrechen); the second tap opens the dialog on the
-range. The picked square is filled in `--c-primary`, which is not a kind's
-colour.
+**D35. A range is chosen like a date range picker.** On the Time off calendar
+the first click marks a day and a bar stuck to the bottom of the screen says
+"Tippe jetzt auf den letzten Tag" (with Nur dieser Tag and Abbrechen). Moving
+the mouse bands the days up to the pointer; the second click fixes the range,
+which stays on the calendar while the bar names it and offers Weiter, which
+opens the dialog. A further click starts again; the same day twice is one day.
+The two ends are filled in `--c-primary`, which is not a kind's colour, and the
+days between share one band in `--c-primary-soft` drawn on the cells, weekends
+included, with the figures in bold.
 
 ## Tokens
 

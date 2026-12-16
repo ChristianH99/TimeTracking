@@ -1377,12 +1377,23 @@ button.cal-day--free:hover { border-color: var(--c-primary); background: var(--c
 .cal-cell.is-today .cal-day { border-color: var(--c-accent); border-style: solid; }
 .cal-cell.is-today .cal-day.is-pending { border-style: dashed; }
 button.cal-day:focus-visible { position: relative; }
-/* The first day of a range being picked (absences_year.js), filled in the
-   primary colour: it is a choice in progress, not a kind of absence.
-   The cell prefix outranks the pale ground of a day off, which a range may
-   start on. The live region is what sticks: a sticky box moves only inside its
-   parent, and the bar's parent would be exactly its own size. */
+/* A range being chosen on the Time off calendar (absences_year.js). Its two
+   ends are filled in the primary colour: a choice in progress, not a kind of
+   absence. The days between share one band in --c-primary-soft, the ground of
+   something selected, drawn on the cells rather than the squares so it runs
+   through the gaps and reads as one stretch, weekends and days off included;
+   those keep their muted figure, because they cost nothing. The end cells
+   carry the band on their inner half only, so it starts and stops at the
+   filled squares. The cell prefix outranks the pale ground of a day off,
+   which a range may start on. The live region is what sticks: a sticky box
+   moves only inside its parent, and the bar's parent would be exactly its own
+   size. */
 .cal-cell button.cal-day.is-picked, .cal-cell button.cal-day.is-picked:hover { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+.cal-cell.in-range { background: var(--c-primary-soft); }
+.cal-cell.in-range.range-start { background: linear-gradient(to right, transparent 50%, var(--c-primary-soft) 50%); }
+.cal-cell.in-range.range-end { background: linear-gradient(to left, transparent 50%, var(--c-primary-soft) 50%); }
+.cal-cell.in-range .cal-day.cal-day--free:not(.is-picked) { background: transparent; border-color: transparent; font-weight: 600; }
+.cal-cell.in-range .cal-day.cal-day--free:not(.is-picked):hover { border-color: var(--c-primary); }
 .pick-live { position: sticky; bottom: var(--space-5); z-index: var(--z-sticky-heading); }
 .pick-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;

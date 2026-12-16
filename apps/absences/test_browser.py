@@ -67,10 +67,14 @@ def _day(page, date):
     return page.locator(f'button[data-date="{date.isoformat()}"]')
 
 
-class TestTheSecondTapIsTheRange:
-    """The dialog used to open on the first tap and cover the calendar, so a
-    week was booked by typing its end into a box. The first tap now marks a
-    day, and the second opens the dialog on the range."""
+class TestChoosingARangeOnTheCalendar:
+    """The first click marks a day, the pointer previews the range, the second
+    click fixes it and it stays drawn, and Continue opens the dialog on it.
+    The dialog used to open on the first tap and cover the calendar, so a week
+    was booked by typing its end into a box beside the very days it named."""
+
+    def _banded(self, page):
+        return page.locator("td.in-range").count()
 
     def test_the_first_tap_opens_nothing_and_says_what_comes_next(self, page):
         _day(page, MON).click()
@@ -78,20 +82,43 @@ class TestTheSecondTapIsTheRange:
         assert page.locator("[data-pick-bar]").is_visible()
         assert "is-picked" in _day(page, MON).get_attribute("class")
 
+    def test_the_pointer_previews_the_range(self, page):
+        _day(page, MON).click()
+        _day(page, FRI).hover()
+        assert self._banded(page) == 5
+        page.mouse.move(1, 1)
+        assert self._banded(page) == 0, "leaving the calendar takes the preview away"
+
     @pytest.mark.parametrize("backwards", [False, True])
-    def test_the_second_tap_opens_the_dialog_on_the_range(self, page, backwards):
+    def test_the_second_tap_fixes_the_range_and_continue_opens_it(self, page, backwards):
         for day in ((FRI, MON) if backwards else (MON, FRI)):
             _day(page, day).click()
+        page.mouse.move(1, 1)
+        assert page.locator("[data-book-modal]").is_hidden(), "the range stays on the calendar"
+        assert self._banded(page) == 5
+        assert page.locator("[data-pick-range]").inner_text() == f"{MON:%d.%m.%Y} to {FRI:%d.%m.%Y}"
+        page.click("[data-pick-go]")
         assert page.locator("[data-book-modal]").is_visible()
         assert page.locator("[data-book-start]").input_value() == MON.isoformat()
         assert page.locator("[data-book-end]").input_value() == FRI.isoformat()
         assert page.locator("[data-book-title]").inner_text() == f"{MON:%d.%m.%Y} to {FRI:%d.%m.%Y}"
         assert page.locator("[data-book-halfday]").is_disabled()
-        assert page.locator("[data-pick-bar]").is_hidden()
 
-    def test_this_day_only(self, page):
+    def test_a_further_tap_starts_again(self, page):
         _day(page, MON).click()
-        page.click("[data-pick-one]")
+        _day(page, FRI).click()
+        _day(page, MON + dt.timedelta(days=7)).click()
+        assert self._banded(page) == 0
+        assert page.locator(".is-picked").count() == 1
+
+    @pytest.mark.parametrize("how", ["twice", "button"])
+    def test_one_day(self, page, how):
+        _day(page, MON).click()
+        if how == "twice":
+            _day(page, MON).click()
+        else:
+            page.click("[data-pick-one]")
+        page.click("[data-pick-go]")
         assert page.locator("[data-book-start]").input_value() == MON.isoformat()
         assert page.locator("[data-book-end]").input_value() == MON.isoformat()
         assert page.locator("[data-book-halfday]").is_enabled()

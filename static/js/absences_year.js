@@ -103,41 +103,42 @@
     fresh.hidden = false;
   }
 
-  /* -- picking a range: the first tap marks a day, the second opens the dialog -- */
+  /* -- choosing a range, as a date range picker does ----------------------
+     The first click marks the start. While the pointer (or the keyboard focus)
+     moves, the days from the start to it are banded. The second click fixes
+     the range, which stays drawn, and the bar offers Continue; a further click
+     starts again. The same day twice is that one day. A booked day still opens
+     at once. The band is drawn on the cells, weekends and days off included,
+     because a range is every date between its ends. */
 
   const pickBar = document.querySelector("[data-pick-bar]");
-  let picked = null;
+  const cells = Array.from(grid.querySelectorAll("td[data-cell]"));
+  let anchor = null;  // the first day's button
+  let closer = null;  // the last day's button, once the range is fixed
 
-  function unpick() {
-    if (!picked) return;
-    picked.classList.remove("is-picked");
-    picked.removeAttribute("aria-pressed");
-    picked = null;
-    pickBar.hidden = true;
+  function paint(fromDate, toDate) {
+    const lo = fromDate && toDate && toDate < fromDate ? toDate : fromDate;
+    const hi = fromDate && toDate && toDate > fromDate ? toDate : fromDate;
+    cells.forEach((cell) => {
+      const date = cell.dataset.cell;
+      const inside = Boolean(lo) && lo !== hi && date >= lo && date <= hi;
+      cell.classList.toggle("in-range", inside);
+      cell.classList.toggle("range-start", inside && date === lo);
+      cell.classList.toggle("range-end", inside && date === hi);
+    });
   }
 
-  function pick(day) {
-    unpick();
-    picked = day;
-    day.classList.add("is-picked");
-    day.setAttribute("aria-pressed", "true");
-    pickBar.querySelector("[data-pick-day]").textContent = day.dataset.label || "";
-    pickBar.hidden = false;
+  function mark(button, on) {
+    if (!button) return;
+    button.classList.toggle("is-picked", on);
+    if (on) button.setAttribute("aria-pressed", "true");
+    else button.removeAttribute("aria-pressed");
   }
 
-  /* The title is the day's label for one day, and the two dates joined by
-     the pattern the template wrote ("%(start)s to %(end)s") for a range. */
-  function openRange(first, last) {
-    unpick();
-    const from = first.dataset.date < last.dataset.date ? first : last;
-    const to = from === first ? last : first;
-    title.textContent = from === to ? (from.dataset.label || "") : rangeTitle(from, to);
-    openFresh(from.dataset.date);
-    end.value = to.dataset.date;
-    syncHalf();
-    // After the halves are set: modalController focuses the first visible
-    // control, and one inside a hidden half is not one.
-    controller.open();
+  function ordered() {
+    if (!anchor) return [];
+    const other = closer || anchor;
+    return anchor.dataset.date <= other.dataset.date ? [anchor, other] : [other, anchor];
   }
 
   function rangeTitle(from, to) {
@@ -146,34 +147,109 @@
       .replace("%(end)s", to.dataset.short);
   }
 
+  /* One day is its label; a range is the two dates joined by the pattern the
+     template wrote ("%(start)s to %(end)s"). Used by the bar and the dialog. */
+  function label() {
+    const [from, to] = ordered();
+    if (!from) return "";
+    return from === to ? (from.dataset.label || "") : rangeTitle(from, to);
+  }
+
+  function showBar() {
+    if (!pickBar) return;
+    pickBar.hidden = !anchor;
+    if (!anchor) return;
+    const fixed = Boolean(closer);
+    pickBar.querySelector("[data-pick-start-text]").hidden = fixed;
+    pickBar.querySelector("[data-pick-range-text]").hidden = !fixed;
+    pickBar.querySelector("[data-pick-go]").hidden = !fixed;
+    pickBar.querySelector("[data-pick-one]").hidden = fixed;
+    pickBar.querySelector("[data-pick-day]").textContent = anchor.dataset.label || "";
+    if (fixed) pickBar.querySelector("[data-pick-range]").textContent = label();
+  }
+
+  function clearPick() {
+    mark(anchor, false);
+    mark(closer, false);
+    anchor = null;
+    closer = null;
+    paint(null, null);
+    showBar();
+  }
+
+  function begin(day) {
+    clearPick();
+    anchor = day;
+    mark(anchor, true);
+    showBar();
+  }
+
+  function fix(day) {
+    closer = day;
+    mark(closer, true);
+    paint(anchor.dataset.date, closer.dataset.date);
+    showBar();
+  }
+
+  /* The preview: from the first day to whatever cell the pointer or the
+     focus is on, while no last day is fixed yet. */
+  function preview(cell) {
+    if (!anchor || closer) return;
+    paint(anchor.dataset.date, cell ? cell.dataset.cell : null);
+  }
+
+  function openRange() {
+    const [from, to] = ordered();
+    if (!from) return;
+    title.textContent = label();
+    openFresh(from.dataset.date);
+    end.value = to.dataset.date;
+    syncHalf();
+    // After the halves are set: modalController focuses the first visible
+    // control, and one inside a hidden half is not one.
+    controller.open();
+  }
+
   grid.addEventListener("click", (event) => {
     const day = event.target.closest("button[data-date]");
     if (!day) return;
     if (day.dataset.absence) {
-      unpick();
+      clearPick();
       title.textContent = day.dataset.label || "";
       openExisting(day);
       controller.open();
       return;
     }
-    if (picked) openRange(picked, day);
-    else pick(day);
+    if (anchor && !closer) fix(day);
+    else begin(day);
+  });
+
+  grid.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const cell = event.target.closest("td[data-cell]");
+    if (cell) preview(cell);
+  });
+  grid.addEventListener("pointerleave", () => preview(null));
+  grid.addEventListener("focusin", (event) => {
+    const cell = event.target.closest("td[data-cell]");
+    if (cell) preview(cell);
   });
 
   if (pickBar) {
+    pickBar.querySelector("[data-pick-go]").addEventListener("click", openRange);
     pickBar.querySelector("[data-pick-one]").addEventListener("click", () => {
-      if (picked) openRange(picked, picked);
+      if (anchor) fix(anchor);
     });
     pickBar.querySelector("[data-pick-cancel]").addEventListener("click", () => {
-      const day = picked;
-      unpick();
+      const day = anchor;
+      clearPick();
       if (day) day.focus();
     });
   }
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && picked && modal.hidden) {
-      const day = picked;
-      unpick();
+    if (event.key === "Escape" && anchor && modal.hidden) {
+      const day = anchor;
+      clearPick();
       day.focus();
     }
   });

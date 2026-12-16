@@ -120,8 +120,8 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
   {% endif %}
 
   {% comment %}**The year, and the square is the control.** Tapping a day you
-  are due to work marks it as the first day, and tapping a second day opens the
-  request dialog on that range (or "This day only" on the one); tapping a booked day
+  are due to work marks it as the first day, a second tap fixes the range and
+  Continue opens the request dialog on it (see the bar below); tapping a booked day
   shows what it is and what can be done. A day that costs nothing (weekend,
   public holiday, a day the contract gives no hours) is not a button. States are
   drawn three ways, never by colour alone: approved is filled, waiting is an
@@ -162,16 +162,21 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
         {% for month in months %}{% if month.number >= fold_before %}{% include "absences/_cal_month.html" %}{% endif %}{% endfor %}
       </div>
     </div>
-    {% comment %}**A first day is picked, and the second tap is the range.** The
-    dialog used to open on the first tap and cover the calendar, so a week was
-    booked by typing its end date into a box beside the very days it named. Now
-    the first tap marks the day and this bar says what comes next; it sticks to
-    the bottom of the screen and covers a strip, not the year. The live region
-    is always there, so showing the bar is announced.{% endcomment %}
+    {% comment %}**A range is chosen on the calendar, the way a date range picker
+    does it.** The first click marks the start; while the pointer moves, the
+    days up to it are banded; the second click fixes the range, which stays
+    drawn; a further click starts again. The same day twice is that one day.
+    This bar says where you are in that and holds Continue, which opens the
+    dialog on the range. It sticks to the bottom of the screen and covers a
+    strip, not the year. The live region is always there, so each change of
+    the bar is announced. absences_year.js shows one of the two halves and
+    fills in the day or the range; it writes no text.{% endcomment %}
     <div class="pick-live" role="status">
       <div class="pick-bar" data-pick-bar hidden>
-        <p class="pick-bar-text"><strong data-pick-day></strong> {% translate "Now tap the last day." %}</p>
+        <p class="pick-bar-text" data-pick-start-text><strong data-pick-day></strong> {% translate "Now tap the last day." %}</p>
+        <p class="pick-bar-text" data-pick-range-text hidden><strong data-pick-range></strong></p>
         <div class="pick-bar-actions">
+          <button type="button" class="button button--small" data-pick-go hidden>{% translate "Continue" %}</button>
           <button type="button" class="button button--small" data-pick-one>{% translate "This day only" %}</button>
           <button type="button" class="button button--quiet button--small" data-pick-cancel>{% translate "Cancel" %}</button>
         </div>

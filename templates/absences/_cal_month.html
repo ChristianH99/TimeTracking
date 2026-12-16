@@ -10,7 +10,7 @@ them, folded or not.{% endcomment %}
                 <tr>
                   {% for cell in week %}
                     {% if cell %}
-                      <td class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
+                      <td data-cell="{{ cell.date|date:'Y-m-d' }}" class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
                         {% if cell.can_book %}
                           <button type="button"
                                   class="cal-day cal-day--{{ cell.kind|default:'free' }}{% if cell.is_pending %} is-pending{% endif %}{% if cell.absence.status == 'cancelling' %} is-cancelling{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"
