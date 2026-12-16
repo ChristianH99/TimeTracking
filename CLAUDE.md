@@ -1536,6 +1536,13 @@ recognises them as decided rather than missed.
   absorbs what was taken up to its own; a statutory pot nobody was told about
   never bites, so the extra is spent first. Rows written before the fix keep
   the figures they recorded: a lapse is history, and is not recomputed.
+- **After a deadline only the unused part of a pot leaves the entitlement.**
+  `statutory_available_on` and `employer_available_on` read the same
+  `pot_usage` as the expiry, so the balance and the lapse cannot disagree. The
+  pot used to drop out whole, and the days spent from it before the deadline,
+  which `Balance.taken` still counts, came off a second time. Once a lapse is
+  recorded its figure decides, so the balance matches the row even where an
+  old run recorded something different from what `lapse_due` would say now.
 
 - **The week starts on Monday and it is not a setting.** Germany's week starts on
   Monday and `date.weekday()` numbers it that way, so a weekday index never needs

@@ -680,3 +680,60 @@ class TestEachPotLapsesOnItsOwnTerms:
         assert row.employer_deadline == dt.date(2027, 3, 31)
         with pytest.raises(Exception):
             row.extend(manager.user, statutory=dt.date(2026, 9, 30), reason="late notice")
+
+
+class TestDaysUsedBeforeADeadlineComeOffOnce:
+    """A carried day spent before its deadline is counted as taken. The pot
+    used to drop out of the entitlement whole at the deadline, so the same
+    day came off a second time: five carried days spent in February left the
+    balance five days short from 1 April."""
+
+    def _on(self, monkeypatch, day):
+        class Fixed(dt.date):
+            @classmethod
+            def today(cls):
+                return day
+        monkeypatch.setattr("apps.absences.models.dt.date", Fixed)
+
+    def _setup(self, org, anna, employer_deadline=(12, 31)):
+        org.statutory_leave_days = Decimal("20.0")
+        org.employer_deadline_month, org.employer_deadline_day = employer_deadline
+        org.save()
+        anna.set_hours([8, 8, 8, 8, 8, 0, 0], valid_from=dt.date(2025, 1, 1))
+        return LeaveCarryOver.close_year(anna, 2025, org, notice_given_on=dt.date(2025, 11, 1))
+
+    def test_statutory_days_spent_in_february_are_not_lost_in_april(self, org, anna, monkeypatch):
+        row = self._setup(org, anna)
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY, status=RequestStatus.APPROVED,
+            start_date=dt.date(2026, 2, 2), end_date=dt.date(2026, 2, 3),
+        )
+        self._on(monkeypatch, dt.date(2026, 4, 2))
+        balance = Balance(anna, 2026, org)
+        unused_statutory = row.statutory_days - 2
+        assert balance.remaining == balance.this_year + row.total_days - 2 - unused_statutory
+        assert balance.carried_days == 2 + row.employer_days
+
+    def test_the_recorded_lapse_gives_the_same_figure(self, org, anna, monkeypatch):
+        row = self._setup(org, anna)
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY, status=RequestStatus.APPROVED,
+            start_date=dt.date(2026, 2, 2), end_date=dt.date(2026, 2, 3),
+        )
+        self._on(monkeypatch, dt.date(2026, 4, 2))
+        before = Balance(anna, 2026, org).remaining
+        expire_due(2026, on=dt.date(2026, 4, 2), settings=org)
+        assert Balance(anna, 2026, org).remaining == before
+
+    def test_extra_days_spent_before_their_deadline_are_not_lost_after_it(self, org, anna, monkeypatch):
+        row = self._setup(org, anna, employer_deadline=(6, 30))
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY, status=RequestStatus.APPROVED,
+            start_date=dt.date(2026, 5, 4), end_date=dt.date(2026, 5, 6),
+        )
+        self._on(monkeypatch, dt.date(2026, 7, 1))
+        balance = Balance(anna, 2026, org)
+        # Statutory gone whole (nothing taken by 31 March); of the extra, the
+        # three May days stay in, because they are counted as taken.
+        assert balance.carried_days == 3
+        assert balance.remaining == balance.this_year

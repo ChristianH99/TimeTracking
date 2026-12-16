@@ -182,32 +182,45 @@ class LeaveCarryOver(models.Model):
         return [(days, on) for on, days in sorted(events.items())]
 
     def statutory_available_on(self, day):
-        """Statutory days still spendable on that date.
+        """Statutory days that count towards the entitlement on that date.
 
-        Zero once the deadline has passed **and the notice was given**. Without
-        the notice the deadline does not bite at all, which is the German
-        position since the Hinweispflicht decisions and the single most
-        expensive thing this module gets right — an employer with no evidence of
-        the reminder owes the days, and an app that had already zeroed them
-        would have destroyed the only record that they existed.
+        All of them until the deadline. After it, **only the unused part
+        drops out**, and only once the notice was given. Without the notice
+        the deadline does not bite at all, which is the German position since
+        the Hinweispflicht decisions and the single most expensive thing this
+        module gets right: an employer with no evidence of the reminder owes
+        the days, and an app that had already zeroed them would have destroyed
+        the only record that they existed.
+
+        The days used *before* the deadline stay in, because ``Balance.taken``
+        still counts them. Dropping the whole pot at the deadline took those
+        days off twice: five carried days spent in February came off as taken
+        and then again on 1 April.
         """
         if not self.expires_statutory:
             return Decimal(self.statutory_days)
-        if self.statutory_deadline and day > self.statutory_deadline:
-            return Decimal("0")
-        return Decimal(self.statutory_days)
+        return Decimal(self.statutory_days) - self.lost_by("statutory", day)
 
     def employer_available_on(self, day):
-        """The employer's extra, still spendable on that date.
+        """The employer's extra that counts towards the entitlement on that
+        date: all of it until its deadline, then only what was used by then.
 
         No notice condition here, and that asymmetry is the point: the
         Hinweispflicht protects the *statutory* entitlement. Leave the employer
         granted on top is the employer's to define, and a contract that says it
         dies with the year is lawful.
         """
-        if self.employer_deadline and day > self.employer_deadline:
-            return Decimal("0")
-        return Decimal(self.employer_days)
+        return Decimal(self.employer_days) - self.lost_by("employer", day)
+
+    def lost_by(self, pot, day):
+        """Days of ``pot`` gone by ``day``: nothing before its deadline; after
+        it, the figure recorded when it lapsed, or until then the part that
+        was unused by the deadline (``pot_usage``)."""
+        for name, size, deadline, lapsed, lost, used in self.pot_usage():
+            if name != pot or day <= deadline:
+                continue
+            return lost if lapsed else size - used
+        return Decimal("0")
 
     @property
     def expires_statutory(self):
@@ -337,6 +350,20 @@ class LeaveCarryOver(models.Model):
         extra is spent first. A pot that lapsed earlier counts as having used
         exactly what its recorded figure says it did not lose.
         """
+        due = {}
+        for name, size, deadline, lapsed, _lost, used in self.pot_usage():
+            if not lapsed and on > deadline and size - used > 0:
+                due[name] = size - used
+        return due
+
+    def pot_usage(self):
+        """``[(pot, size, deadline, lapsed, lost, used), …]`` for each pot whose
+        deadline can bite, in the order they are spent (the one that lapses
+        first, first). ``used`` is what was taken from it by its deadline; for
+        a pot that lapsed it is what the recorded figure says it did not lose.
+        The one reading behind both what lapses (``lapse_due``) and what the
+        balance still counts (``*_available_on``), so the two cannot disagree.
+        """
         pots = []
         if self.expires_statutory and self.statutory_deadline:
             pots.append(("statutory", Decimal(self.statutory_days), self.statutory_deadline,
@@ -346,7 +373,7 @@ class LeaveCarryOver(models.Model):
                          self.employer_lapsed, Decimal(self.forfeited_employer)))
         pots.sort(key=lambda pot: (pot[2], pot[0] != "statutory"))
 
-        due = {}
+        out = []
         absorbed = Decimal("0")
         for name, size, deadline, lapsed, lost in pots:
             if lapsed:
@@ -354,9 +381,8 @@ class LeaveCarryOver(models.Model):
             else:
                 used = min(size, max(Decimal("0"), self.taken_until(deadline) - absorbed))
             absorbed += used
-            if not lapsed and on > deadline and size - used > 0:
-                due[name] = size - used
-        return due
+            out.append((name, size, deadline, lapsed, lost, used))
+        return out
 
     # -- building the row ------------------------------------------------
 
