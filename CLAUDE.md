@@ -616,6 +616,11 @@ Each of these is here because breaking it produces a page that still renders.
 - **A field whose name looks like a secret records that it changed and never the
   values.** `REDACTED_HINTS`. The one table nothing can delete must not
   accumulate every OIDC client secret the installation has ever had.
+- **A moment in an entry says its zone.** `value_as_text` writes a datetime
+  as UTC with " UTC" after it; entries written before that carry the same UTC
+  value without the marker. The history page shows both on the local clock the
+  entry's own time is shown in, because one line reading 22:48 and the next
+  21:48 about the same moment read as the trail contradicting itself.
 - **A save that changes nothing writes nothing.** Load-bearing rather than tidy:
   the roster posts the whole week on every drag, so without it one card moved
   would write fifty rows each saying that nothing about those fifty shifts is

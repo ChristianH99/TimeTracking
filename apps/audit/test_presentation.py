@@ -90,3 +90,23 @@ def test_a_stored_moment_is_shown_on_the_entry_s_clock(settings):
     rows = {label: (old, new) for label, old, new in entry.rows}
     assert rows[_label("absences.Absence", "requested_at")] == ("", "16.12.2026 22:48")
     assert rows[_label("absences.Absence", "decided_at")] == ("01.07.2026 10:00", "")
+
+
+def test_a_moment_is_written_with_its_zone_and_shown_on_the_local_clock(settings):
+    """New entries say which clock a moment was read on; older ones without
+    the marker are read as the UTC they always were."""
+    import datetime as dt
+
+    from django.utils import timezone
+
+    from apps.audit.models import value_as_text
+
+    moment = dt.datetime(2026, 12, 16, 22, 48, tzinfo=dt.timezone(dt.timedelta(hours=1)))
+    assert value_as_text(moment) == "2026-12-16 21:48 UTC"
+    settings.TIME_ZONE = "Europe/Berlin"
+    with timezone.override("Europe/Berlin"):
+        entry = _present(_entry(
+            subject="absences.Absence",
+            changes={"requested_at": ["2026-12-16 21:48", "2026-12-16 21:48 UTC"]},
+        ))
+    assert entry.rows[0][1:] == ("16.12.2026 22:48", "16.12.2026 22:48")
