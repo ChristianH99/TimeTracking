@@ -1053,11 +1053,32 @@ def year_end(request):
         # otherwise), how many of those rows nobody recorded a reminder for, and
         # whether the deadline has passed (`expire_year` refuses before it).
         "carried_rows": sum(1 for row in rows if row["carried"]),
+        # A row counts while either pot can still lapse: the statutory days
+        # going in March leaves the extra days to go on their own deadline.
         "unexpired_rows": sum(
-            1 for row in rows if row["carried"] and not row["carried"].is_forfeited
+            1 for row in rows if row["carried"] and row["carried"].has_open_part
         ),
         "notice_missing_total": sum(1 for row in rows if row["notice_missing"]),
         "deadline_passed": dt.date.today() > settings.statutory_deadline(year),
+        # Whether pressing the button would take anything now, and if not, the
+        # next deadline at which it would. Between the statutory deadline and
+        # the extra days' own one the button would only say "nothing to lapse".
+        "due_rows": sum(
+            1 for row in rows if row["carried"] and row["carried"].lapse_due(dt.date.today())
+        ),
+        "next_lapse_on": min(
+            (
+                deadline
+                for row in rows if row["carried"]
+                for deadline, lapsed in (
+                    (row["carried"].statutory_deadline if row["carried"].expires_statutory else None,
+                     row["carried"].statutory_lapsed),
+                    (row["carried"].employer_deadline, row["carried"].employer_lapsed),
+                )
+                if deadline and not lapsed and deadline >= dt.date.today()
+            ),
+            default=settings.statutory_deadline(year),
+        ),
         # Whether this year has been closed already. Closing again recomputes
         # the rows for the next year and writes the reminder date given in the
         # form over the one each row holds, so the page says so first.

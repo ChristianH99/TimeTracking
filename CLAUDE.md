@@ -1525,6 +1525,17 @@ recognises them as decided rather than missed.
   records what was left on 31 December; expiry happens on 31 March to whatever
   of it is still there. Expiring early is refused — the days are the employee's
   until the morning after, and there is no undo.
+- **Each pot lapses on its own date, measured by what was taken by its own
+  deadline.** `forfeited_statutory_on` and `forfeited_employer_on`, and
+  `LeaveCarryOver.lapse_due`. One date per row used to mark the row done after
+  the statutory lapse in March, so `expire_due` never touched it again and the
+  employer's extra never lapsed, while the page said it would not. And it
+  subtracted every day taken in the year, so a November holiday counted as
+  having saved statutory days that had gone in March. Now the pot whose
+  deadline bites first absorbs what was taken up to that deadline, the other
+  absorbs what was taken up to its own; a statutory pot nobody was told about
+  never bites, so the extra is spent first. Rows written before the fix keep
+  the figures they recorded: a lapse is history, and is not recomputed.
 
 - **The week starts on Monday and it is not a setting.** Germany's week starts on
   Monday and `date.weekday()` numbers it that way, so a weekday index never needs

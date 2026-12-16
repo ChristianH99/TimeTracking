@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 21:13+0100\n"
+"POT-Creation-Date: 2026-12-16 21:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -64,36 +64,40 @@ msgstr "Grund der Verlängerung"
 msgid "Required to move a deadline. It is the only record of why this person’s is different."
 msgstr "Erforderlich, um eine Frist zu verschieben. Es ist der einzige Nachweis, warum die Frist dieser Person abweicht."
 
-#: .\apps\absences\carryover.py:112
+#: .\apps\absences\carryover.py:117
 msgid "statutory days lost"
 msgstr "verfallene gesetzliche Tage"
 
-#: .\apps\absences\carryover.py:115
+#: .\apps\absences\carryover.py:120
 msgid "extra days lost"
 msgstr "verfallene zusätzliche Tage"
 
-#: .\apps\absences\carryover.py:117
-msgid "lost on"
-msgstr "verfallen am"
+#: .\apps\absences\carryover.py:122
+msgid "statutory days lost on"
+msgstr "gesetzliche Tage verfallen am"
 
-#: .\apps\absences\carryover.py:119 .\apps\absences\models.py:305
+#: .\apps\absences\carryover.py:123
+msgid "extra days lost on"
+msgstr "zusätzliche Tage verfallen am"
+
+#: .\apps\absences\carryover.py:125 .\apps\absences\models.py:305
 #: .\apps\roster\models.py:297 .\apps\timesheets\models.py:315
 msgid "note"
 msgstr "Notiz"
 
-#: .\apps\absences\carryover.py:125 .\apps\absences\carryover.py:126
+#: .\apps\absences\carryover.py:131 .\apps\absences\carryover.py:132
 msgid "carried-over leave"
 msgstr "Urlaubsübertrag"
 
-#: .\apps\absences\carryover.py:201
+#: .\apps\absences\carryover.py:238
 msgid "There is no deadline to extend."
 msgstr "Es gibt keine Frist, die verlängert werden könnte."
 
-#: .\apps\absences\carryover.py:219
+#: .\apps\absences\carryover.py:256
 msgid "Say why. An extension nobody can explain is one nobody can defend."
 msgstr "Bitte begründen. Eine Verlängerung, die niemand erklären kann, kann auch niemand vertreten."
 
-#: .\apps\absences\carryover.py:223
+#: .\apps\absences\carryover.py:263
 msgid "Those days have already lapsed. Grant new days instead: moving the deadline now would erase the record of when they went."
 msgstr "Diese Tage sind schon verfallen. Gewähre stattdessen neue Tage: Wenn du die Frist jetzt verschiebst, geht die Aufzeichnung verloren, wann sie verfallen sind."
 
@@ -398,43 +402,43 @@ msgstr "Die Abwesenheit von %(who)s wurde genehmigt."
 msgid "%(who)s’s request was declined and they were told why."
 msgstr "Der Antrag von %(who)s wurde abgelehnt, mit Begründung."
 
-#: .\apps\absences\views.py:1097
+#: .\apps\absences\views.py:1118
 #, python-format
 msgid "%(count)s people are carrying days into %(next_year)s."
 msgstr "%(count)s Personen nehmen Resttage mit in das Jahr %(next_year)s."
 
-#: .\apps\absences\views.py:1103
+#: .\apps\absences\views.py:1124
 msgid "No reminder date was recorded, so the statutory days are treated as not expiring. Tell each person what they have left and that it will lapse, then record the date here."
 msgstr "Es wurde kein Hinweisdatum erfasst, daher gelten die gesetzlichen Tage als nicht verfallend. Teile jeder Person mit, wie viele Tage offen sind und dass diese verfallen, und trage das Datum hier ein."
 
-#: .\apps\absences\views.py:1108
+#: .\apps\absences\views.py:1129
 #, python-format
 msgid "Nobody has days left over from %(year)s."
 msgstr "Aus %(year)s sind bei niemandem Tage offen geblieben."
 
-#: .\apps\absences\views.py:1128
+#: .\apps\absences\views.py:1149
 #, python-format
 msgid "The deadline is %(date)s and it has not passed. Those days are still theirs to take."
 msgstr "Die Frist ist der %(date)s und noch nicht abgelaufen. Diese Tage stehen weiterhin zu."
 
-#: .\apps\absences\views.py:1136
+#: .\apps\absences\views.py:1157
 #, python-format
 msgid "%(count)s people lost carried-over days, and each row records what went and when."
 msgstr "Bei %(count)s Personen sind übertragene Tage verfallen; jede Zeile hält fest, wie viele und wann."
 
-#: .\apps\absences\views.py:1140
+#: .\apps\absences\views.py:1161
 msgid "There was nothing left to lapse."
 msgstr "Es war nichts mehr da, was verfallen konnte."
 
-#: .\apps\absences\views.py:1166
+#: .\apps\absences\views.py:1187
 msgid "The reminder date was recorded."
 msgstr "Das Hinweisdatum wurde erfasst."
 
-#: .\apps\absences\views.py:1168
+#: .\apps\absences\views.py:1189
 msgid "No new date was given, so nothing was changed."
 msgstr "Es wurde kein neues Datum angegeben, daher wurde nichts geändert."
 
-#: .\apps\absences\views.py:1177
+#: .\apps\absences\views.py:1198
 #, python-format
 msgid "%(who)s’s deadline was moved, and the reason recorded."
 msgstr "Die Frist von %(who)s wurde verschoben, mit Begründung."

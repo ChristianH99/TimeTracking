@@ -728,16 +728,20 @@ class Balance:
         ``[(date, part)]``. A statutory deadline bites only once the reminder
         was recorded (``expires_statutory``, the Hinweispflicht); the
         employer's extra has no such condition. A pot that is empty, or a
-        deadline already past, takes nothing."""
+        deadline already past, takes nothing. Each pot on its own: the
+        statutory days lapsing in March does not stop the extra days lapsing
+        on their own deadline."""
         carried = self.carried
-        if not carried or carried.is_forfeited:
+        if not carried:
             return []
         today = dt.date.today()
         out = []
         if (carried.expires_statutory and Decimal(carried.statutory_days) > 0
+                and not carried.statutory_lapsed
                 and carried.statutory_deadline >= today):
             out.append((carried.statutory_deadline, "statutory"))
         if (carried.employer_deadline and Decimal(carried.employer_days) > 0
+                and not carried.employer_lapsed
                 and carried.employer_deadline >= today):
             out.append((carried.employer_deadline, "employer"))
         return out

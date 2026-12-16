@@ -74,9 +74,9 @@ Extending one person's deadline needs a reason (`LeaveCarryOver.extend`).
                   <td class="numeric">
                     {% if carried %}
                       {{ carried.total_days|floatformat:"-1" }}
-                      {% if carried.is_forfeited %}
-                        <span class="mgr-sub state state--off">{% icon "ban" %}{% blocktranslate with days=row.balance.carried_lost|floatformat:"-1" date=carried.forfeited_on|date:"d.m.Y" %}{{ days }} lapsed on {{ date }}{% endblocktranslate %}</span>
-                      {% endif %}
+                      {% for days, on in carried.lapses %}
+                        <span class="mgr-sub state state--off">{% icon "ban" %}{% blocktranslate with days=days|floatformat:"-1" date=on|date:"d.m.Y" %}{{ days }} lapsed on {{ date }}{% endblocktranslate %}</span>
+                      {% endfor %}
                     {% endif %}
                   </td>
                   <td>
@@ -104,7 +104,7 @@ Extending one person's deadline needs a reason (`LeaveCarryOver.extend`).
                     {% endif %}
                   </td>
                   <td class="mgr-row-action">
-                    {% if carried and not carried.is_forfeited %}
+                    {% if carried and carried.has_open_part %}
                       <details class="picker-pop row-change">
                         <summary class="button button--secondary button--small">{% translate "Change" %}{% icon "chevron-down" %}</summary>
                         <div class="picker-panel row-change-panel">
@@ -167,7 +167,7 @@ Extending one person's deadline needs a reason (`LeaveCarryOver.extend`).
         <h2 class="section-title" id="lapse-heading">{% blocktranslate with year=year|add:'-1' %}Unused days from {{ year }}{% endblocktranslate %}</h2>
         {% if not unexpired_rows %}
           <p class="mgr-measure">{% translate "Nothing carried into this year is left to lapse." %}</p>
-        {% elif deadline_passed %}
+        {% elif deadline_passed and due_rows %}
           <p class="mgr-measure">{% blocktranslate with date=statutory_deadline|date:"d.m.Y" %}The deadline {{ date }} has passed. Carried days still unused can now lapse. Statutory days of people with no recorded reminder stay theirs.{% endblocktranslate %}</p>
           <form method="post" action="{% url 'absences:expire-year' %}" class="inline-form"
                 data-confirm-danger
@@ -179,7 +179,7 @@ Extending one person's deadline needs a reason (`LeaveCarryOver.extend`).
             <button type="submit" class="button button--danger">{% translate "Let days lapse" %}</button>
           </form>
         {% else %}
-          <p class="mgr-measure">{% blocktranslate with date=statutory_deadline|date:"d.m.Y" %}Carried days still unused after {{ date }} can lapse then, for people who were told. Until then they are theirs to take.{% endblocktranslate %}</p>
+          <p class="mgr-measure">{% blocktranslate with date=next_lapse_on|date:"d.m.Y" %}Carried days still unused after {{ date }} can lapse then, for people who were told. Until then they are theirs to take.{% endblocktranslate %}</p>
         {% endif %}
       </section>
     {% endif %}

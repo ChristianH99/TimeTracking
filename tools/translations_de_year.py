@@ -35,7 +35,8 @@ YEAR_END = {
         "Erforderlich, um eine Frist zu verschieben. Es ist der einzige Nachweis, warum die Frist dieser Person abweicht.",
     "statutory days lost": "verfallene gesetzliche Tage",
     "extra days lost": "verfallene zusätzliche Tage",
-    "lost on": "verfallen am",
+    "statutory days lost on": "gesetzliche Tage verfallen am",
+    "extra days lost on": "zusätzliche Tage verfallen am",
     "carried-over leave": "Urlaubsübertrag",
     "There is no deadline to extend.": "Es gibt keine Frist, die verlängert werden könnte.",
     "Say why. An extension nobody can explain is one nobody can defend.":

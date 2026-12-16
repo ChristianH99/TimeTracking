@@ -108,13 +108,19 @@ class LeaveCarryOver(models.Model):
     # What was actually dropped, and when it was dropped. Written by the expiry
     # run rather than computed, for the whole reason in the module docstring:
     # a figure recomputed in June answers with June's settings.
+    #
+    # **A date per pot**, because the two lapse on different days: the
+    # statutory part on 31 March, the employer's extra on its own deadline. One
+    # date for the row marked it done after the first, and the run skipped it
+    # from then on, so the extra never lapsed at all.
     forfeited_statutory = models.DecimalField(
         _("statutory days lost"), max_digits=5, decimal_places=1, default=Decimal("0"),
     )
     forfeited_employer = models.DecimalField(
         _("extra days lost"), max_digits=5, decimal_places=1, default=Decimal("0"),
     )
-    forfeited_on = models.DateField(_("lost on"), null=True, blank=True)
+    forfeited_statutory_on = models.DateField(_("statutory days lost on"), null=True, blank=True)
+    forfeited_employer_on = models.DateField(_("extra days lost on"), null=True, blank=True)
 
     note = models.CharField(_("note"), max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -141,8 +147,39 @@ class LeaveCarryOver(models.Model):
         return Decimal(self.statutory_days) + Decimal(self.employer_days)
 
     @property
+    def statutory_lapsed(self):
+        return self.forfeited_statutory_on is not None
+
+    @property
+    def employer_lapsed(self):
+        return self.forfeited_employer_on is not None
+
+    @property
     def is_forfeited(self):
-        return self.forfeited_on is not None
+        """Whether any part of the row has lapsed."""
+        return self.statutory_lapsed or self.employer_lapsed
+
+    @property
+    def has_open_part(self):
+        """Whether some carried days have neither lapsed nor been used up by a
+        lapse: a pot with days in it and no lapse recorded against it."""
+        return (
+            (Decimal(self.statutory_days) > 0 and not self.statutory_lapsed)
+            or (Decimal(self.employer_days) > 0 and not self.employer_lapsed)
+        )
+
+    @property
+    def lapses(self):
+        """``[(days, date), …]`` in date order, one per morning days went. Both
+        pots on one date are one line, because that is one event."""
+        events = {}
+        for days, on in (
+            (self.forfeited_statutory, self.forfeited_statutory_on),
+            (self.forfeited_employer, self.forfeited_employer_on),
+        ):
+            if on is not None and Decimal(days) > 0:
+                events[on] = events.get(on, Decimal("0")) + Decimal(days)
+        return [(days, on) for on, days in sorted(events.items())]
 
     def statutory_available_on(self, day):
         """Statutory days still spendable on that date.
@@ -218,7 +255,10 @@ class LeaveCarryOver(models.Model):
             raise ValidationError({"extension_reason": _(
                 "Say why. An extension nobody can explain is one nobody can defend."
             )})
-        if self.is_forfeited:
+        # Per pot: the extra days can still be given longer after the
+        # statutory ones have gone, and the other way round.
+        if (statutory is not None and self.statutory_lapsed) or (
+                employer is not None and self.employer_lapsed):
             raise ValidationError(_(
                 "Those days have already lapsed. Grant new days instead: moving the "
                 "deadline now would erase the record of when they went."
@@ -234,15 +274,89 @@ class LeaveCarryOver(models.Model):
         return self
 
     @transaction.atomic
-    def forfeit(self, statutory, employer, on=None):
-        """Record that these days stopped existing on that date."""
-        self.forfeited_statutory = Decimal(statutory)
-        self.forfeited_employer = Decimal(employer)
-        self.forfeited_on = on or dt.date.today()
-        self.save(update_fields=[
-            "forfeited_statutory", "forfeited_employer", "forfeited_on", "updated_at",
-        ])
+    def forfeit(self, statutory=None, employer=None, on=None):
+        """Record that these days stopped existing on that date. Only the pots
+        named are written; a pot that lapsed earlier keeps its own figure and
+        date."""
+        on = on or dt.date.today()
+        fields = ["updated_at"]
+        if statutory is not None:
+            self.forfeited_statutory = Decimal(statutory)
+            self.forfeited_statutory_on = on
+            fields += ["forfeited_statutory", "forfeited_statutory_on"]
+        if employer is not None:
+            self.forfeited_employer = Decimal(employer)
+            self.forfeited_employer_on = on
+            fields += ["forfeited_employer", "forfeited_employer_on"]
+        self.save(update_fields=fields)
         return self
+
+    def taken_until(self, day):
+        """Leave days taken in this row's year up to and including ``day``.
+
+        Counted the way ``Balance.taken`` counts (holiday and closures that
+        cost leave, approved or being cancelled), but only up to a date: what
+        decides whether a pot lapsed is what had been spent *by its deadline*.
+        A day taken in November cannot have saved a statutory day that lapsed
+        on 31 March.
+        """
+        from apps.absences.models import AbsenceKind, BankHoliday
+
+        first = dt.date(self.year, 1, 1)
+        last = min(day, dt.date(self.year, 12, 31))
+        if last < first:
+            return Decimal("0")
+        employee = self.employee
+        employee.load_contracts()
+        holidays = BankHoliday.dates_between(first, last)
+        total = Decimal("0")
+        absences = (
+            employee.absences
+            .filter(start_date__lte=last, end_date__gte=first)
+            .exclude(kind__in=[AbsenceKind.SICK, AbsenceKind.OVERTIME, AbsenceKind.SPECIAL])
+            .select_related("closure")
+        )
+        for absence in absences:
+            if not absence.costs_leave:
+                continue
+            for date in absence.dates():
+                if date < first or date > last or date in holidays or not employee.works_on(date):
+                    continue
+                total += absence.portion_of(date)
+        return total
+
+    def lapse_due(self, on):
+        """``{"statutory": days, "employer": days}`` for each pot whose deadline
+        has passed by ``on``, that has not lapsed yet and has days left unused.
+
+        **The pot that lapses first is spent first**, and only by what was
+        taken before its deadline: the statutory pot absorbs the days taken up
+        to 31 March, the extra absorbs what was taken up to its own deadline
+        and not already counted against the first. A statutory pot nobody was
+        told about never lapses, so it is not in the order at all and the
+        extra is spent first. A pot that lapsed earlier counts as having used
+        exactly what its recorded figure says it did not lose.
+        """
+        pots = []
+        if self.expires_statutory and self.statutory_deadline:
+            pots.append(("statutory", Decimal(self.statutory_days), self.statutory_deadline,
+                         self.statutory_lapsed, Decimal(self.forfeited_statutory)))
+        if self.employer_deadline:
+            pots.append(("employer", Decimal(self.employer_days), self.employer_deadline,
+                         self.employer_lapsed, Decimal(self.forfeited_employer)))
+        pots.sort(key=lambda pot: (pot[2], pot[0] != "statutory"))
+
+        due = {}
+        absorbed = Decimal("0")
+        for name, size, deadline, lapsed, lost in pots:
+            if lapsed:
+                used = max(Decimal("0"), size - lost)
+            else:
+                used = min(size, max(Decimal("0"), self.taken_until(deadline) - absorbed))
+            absorbed += used
+            if not lapsed and on > deadline and size - used > 0:
+                due[name] = size - used
+        return due
 
     # -- building the row ------------------------------------------------
 
@@ -330,7 +444,6 @@ def expire_due(year, on=None, settings=None):
     notice against it is skipped and reported, not quietly enforced — see
     ``statutory_available_on``.
     """
-    from apps.absences.models import Balance
     from apps.organisation.models import OrgSettings
 
     settings = settings or OrgSettings.current()
@@ -339,30 +452,20 @@ def expire_due(year, on=None, settings=None):
 
     rows = (
         LeaveCarryOver.objects
-        .filter(year=year, forfeited_on__isnull=True)
+        .filter(year=year)
+        .filter(models.Q(forfeited_statutory_on__isnull=True)
+                | models.Q(forfeited_employer_on__isnull=True))
         .select_related("employee")
     )
     for row in rows:
-        balance = Balance(row.employee, year, settings)
-        # Only what is *still* unspent can lapse. Somebody who used their
-        # carried days in February has nothing left to lose in March, and
-        # forfeiting the original figure would take days off a balance that had
-        # already been reduced by the same absences.
-        unspent = max(Decimal("0"), row.total_days - balance.taken)
-        if unspent <= 0:
+        # Only what was *still* unspent at each deadline can lapse, and each pot
+        # on its own: somebody who used their carried days in February has
+        # nothing left to lose in March, and the extra days still lapse on
+        # their own deadline after the statutory ones have gone. See
+        # `LeaveCarryOver.lapse_due`.
+        due = row.lapse_due(on)
+        if not due:
             continue
-
-        statutory_gone = Decimal("0")
-        employer_gone = Decimal("0")
-        if row.expires_statutory and row.statutory_deadline and on > row.statutory_deadline:
-            statutory_gone = min(unspent, Decimal(row.statutory_days))
-        if row.employer_deadline and on > row.employer_deadline:
-            employer_gone = min(
-                unspent - statutory_gone, Decimal(row.employer_days),
-            )
-        if statutory_gone <= 0 and employer_gone <= 0:
-            continue
-
-        row.forfeit(statutory_gone, max(Decimal("0"), employer_gone), on=on)
+        row.forfeit(on=on, **due)
         touched.append(row)
     return touched

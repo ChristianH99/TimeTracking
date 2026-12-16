@@ -59,7 +59,7 @@
             {% endif %}
           {% endif %}
           {% if balance.carried_lost %}
-            {% blocktranslate with lost=balance.carried_lost date=balance.carried.forfeited_on|date:"d.m.Y" %}{{ lost }} days lapsed on {{ date }}.{% endblocktranslate %}
+            {% for lost, on in balance.carried.lapses %}{% blocktranslate with lost=lost|floatformat:"-1" date=on|date:"d.m.Y" %}{{ lost }} days lapsed on {{ date }}.{% endblocktranslate %}{% if not forloop.last %} {% endif %}{% endfor %}
           {% endif %}
         </p>
         {% if balance.carried.extension_reason %}<p>{% blocktranslate with reason=balance.carried.extension_reason %}The deadline was extended: {{ reason }}{% endblocktranslate %}</p>{% endif %}

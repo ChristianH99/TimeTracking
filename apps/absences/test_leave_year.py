@@ -440,7 +440,7 @@ class TestWhenLeaveExpires:
         assert len(lost) == 1
         row.refresh_from_db()
         assert row.is_forfeited
-        assert row.forfeited_on == dt.date(2026, 4, 1)
+        assert row.forfeited_statutory_on == dt.date(2026, 4, 1)
 
     def test_the_employers_extra_follows_its_own_deadline(self, org, anna):
         """The asymmetry is the point: the reminder requirement protects the
@@ -569,3 +569,114 @@ class TestTheWarningSaysLapseOnlyWhenTheyWill:
         body = client.get("/absences/").content.decode()
         assert "or they lapse" not in body
         assert "They do not lapse." in body
+
+
+class TestEachPotLapsesOnItsOwnTerms:
+    """The two carried pots lapse on different days, and each is measured by
+    what had been taken *by its own deadline*.
+
+    The run used to stamp the whole row with one date the first time anything
+    lapsed and skip it ever after, so the employer's extra never lapsed on its
+    own later deadline while the page said it would not lapse at all. And it
+    subtracted every day taken in the year, so a holiday in November was
+    counted as having saved statutory days that had already lapsed in March.
+    """
+
+    @pytest.fixture
+    def row(self, org, anna):
+        org.statutory_leave_days = Decimal("20.0")
+        org.employer_deadline_month = 12
+        org.employer_deadline_day = 31
+        org.save()
+        anna.set_hours([8, 8, 8, 8, 8, 0, 0], valid_from=dt.date(2025, 1, 1))
+        row = LeaveCarryOver.close_year(anna, 2025, org, notice_given_on=dt.date(2025, 11, 1))
+        assert row.statutory_days > 0 and row.employer_days > 0
+        return row
+
+    def _holiday(self, anna, first, last):
+        return Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=first, end_date=last, status=RequestStatus.APPROVED,
+        )
+
+    def test_the_extra_days_still_lapse_after_the_statutory_ones(self, org, anna, row):
+        expire_due(2026, on=dt.date(2026, 4, 1), settings=org)
+        row.refresh_from_db()
+        assert row.forfeited_statutory == row.statutory_days
+        assert row.forfeited_statutory_on == dt.date(2026, 4, 1)
+        assert not row.employer_lapsed, "the extra is still the employee's until 31 December"
+
+        expire_due(2026, on=dt.date(2027, 1, 1), settings=org)
+        row.refresh_from_db()
+        assert row.forfeited_employer == row.employer_days
+        assert row.forfeited_employer_on == dt.date(2027, 1, 1)
+        assert row.forfeited_statutory_on == dt.date(2026, 4, 1), "the first lapse keeps its date"
+        assert row.lapses == [
+            (row.statutory_days, dt.date(2026, 4, 1)),
+            (row.employer_days, dt.date(2027, 1, 1)),
+        ]
+
+    def test_the_page_warns_about_the_extra_after_the_statutory_lapse(self, org, anna, row, monkeypatch):
+        expire_due(2026, on=dt.date(2026, 4, 1), settings=org)
+
+        class December(dt.date):
+            @classmethod
+            def today(cls):
+                return dt.date(2026, 12, 16)
+        monkeypatch.setattr("apps.absences.models.dt.date", December)
+        balance = Balance(anna, 2026, org)
+        assert balance.lapse_date == dt.date(2026, 12, 31)
+        assert balance.only_extra_lapses
+
+    def test_a_holiday_after_the_deadline_saves_no_statutory_day(self, org, anna, row):
+        """Three weeks in November, after 31 March: every statutory day was
+        still unused on the deadline, so every one of them lapsed. Long enough
+        that the old reading (everything carried, less everything taken in the
+        year) gives a smaller figure, which is the case this pins."""
+        self._holiday(anna, dt.date(2026, 11, 2), dt.date(2026, 11, 20))
+        taken = Balance(anna, 2026, org).taken
+        assert row.total_days - taken < row.statutory_days, "the old reading would differ"
+        expire_due(2026, on=dt.date(2026, 12, 16), settings=org)
+        row.refresh_from_db()
+        assert row.forfeited_statutory == row.statutory_days
+
+    def test_a_holiday_before_the_deadline_spends_the_statutory_pot_first(self, org, anna, row):
+        self._holiday(anna, dt.date(2026, 2, 2), dt.date(2026, 2, 3))
+        expire_due(2026, on=dt.date(2026, 4, 1), settings=org)
+        row.refresh_from_db()
+        assert row.forfeited_statutory == row.statutory_days - 2
+        assert not row.employer_lapsed
+
+    def test_days_between_the_deadlines_come_off_the_extra(self, org, anna, row):
+        """After 31 March the statutory pot is gone, so a holiday in May is
+        spent from the extra, which then has that much less to lose."""
+        self._holiday(anna, dt.date(2026, 5, 4), dt.date(2026, 5, 6))
+        expire_due(2026, on=dt.date(2026, 4, 1), settings=org)
+        expire_due(2026, on=dt.date(2027, 1, 1), settings=org)
+        row.refresh_from_db()
+        assert row.forfeited_statutory == row.statutory_days
+        assert row.forfeited_employer == row.employer_days - 3
+
+    def test_without_a_reminder_the_extra_is_spent_first(self, org, anna):
+        """A statutory pot nobody was told about never lapses, so the extra is
+        the perishable one and is drawn down first."""
+        org.statutory_leave_days = Decimal("20.0")
+        org.employer_deadline_month = 12
+        org.employer_deadline_day = 31
+        org.save()
+        anna.set_hours([8, 8, 8, 8, 8, 0, 0], valid_from=dt.date(2025, 1, 1))
+        row = LeaveCarryOver.close_year(anna, 2025, org, notice_given_on=None)
+        self._holiday(anna, dt.date(2026, 2, 2), dt.date(2026, 2, 3))
+        expire_due(2026, on=dt.date(2027, 1, 1), settings=org)
+        row.refresh_from_db()
+        assert not row.statutory_lapsed
+        assert row.forfeited_employer == row.employer_days - 2
+
+    def test_the_extra_can_still_be_extended_after_the_statutory_lapse(self, org, anna, manager, row):
+        expire_due(2026, on=dt.date(2026, 4, 1), settings=org)
+        row.refresh_from_db()
+        row.extend(manager.user, employer=dt.date(2027, 3, 31), reason="parental leave")
+        row.refresh_from_db()
+        assert row.employer_deadline == dt.date(2027, 3, 31)
+        with pytest.raises(Exception):
+            row.extend(manager.user, statutory=dt.date(2026, 9, 30), reason="late notice")
