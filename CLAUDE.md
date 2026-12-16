@@ -873,10 +873,10 @@ Each of these is here because breaking it produces a page that still renders.
   The first click on a free square marks it and a bar stuck to the bottom of
   the screen says "Now tap the last day" (This day only, Cancel). While the
   mouse or the keyboard focus moves, the days from the first to it are banded;
-  the second click, in either direction, fixes the range, which *stays drawn*,
-  and the bar names it and offers Continue, which opens the dialog on it. A
-  further click starts again; the same day twice is that one day; a booked
-  square still opens at once. Touch has no hover, so there the band appears on
+  the second click, in either direction, fixes the range and opens the dialog
+  on it straight away, with the band still drawn behind it; closing the dialog
+  lets go of the range. The same day twice is that one day; a booked square
+  still opens at once. Touch has no hover, so there the band appears on
   the second tap. The band is drawn on the `td[data-cell]` cells, not the
   squares, so it runs through weekends and days off as one stretch, which is
   what a range is. The dialog used to open on the first tap and cover the

@@ -139,7 +139,6 @@ UI = {
     "Hours worked this month minus the target hours of the days so far. It is part of the hours balance.":
         "Diesen Monat gearbeitete Stunden weniger dem Soll der bisherigen Tage. Er ist ein Teil des Saldos.",
     "Days without times": "Tage ohne Zeiten",
-    "Show the first": "Zum ersten",
     "The balance includes %(amount)s carried over on %(date)s.":
         "Der Saldo enthält %(amount)s, die am %(date)s übernommen wurden.",
     "This month is locked. Ask your manager if something has to be changed.":
@@ -345,7 +344,6 @@ UI = {
         "Tippe auf den ersten und den letzten Tag, um sie zu beantragen, oder auf einen gebuchten Tag, um ihn anzusehen.",
     "Now tap the last day.": "Tippe jetzt auf den letzten Tag.",
     "This day only": "Nur dieser Tag",
-    "Continue": "Weiter",
     "Your manager decides. Until then it stays booked.":
         "Dein Vorgesetzter entscheidet. Bis dahin bleibt es gebucht.",
     "Your requests and their state appear here.": "Hier stehen deine Anträge und ihr Stand.",
@@ -369,8 +367,8 @@ UI = {
     "Your hours balance at the end of each day.": "Dein Saldo am Ende jedes Tages.",
     # -- help: time off ---------------------------------------------------------------
     "Requesting time off": "Abwesenheit beantragen",
-    "Tap the first and then the last day in the calendar (the same day twice for one day), then Continue. Or press Request holiday and type the dates. Choose the kind and send.":
-        "Tippe im Kalender auf den ersten und dann auf den letzten Tag (für einen einzelnen Tag zweimal auf denselben), dann auf Weiter. Oder tippe auf Urlaub beantragen und gib die Daten ein. Wähle die Art und sende den Antrag ab.",
+    "Tap the first and then the last day in the calendar (the same day twice for one day). Or press Request holiday and type the dates. Choose the kind and send.":
+        "Tippe im Kalender auf den ersten und dann auf den letzten Tag (für einen einzelnen Tag zweimal auf denselben). Oder tippe auf Urlaub beantragen und gib die Daten ein. Wähle die Art und sende den Antrag ab.",
     "Every request waits for your manager, sickness too. Until it is approved it is drawn with a dashed edge and no hours are credited.":
         "Jeder Antrag wartet auf deinen Vorgesetzten, auch Krankheit. Bis zur Genehmigung hat er einen gestrichelten Rand, und es werden keine Stunden gutgeschrieben.",
     "Weekends, public holidays and days you do not work never cost holiday.":

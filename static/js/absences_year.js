@@ -15,7 +15,9 @@
   const modal = document.querySelector("[data-book-modal]");
   if (!grid || !modal) return;
 
-  const controller = window.modalController(modal);
+  // Closing the dialog lets go of the days it was opened on, so the next tap
+  // on the calendar starts a new range.
+  const controller = window.modalController(modal, { onClose: () => clearPick() });
   const q = (selector) => modal.querySelector(selector);
 
   const title = q("[data-book-title]");
@@ -106,8 +108,8 @@
   /* -- choosing a range, as a date range picker does ----------------------
      The first click marks the start. While the pointer (or the keyboard focus)
      moves, the days from the start to it are banded. The second click fixes
-     the range, which stays drawn, and the bar offers Continue; a further click
-     starts again. The same day twice is that one day. A booked day still opens
+     the range and opens the dialog on it, with the range still drawn behind;
+     closing the dialog lets go of it. The same day twice is that one day. A booked day still opens
      at once. The band is drawn on the cells, weekends and days off included,
      because a range is every date between its ends. */
 
@@ -148,7 +150,7 @@
   }
 
   /* One day is its label; a range is the two dates joined by the pattern the
-     template wrote ("%(start)s to %(end)s"). Used by the bar and the dialog. */
+     template wrote ("%(start)s to %(end)s"). The dialog's title. */
   function label() {
     const [from, to] = ordered();
     if (!from) return "";
@@ -157,15 +159,10 @@
 
   function showBar() {
     if (!pickBar) return;
-    pickBar.hidden = !anchor;
-    if (!anchor) return;
-    const fixed = Boolean(closer);
-    pickBar.querySelector("[data-pick-start-text]").hidden = fixed;
-    pickBar.querySelector("[data-pick-range-text]").hidden = !fixed;
-    pickBar.querySelector("[data-pick-go]").hidden = !fixed;
-    pickBar.querySelector("[data-pick-one]").hidden = fixed;
+    // Only while the last day is still to come: once it is, the dialog says it.
+    pickBar.hidden = !anchor || Boolean(closer);
+    if (pickBar.hidden) return;
     pickBar.querySelector("[data-pick-day]").textContent = anchor.dataset.label || "";
-    if (fixed) pickBar.querySelector("[data-pick-range]").textContent = label();
   }
 
   function clearPick() {
@@ -189,6 +186,7 @@
     mark(closer, true);
     paint(anchor.dataset.date, closer.dataset.date);
     showBar();
+    openRange();
   }
 
   /* The preview: from the first day to whatever cell the pointer or the
@@ -236,7 +234,6 @@
   });
 
   if (pickBar) {
-    pickBar.querySelector("[data-pick-go]").addEventListener("click", openRange);
     pickBar.querySelector("[data-pick-one]").addEventListener("click", () => {
       if (anchor) fix(anchor);
     });

@@ -68,8 +68,8 @@ def _day(page, date):
 
 
 class TestChoosingARangeOnTheCalendar:
-    """The first click marks a day, the pointer previews the range, the second
-    click fixes it and it stays drawn, and Continue opens the dialog on it.
+    """The first click marks a day, the pointer previews the range, and the
+    second click opens the dialog on it with the range still drawn behind.
     The dialog used to open on the first tap and cover the calendar, so a week
     was booked by typing its end into a box beside the very days it named."""
 
@@ -90,25 +90,26 @@ class TestChoosingARangeOnTheCalendar:
         assert self._banded(page) == 0, "leaving the calendar takes the preview away"
 
     @pytest.mark.parametrize("backwards", [False, True])
-    def test_the_second_tap_fixes_the_range_and_continue_opens_it(self, page, backwards):
+    def test_the_second_tap_opens_the_dialog_on_the_range(self, page, backwards):
         for day in ((FRI, MON) if backwards else (MON, FRI)):
             _day(page, day).click()
-        page.mouse.move(1, 1)
-        assert page.locator("[data-book-modal]").is_hidden(), "the range stays on the calendar"
-        assert self._banded(page) == 5
-        assert page.locator("[data-pick-range]").inner_text() == f"{MON:%d.%m.%Y} to {FRI:%d.%m.%Y}"
-        page.click("[data-pick-go]")
         assert page.locator("[data-book-modal]").is_visible()
+        assert page.locator("[data-pick-bar]").is_hidden()
+        assert self._banded(page) == 5, "the range is still drawn behind the dialog"
         assert page.locator("[data-book-start]").input_value() == MON.isoformat()
         assert page.locator("[data-book-end]").input_value() == FRI.isoformat()
         assert page.locator("[data-book-title]").inner_text() == f"{MON:%d.%m.%Y} to {FRI:%d.%m.%Y}"
         assert page.locator("[data-book-halfday]").is_disabled()
 
-    def test_a_further_tap_starts_again(self, page):
+    def test_closing_the_dialog_lets_go_of_the_range(self, page):
         _day(page, MON).click()
         _day(page, FRI).click()
-        _day(page, MON + dt.timedelta(days=7)).click()
+        page.keyboard.press("Escape")
+        assert page.locator("[data-book-modal]").is_hidden()
         assert self._banded(page) == 0
+        assert page.locator(".is-picked").count() == 0
+        _day(page, MON + dt.timedelta(days=7)).click()
+        assert page.locator("[data-book-modal]").is_hidden(), "the next tap starts a new range"
         assert page.locator(".is-picked").count() == 1
 
     @pytest.mark.parametrize("how", ["twice", "button"])
@@ -118,7 +119,7 @@ class TestChoosingARangeOnTheCalendar:
             _day(page, MON).click()
         else:
             page.click("[data-pick-one]")
-        page.click("[data-pick-go]")
+        assert page.locator("[data-book-modal]").is_visible()
         assert page.locator("[data-book-start]").input_value() == MON.isoformat()
         assert page.locator("[data-book-end]").input_value() == MON.isoformat()
         assert page.locator("[data-book-halfday]").is_enabled()
