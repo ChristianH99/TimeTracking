@@ -324,6 +324,14 @@ Each of these is here because breaking it produces a page that still renders.
   that could refuse. One belongs to everybody at once, and the other would have
   to be split. A locked day is the same shape; `can_set_status` is
   `status_editable` and the lock together, the way `can_edit_hours` is.
+- **An absence on a day with times is warned about, never refused**, and so is
+  clocking in on a confirmed day. `warn_about_times` adds a warning after the
+  success message in `book` and in `set_status`; the clock button asks first
+  through `appConfirm`. Somebody sent home sick at eleven has a day with both,
+  and refusing either would leave the record wrong in the other direction. The
+  same holds for the overlap refusal, which *is* a refusal: it names the booking
+  it clashes with and links to it (`with_clash_link`), because "overlaps
+  something" sent people looking through a year for it.
 - **An undecided absence is marked on its own label, not by a second label
   beside it.** Since the overhaul the mark is a dashed outline *and* an
   hourglass (docs/design.md D14), so the state is never carried by an edge
@@ -700,7 +708,10 @@ Each of these is here because breaking it produces a page that still renders.
   are built from `build_month`, so a printed sheet cannot disagree with the screen
   it came from — that is the document somebody takes to a lawyer. `rows_for` is
   the data and is what the tests hold to the figures; `to_csv` and `to_pdf` are
-  rendering.
+  rendering. **Its totals stop at today, as the screen's do**: `totals_for` sums
+  Soll only over rows that have a saldo, and the PDF names the whole range's
+  Soll on a line of its own when the two differ. Summing the future in printed
+  a Plus/Minus of minus eighty hours beside a Saldo of plus three.
 - **The CSV is `;`-delimited with a byte order mark**, which is the less standard
   CSV and the one that opens correctly. A German Windows splits on `;` and reads a
   file without a BOM as the legacy code page, turning every umlaut in every name
@@ -850,6 +861,19 @@ Each of these is here because breaking it produces a page that still renders.
   whether that is settled, whether it is half — and six nested `{% if %}`s is
   logic no test can reach. `apps/absences/tests.py::TestTheYearAsAGrid` asserts
   on the cell dictionary and never on the markup.
+- **A range is two taps, and the first opens nothing.** The first tap on a free
+  square marks it and shows a bar stuck to the bottom of the screen ("Now tap
+  the last day", This day only, Cancel); the second tap, in either direction,
+  opens the dialog on the range. The dialog used to open on the first tap and
+  cover the calendar, so a week was booked by typing an end date beside the very
+  days it named. A booked square still opens at once. A single day costs a
+  second tap for it (the same square again, or This day only), which is the
+  price of the range being a tap rather than a typed date.
+- **The year opens at this month, and every waiting request is listed.** In the
+  current year the months already gone are a `<details>` above the rest, inside
+  the same `[data-year-calendar]`; "Waiting for a decision" lists every
+  undecided absence of the person's, whatever year it is in, so a December
+  request for January is not on a page nobody has opened yet.
 - **Three figures at the top and the middle one is not part of the first.** Off
   days, extra off days, unused off days. `special_entitled` is a total across
   the granted types rather than one stat per type, because a house with three
@@ -1486,7 +1510,12 @@ recognises them as decided rather than missed.
   `notice_given_on` is that record and `expires_statutory` is gated on it; a
   deadline with no notice against it is reported on the year-end page and does
   not bite. Expiring the days anyway would destroy an entitlement that legally
-  still exists, along with the only record that it did.
+  still exists, along with the only record that it did. **The page says
+  "lapse" only about days that will**: `Balance.lapse_date` counts the statutory
+  deadline only once it bites (`_biting_deadlines`), and `only_extra_lapses`
+  lets the warning name the employer's extra days alone when they are all that
+  is at risk. A warning that statutory days would lapse when they could not was
+  the app asserting a policy the law forbids.
 - **The perishable pot is spent first.** `close_year` splits what is left by
   drawing the statutory days down before the employer's extra, and
   `statutory_remaining` reads it the same way. The other order would let

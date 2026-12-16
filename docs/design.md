@@ -267,6 +267,12 @@ timesheet, Time off, history, getting around. A manager adds the roster, the
 team pages, employees and export; staff add the settings; a superuser adds
 single sign-on. Tested per role in `apps/timesheets/test_ui.py`.
 
+**D28. No dashes as punctuation, in English either.** Model labels, help texts,
+choices and messages were reworded, with migrations that change labels only and
+emit no SQL. A page `<title>` separates with a middle dot. New audit notes
+write a range as "to"/"bis"; entries already stored are left as written,
+because the trail cannot be edited.
+
 **D29. Three balance figures, three names.** One word, Saldo, stood on three
 numbers: the column, the figure above the table and the month's own figure. On
 a past month the figure above the table is the balance at that month's end, not
@@ -277,11 +283,31 @@ month's figure is **Plus/Minus im Monat**, because it is the Plus/Minus column
 added up. A toggletip inside a `.fact` opens below or above the whole fact,
 never over the figure it explains (`shell.js`).
 
-**D28. No dashes as punctuation, in English either.** Model labels, help texts,
-choices and messages were reworded, with migrations that change labels only and
-emit no SQL. A page `<title>` separates with a middle dot. New audit notes
-write a range as "to"/"bis"; entries already stored are left as written,
-because the trail cannot be edited.
+**D30. The printed totals stop at today** (`export.totals_for`), as the screen's
+do; the whole range's Soll gets a line of its own when it differs.
+
+**D31. "Lapse" is said only about days that will lapse.** The warning on Time off
+and on the employee's leave page names the date the first days really go, and
+says "the extra days" when only the employer's extra is at risk.
+
+**D32. A warning, not a refusal, where the record may well be right.** An absence
+set on a day with times gets a warning that names the dates; clocking in on a
+confirmed day asks first. An overlap refusal names the booking it clashes with
+and links to it on Time off.
+
+**D33. Time off opens at now.** In the current year the months already gone are
+folded into "Früher in diesem Jahr: Januar bis November"; the waiting list has
+every undecided request, next year's included.
+
+**D34. Change starts from the roster.** Ändern beside the rostered times opens
+the day editor with them filled in; closing it untouched saves nothing.
+Bestätigen stays the one-tap path.
+
+**D35. A range is two taps.** On the Time off calendar the first tap marks a day
+and a bar stuck to the bottom of the screen says "Tippe jetzt auf den letzten
+Tag" (with Nur dieser Tag and Abbrechen); the second tap opens the dialog on the
+range. The picked square is filled in `--c-primary`, which is not a kind's
+colour.
 
 ## Tokens
 

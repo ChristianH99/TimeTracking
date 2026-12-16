@@ -366,8 +366,8 @@ UI = {
     "Your hours balance at the end of each day.": "Dein Saldo am Ende jedes Tages.",
     # -- help: time off ---------------------------------------------------------------
     "Requesting time off": "Abwesenheit beantragen",
-    "Press Request holiday, or tap a day in the calendar. Choose the kind, the first and last day, and send.":
-        "Tippe auf Urlaub beantragen oder auf einen Tag im Kalender. Wähle die Art, den ersten und den letzten Tag und sende den Antrag ab.",
+    "Tap the first and then the last day in the calendar, or This day only for one day. Or press Request holiday and type the dates. Choose the kind and send.":
+        "Tippe im Kalender auf den ersten und dann auf den letzten Tag, oder auf Nur dieser Tag für einen einzelnen Tag. Oder tippe auf Urlaub beantragen und gib die Daten ein. Wähle die Art und sende den Antrag ab.",
     "Every request waits for your manager, sickness too. Until it is approved it is drawn with a dashed edge and no hours are credited.":
         "Jeder Antrag wartet auf deinen Vorgesetzten, auch Krankheit. Bis zur Genehmigung hat er einen gestrichelten Rand, und es werden keine Stunden gutgeschrieben.",
     "Weekends, public holidays and days you do not work never cost holiday.":
