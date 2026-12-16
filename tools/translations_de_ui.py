@@ -277,6 +277,7 @@ UI = {
     "%(days)s days are carried over from %(year)s.": "%(days)s Tage sind aus %(year)s übertragen.",
     "Use them by %(date)s, or they lapse.": "Nimm sie bis zum %(date)s, sonst verfallen sie.",
     "Today is already confirmed": "Heute ist schon bestätigt",
+    "Earlier this year: %(first)s to %(last)s": "Früher in diesem Jahr: %(first)s bis %(last)s",
     "Clocking in adds a new stretch to today, and today is then no longer marked as confirmed.": "Kommen fügt heute eine neue Zeit hinzu, und der Tag gilt dann nicht mehr als bestätigt.",
     "There are worked times on %(dates)s. If you were not at work, remove them on the timesheet.": "Am %(dates)s sind gearbeitete Zeiten eingetragen. Wenn du nicht bei der Arbeit warst, entferne sie im Stundenzettel.",
     "Use the extra days by %(date)s, or they lapse.": "Nimm die zusätzlichen Tage bis zum %(date)s, sonst verfallen sie.",

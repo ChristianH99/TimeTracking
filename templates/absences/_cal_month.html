@@ -1,0 +1,44 @@
+{% load i18n %}{% comment %}One month of the Time off year (mine.html). Its squares are the
+controls; absences_year.js listens on the [data-year-calendar] around all of
+them, folded or not.{% endcomment %}
+        <div class="cal-block">
+          <table class="cal-month">
+            <caption class="cal-month-name">{{ month.name }}</caption>
+            <thead><tr>{% for label in weekday_labels %}<th scope="col" class="cal-head">{{ label }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for week in month.weeks %}
+                <tr>
+                  {% for cell in week %}
+                    {% if cell %}
+                      <td class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
+                        {% if cell.can_book %}
+                          <button type="button"
+                                  class="cal-day cal-day--{{ cell.kind|default:'free' }}{% if cell.is_pending %} is-pending{% endif %}{% if cell.absence.status == 'cancelling' %} is-cancelling{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"
+                                  aria-label="{{ cell.aria }}"
+                                  data-date="{{ cell.date|date:'Y-m-d' }}"
+                                  data-label="{{ cell.label }}"
+                                  data-what="{{ cell.what }}"
+                                  data-when="{{ cell.when }}"
+                                  data-state="{{ cell.state }}"
+                                  data-half="{% if cell.is_half %}1{% endif %}"
+                                  data-group="{% if cell.is_group %}1{% endif %}"
+                                  data-action="{{ cell.action }}"
+                                  data-absence="{{ cell.absence.pk|default_if_none:'' }}">{{ cell.day }}</button>
+                        {% else %}
+                          <span class="cal-day cal-day--{{ cell.kind|default:'free' }} is-static{% if cell.is_pending %} is-pending{% endif %}{% if cell.absence.status == 'cancelling' %} is-cancelling{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"><span aria-hidden="true">{{ cell.day }}</span><span class="sr-only">{{ cell.aria }}</span></span>
+                        {% endif %}
+                      </td>
+                    {% else %}
+                      <td class="cal-cell cal-cell--blank"></td>
+                    {% endif %}
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if month.holidays %}
+            <ul class="cal-holidays">
+              {% for day, name in month.holidays %}<li><span class="num">{{ day|date:"j." }}</span> {{ name }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>

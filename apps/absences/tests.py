@@ -841,3 +841,40 @@ class TestAnOverlapNamesWhatItClashesWith:
         body = response.content.decode()
         assert "&lt;b&gt;Umzug&lt;/b&gt;" in body
         assert "<b>Umzug</b>" not in body
+
+
+class TestTimeOffOpensAtNow:
+    """In December the requests that matter are January's, and the month that
+    matters is the twelfth block down. Both were found by a first-time user."""
+
+    def test_next_years_waiting_request_is_listed(self, org, anna, client):
+        today = dt.date.today()
+        start = dt.date(today.year + 1, 1, 12)
+        later = Absence.objects.create(employee=anna, kind=AbsenceKind.HOLIDAY,
+                                       start_date=start, end_date=start,
+                                       status=RequestStatus.REQUESTED)
+        response = client.get("/absences/")
+        assert later in response.context["open_requests"]
+
+    def test_a_decided_one_is_not(self, org, anna, client):
+        today = dt.date.today()
+        start = dt.date(today.year + 1, 1, 12)
+        Absence.objects.create(employee=anna, kind=AbsenceKind.HOLIDAY,
+                               start_date=start, end_date=start,
+                               status=RequestStatus.APPROVED)
+        assert client.get("/absences/").context["open_requests"] == []
+
+    def test_the_months_gone_are_folded_in_the_current_year(self, org, anna, client):
+        today = dt.date.today()
+        response = client.get("/absences/")
+        assert response.context["fold_before"] == today.month
+        assert len(response.context["months"]) == 12, "the year is still all there"
+        body = response.content.decode()
+        if today.month > 1:
+            assert 'class="disclosure cal-earlier"' in body
+        assert body.count('class="cal-block"') == 12
+
+    def test_another_year_is_not_folded(self, org, anna, client):
+        response = client.get(f"/absences/?year={dt.date.today().year - 1}")
+        assert response.context["fold_before"] == 0
+        assert "cal-earlier" not in response.content.decode()

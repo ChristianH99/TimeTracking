@@ -80,8 +80,21 @@ def mine(request):
     # What is still open with the manager, first on the page: these are the
     # rows somebody can act on (withdraw, or wait), and on a long year they were
     # at the bottom of a table among the history.
-    open_requests = [a for a in absences if a.status in UNDECIDED]
+    #
+    # **Every year's, not only the one shown.** In December the requests that
+    # matter are January's, and they were on a page nobody had opened, so a
+    # request looked lost. This list is what is waiting, wherever it falls.
+    open_requests = list(
+        employee.absences.filter(status__in=UNDECIDED)
+        .select_related("special_type", "closure")
+        .order_by("start_date")
+    )
+    today = dt.date.today()
+    # In the current year the months already gone fold away (mine.html).
+    fold_before = today.month if year == today.year else 0
     return render(request, "absences/mine.html", {
+        "fold_before": fold_before,
+        "last_folded": MONTHS[fold_before - 1] if fold_before > 1 else "",
         "employee": employee,
         "open_requests": open_requests,
         # The "?" beside the holiday figures: how the entitlement was arrived
