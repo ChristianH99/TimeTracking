@@ -193,7 +193,6 @@ UI = {
     "Correction on %(date)s": "Korrektur am %(date)s",
     "Change times on %(date)s": "Zeiten am %(date)s ändern",
     "running": "läuft",
-    "Not as rostered": "Anders als geplant",
     "%(status)s on %(date)s is requested and waits for a decision.": "%(status)s am %(date)s ist beantragt und wartet auf eine Entscheidung.",
     "Rostered:": "Dienstplan:",
     "Confirm the rostered times for %(date)s": "Dienstplanzeiten am %(date)s bestätigen",

@@ -1113,7 +1113,6 @@ a.status-static:hover .pill { text-decoration: underline; }
 }
 button.times-show:hover { background: var(--c-hover); }
 span.times-show { cursor: default; }
-.times-differs { flex: 0 1 auto; min-width: 0; }
 .times-roster { display: inline-flex; align-items: center; color: var(--c-ink-2); }
 .times-roster--later { color: var(--c-ink-3); }
 .times-actions { display: inline-flex; gap: var(--space-2); }

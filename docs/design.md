@@ -319,6 +319,12 @@ The two ends are filled in `--c-primary`, which is not a kind's colour, and the
 days between share one band in `--c-primary-soft` drawn on the cells, weekends
 included, with the figures in bold.
 
+**D36. No "Anders als geplant" label on the month.** A day whose times differ
+from the roster is not labelled; the small green tick beside times copied from
+the roster already says which days match it, and the label was a word on many
+rows saying the opposite of a mark that was already there. `differs_from_roster`
+is still computed for each row and is not drawn.
+
 ## Tokens
 
 All in the token block at the top of `static/css/main.css`. Names only here.

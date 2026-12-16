@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:31+0100\n"
+"POT-Creation-Date: 2026-12-16 22:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5935,10 +5935,6 @@ msgstr "Korrektur entfernen"
 #: .\templates\timesheets\_day_editor.html:110
 msgid "Save and next day"
 msgstr "Speichern und nächster Tag"
-
-#: .\templates\timesheets\_extra_cell.html:2
-msgid "Not as rostered"
-msgstr "Anders als geplant"
 
 #: .\templates\timesheets\_times_cell.html:13
 #, python-format
