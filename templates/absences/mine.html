@@ -7,12 +7,6 @@
 {% block help %}{% include "help/_timeoff.html" %}{% endblock %}
 {% block help_anchor %}#time-off{% endblock %}
 
-{% comment %}**The two things people come here to do are buttons at the top.**
-Asking for holiday and entering sickness used to be found only by clicking a
-day in the calendar; the calendar still works that way, and these open the same
-dialog for somebody who has not discovered it yet.{% endcomment %}
-{% block page_actions %}<button type="button" class="button" data-book-open="holiday">{% icon "calendar-plus" %}{% translate "Request holiday" %}</button><button type="button" class="button button--secondary" data-book-open="sick">{% translate "Enter sickness" %}</button>{% endblock %}
-
 {% block content %}
   <div class="toolbar">
     <nav class="picker" aria-label="{% translate 'Year' %}">
@@ -21,6 +15,14 @@ dialog for somebody who has not discovered it yet.{% endcomment %}
       <a class="icon-button" href="?year={{ next_year }}" aria-label="{% blocktranslate with year=next_year %}Next year, {{ year }}{% endblocktranslate %}">{% icon "chevron-right" %}</a>
       {% if year != this_year %}<a class="button button--quiet" href="?year={{ this_year }}">{% translate "This year" %}</a>{% endif %}
     </nav>
+    <span class="toolbar-spacer"></span>
+    {% comment %}**The two things people come here to do are buttons at the
+    top**, on the year's line as the timesheet's exports are on the month's.
+    Asking for holiday and entering sickness used to be found only by clicking
+    a day in the calendar; the calendar still works that way, and these open
+    the same dialog for somebody who has not discovered it yet.{% endcomment %}
+    <button type="button" class="button" data-book-open="holiday">{% icon "calendar-plus" %}{% translate "Request holiday" %}</button>
+    <button type="button" class="button button--secondary" data-book-open="sick">{% translate "Enter sickness" %}</button>
   </div>
 
   {% comment %}**What is left, first, in words and as one bar.** Entitlement,
