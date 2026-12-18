@@ -1,0 +1,42 @@
+{% load i18n %}{% comment %}**The people filter**, shared by Who is off, Employees and Month end.
+
+A disclosure in the toolbar rather than a row of ticks above the list, so a
+team of thirty does not push the page's own content off the screen. ``rows``
+is the page's list of rows, each with an ``employee``; ``divisions`` the
+divisions those people belong to. Every row it governs carries
+``data-person-row="<pk>"``; static/js/people_filter.js hides and shows them and
+tells the page, which may hide a row for reasons of its own as well. Nothing is
+saved; the page always arrives with everybody showing, and with no script the
+ticks do nothing and every row is shown, which is the right failure.{% endcomment %}
+<details class="picker-pop people-filter" data-people-filter>
+  <summary class="picker-toggle">
+    {% icon "users" %}<span>{% translate "People" %}</span><span class="people-filter-count" data-filter-count hidden></span>{% icon "chevron-down" %}
+  </summary>
+  <div class="picker-panel people-filter-panel">
+    <label class="people-filter-tick people-filter-tick--all">
+      <input type="checkbox" checked data-filter-all>
+      <span>{% translate "Everybody" %}</span>
+    </label>
+    {% comment %}A division is a tick that governs its people, the way
+    "Everybody" governs all of them.{% endcomment %}
+    {% if divisions %}
+      <div class="people-filter-group">
+        {% for division in divisions %}
+          <label class="people-filter-tick people-filter-tick--group">
+            <input type="checkbox" checked data-filter-division="{{ division.pk }}">
+            <span>{{ division.name }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <div class="people-filter-group people-filter-people">
+      {% for row in rows %}
+        <label class="people-filter-tick">
+          <input type="checkbox" checked data-filter-person="{{ row.employee.pk }}"
+                 data-division="{{ row.employee.division_id|default_if_none:'' }}">
+          <span>{{ row.employee.full_name }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+</details>

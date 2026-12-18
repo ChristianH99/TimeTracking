@@ -2,7 +2,9 @@
  * left out of the way.
  *
  * Both are conveniences on top of a list that is complete without them, so the
- * bar is rendered hidden and shown here. Nothing is saved and no sentence is
+ * bar is rendered hidden and shown here. The people filter beside the buttons
+ * is people_filter.js; a row it took out carries `data-filtered-out`, and the
+ * search here only ever hides more. Nothing is saved and no sentence is
  * written: the "nobody matches" line is in the page and only shown or hidden.
  */
 (function () {
@@ -28,7 +30,10 @@
       // A person who left is shown when asked for, or when the search names
       // them: typing a name and getting nothing because they left is the
       // version that makes somebody think they were never added.
-      const show = matches && (leftShown || !row.hasAttribute("data-left") || !!needle);
+      // The people filter (people_filter.js) has the last word: somebody
+      // unticked there stays out of the list whatever the search says.
+      const show = matches && (leftShown || !row.hasAttribute("data-left") || !!needle)
+        && !row.hasAttribute("data-filtered-out");
       row.hidden = !show;
       if (show) visible += 1;
     });
@@ -48,6 +53,7 @@
   }
 
   search.addEventListener("input", apply);
+  document.addEventListener("peoplefilterchange", apply);
   if (showLeft) showLeft.addEventListener("change", apply);
   apply();
 })();

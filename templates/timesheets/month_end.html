@@ -18,6 +18,10 @@ The buttons are in the toolbar, above a list that can be long, and point at
 the form with `form=`. The confirmation is month_end.js's own rather than
 `data-confirm`: it has to say how many people and who is left out, and it has
 to resubmit with the button that was pressed, which carries `unlock`.
+
+The people filter (`_people_filter.html`) narrows the list, and a person it
+hides is unticked: a hidden tick would still be posted, and "lock everybody"
+must mean everybody the page is showing.
 {% endcomment %}
 
 {% block content %}
@@ -25,6 +29,7 @@ to resubmit with the button that was pressed, which carries `unlock`.
     {% include "_month_picker.html" %}
     <span class="toolbar-spacer"></span>
     {% if people %}
+      {% include "_people_filter.html" with rows=people %}
       <button type="submit" form="lock-form" class="button" data-lock-action="lock">{% icon "lock" %}{% translate "Lock month" %}</button>
       <button type="submit" form="lock-form" name="unlock" value="1" class="button button--secondary" data-lock-action="unlock">{% icon "lock-open" %}{% translate "Unlock month" %}</button>
     {% endif %}
@@ -77,7 +82,7 @@ to resubmit with the button that was pressed, which carries `unlock`.
           </thead>
           <tbody>
             {% for row in people %}
-              <tr>
+              <tr data-person-row="{{ row.employee.pk }}">
                 <td class="tick-column">
                   <input type="checkbox" id="tick-{{ row.employee.pk }}" name="employee"
                          value="{{ row.employee.pk }}" data-tick data-name="{{ row.employee.full_name }}"
@@ -129,5 +134,6 @@ to resubmit with the button that was pressed, which carries `unlock`.
 
 {% block scripts %}
   <script src="{% static 'js/monthpicker.js' %}"></script>
+  <script src="{% static 'js/people_filter.js' %}"></script>
   <script src="{% static 'js/month_end.js' %}"></script>
 {% endblock %}

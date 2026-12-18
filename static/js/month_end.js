@@ -24,14 +24,28 @@
   const ticks = Array.from(form.querySelectorAll("[data-tick]"));
   const month = form.dataset.monthLabel || "";
 
+  /* The people filter (people_filter.js) can hide rows. A hidden tick would
+     still be posted, so somebody hidden is unticked, and the header box speaks
+     only for the people on show: "everybody" on a filtered list must not lock
+     the people the manager filtered away. */
+  const showing = () => ticks.filter((tick) => !tick.closest("tr").hidden);
+
   function report() {
-    const chosen = ticks.filter((one) => one.checked).length;
-    all.checked = chosen === ticks.length;
-    all.indeterminate = chosen > 0 && chosen < ticks.length;
+    if (!all) return;
+    const shown = showing();
+    const chosen = shown.filter((one) => one.checked).length;
+    all.checked = shown.length > 0 && chosen === shown.length;
+    all.indeterminate = chosen > 0 && chosen < shown.length;
   }
+  document.addEventListener("peoplefilterchange", () => {
+    ticks.forEach((tick) => {
+      if (tick.closest("tr").hidden) tick.checked = false;
+    });
+    report();
+  });
   if (all) {
     all.addEventListener("change", () => {
-      ticks.forEach((tick) => { tick.checked = all.checked; });
+      showing().forEach((tick) => { tick.checked = all.checked; });
     });
     /* Unticking one person must not leave the header box claiming everybody
        is chosen: `indeterminate` is the honest third state. */

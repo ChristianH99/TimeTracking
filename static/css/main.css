@@ -855,6 +855,7 @@ th.numeric, td.numeric { text-align: right; }
 .plain-list { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-bottom: var(--space-7); }
 .filter-bar input[type="search"] { flex: 1 1 14rem; min-width: 0; max-width: 26rem; }
+.toolbar > .filter-bar { margin-bottom: 0; flex: 1 1 20rem; min-width: 0; }
 
 .search-form { display: flex; gap: var(--space-4); margin-bottom: var(--space-6); }
 .search-input-wrap { position: relative; display: flex; flex: 1 1 auto; }

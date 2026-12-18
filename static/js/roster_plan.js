@@ -1410,8 +1410,11 @@
   slotScopes().forEach((scope) => decorateAreaChoices(scope));
   render();
 
-  // A week copied from the last one is a draft that has not been saved, and a
-  // refused save is a whole week that has not been: walking away from either
-  // has to be a question.
-  if (form.hasAttribute("data-roster-draft") || form.hasAttribute("data-roster-failed")) changed();
+  // A refused save is a whole week of somebody's work that exists only in this
+  // page: walking away from it has to be a question. A draft nobody has touched
+  // is not: it is copied again from the same week on the next visit, so leaving
+  // it loses nothing, and asking was a question about nothing every time a
+  // manager looked ahead. The bar still says it is a draft; the first change to
+  // it makes the page dirty like any other.
+  if (form.hasAttribute("data-roster-failed")) changed();
 })();

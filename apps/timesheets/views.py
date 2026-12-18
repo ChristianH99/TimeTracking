@@ -2011,7 +2011,7 @@ def month_end_page(request):
     record_view(request, note=f"month-end {first:%Y-%m}")
     people = [
         _month_summary(employee, first, settings)
-        for employee in Employee.objects.filter(is_active=True)
+        for employee in Employee.objects.filter(is_active=True).select_related("division")
     ]
     return render(request, "timesheets/month_end.html", {
         "month": first,
@@ -2024,6 +2024,12 @@ def month_end_page(request):
         "locked_people": sum(1 for row in people if row["is_locked"]),
         "waiting_total": sum(row["waiting"] for row in people),
         "awaiting_total": sum(row["awaiting"] for row in people),
+        # One tick per division in the people filter, as on Who is off.
+        "divisions": sorted(
+            {row["employee"].division for row in people
+             if row["employee"].division is not None},
+            key=lambda division: division.name,
+        ),
     })
 
 

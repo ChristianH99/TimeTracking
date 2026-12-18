@@ -6331,7 +6331,7 @@ msgstr "%(locked)s von %(total)s Tagen gesperrt"
 
 #: .\templates\timesheets\month_end.html:113
 msgid "Open"
-msgstr "Öffnen"
+msgstr "Offen"
 
 #: .\templates\timesheets\month_end.html:125
 msgid "Each employee gets a row here, to check and lock their month."

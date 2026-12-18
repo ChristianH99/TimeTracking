@@ -348,6 +348,24 @@ Kept on the server per reader and per sentence (`LimitAcceptance`, audited,
 in the working time retention class), so a figure that changes comes back and
 an employee accepting theirs does not empty their manager's list.
 
+**D39. One people filter, on every list of the team.** Who is off, Employees
+and Month end carry the same Personen disclosure (`_people_filter.html`,
+`people_filter.js`): Everybody, a tick per division, a tick per person, "3/6"
+beside the name while anybody is hidden, nothing saved. It sits on the
+toolbar's line before the page's buttons, and on Employees the search shares
+that line, so the page head above it is gone there. The filter only ever hides
+rows; a page that hides more (the Employees search, who left) combines both.
+**On Month end a hidden person is unticked**, and the header tick speaks only
+for the people on show, because a hidden checkbox is still posted and "lock
+everybody" on a filtered list must not lock the people filtered away.
+
+**D40. An untouched roster draft does not ask before you leave.** The bar
+still says "Entwurf, noch nicht gespeichert" and the frame is still dashed
+(D20), but leaving loses nothing: the same week is copied again on the next
+visit. Asking was a question about nothing every time a manager looked ahead.
+The first change to a draft makes it dirty like any other page; a refused save
+still asks, because what was typed exists only in that page.
+
 ## Tokens
 
 All in the token block at the top of `static/css/main.css`. Names only here.

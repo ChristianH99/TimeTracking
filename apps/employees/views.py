@@ -74,6 +74,12 @@ def employee_list(request):
     return render(request, "employees/employee_list.html", {
         "rows": rows,
         "has_divisions": has_divisions,
+        # One tick per division in the people filter, only those somebody on
+        # the page belongs to, so a tick never governs an empty set.
+        "divisions": sorted(
+            {p.division for p in people if p.division is not None},
+            key=lambda division: division.name,
+        ),
         "settings": settings,
         "active_count": sum(1 for p in people if p.is_active),
         "unlinked_count": sum(1 for p in people if p.is_active and p.user_id is None),

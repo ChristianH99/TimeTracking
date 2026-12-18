@@ -111,7 +111,7 @@ P2_TEAM = {
     "Requests waiting": "Wartende Anträge",
     "Without times": "Ohne Zeiten",
     "%(locked)s of %(total)s days locked": "%(locked)s von %(total)s Tagen gesperrt",
-    "Open": "Öffnen",
+    "Open": "Offen",
     "Each employee gets a row here, to check and lock their month.": "Jede Mitarbeitende und jeder Mitarbeitende bekommt hier eine Zeile, um den Monat zu prüfen und zu sperren.",
     "Needs your attention": "Braucht deine Aufmerksamkeit",
     "Go to month end": "Zum Monatsende",

@@ -6,10 +6,9 @@
 {% block help_anchor %}#people{% endblock %}
 {% block content_class %} content--wide{% endblock %}
 
-{% block page_actions %}
+{% block page_actions %}{% if not rows %}
   <a class="button button--secondary" href="{% url 'employees:divisions' %}">{% icon "users" %}{% translate "Divisions" %}</a>
-  <a class="button" href="{% url 'employees:add' %}">{% icon "plus" %}{% translate "Add someone" %}</a>
-{% endblock %}
+{% endif %}{% endblock %}
 
 {% block content %}
   {% if not rows %}
@@ -22,13 +21,22 @@
     {% comment %}Search and the people who have left are script-only conveniences:
     the list is complete without them, so the bar starts hidden and the script
     shows it. With many people the first thing wanted is one name, and the
-    people who left are history that should not take up the list by default.{% endcomment %}
-    <div class="filter-bar" data-list-filter hidden>
-      <label class="sr-only" for="people-search">{% translate "Search by name" %}</label>
-      <input class="input" type="search" id="people-search" placeholder="{% translate 'Search by name' %}" autocomplete="off" data-people-search>
-      {% if left_count %}
-        <label class="checkbox-row"><input type="checkbox" data-people-left>{% blocktranslate count counter=left_count %}Show {{ counter }} who left{% plural %}Show {{ counter }} who left{% endblocktranslate %}</label>
-      {% endif %}
+    people who left are history that should not take up the list by default.
+    The page's two buttons share its line, as Time off's do with the year: a
+    page head of its own above it cost a row for two buttons. They sit outside
+    the hidden bar, so they are there before any script has run.{% endcomment %}
+    <div class="toolbar">
+      <div class="filter-bar" data-list-filter hidden>
+        <label class="sr-only" for="people-search">{% translate "Search by name" %}</label>
+        <input class="input" type="search" id="people-search" placeholder="{% translate 'Search by name' %}" autocomplete="off" data-people-search>
+        {% if left_count %}
+          <label class="checkbox-row"><input type="checkbox" data-people-left>{% blocktranslate count counter=left_count %}Show {{ counter }} who left{% plural %}Show {{ counter }} who left{% endblocktranslate %}</label>
+        {% endif %}
+      </div>
+      <span class="toolbar-spacer"></span>
+      {% include "_people_filter.html" %}
+      <a class="button button--secondary" href="{% url 'employees:divisions' %}">{% icon "users" %}{% translate "Divisions" %}</a>
+      <a class="button" href="{% url 'employees:add' %}">{% icon "plus" %}{% translate "Add someone" %}</a>
     </div>
 
     <div class="data-table-wrap">
@@ -53,7 +61,7 @@
                   </tr>
                 {% endifchanged %}
               {% endif %}
-              <tr{% if not row.employee.is_active %} class="is-off" data-left{% endif %} data-people-row data-name="{{ row.employee.full_name|lower }} {{ row.employee.username }}">
+              <tr{% if not row.employee.is_active %} class="is-off" data-left{% endif %} data-people-row data-person-row="{{ row.employee.pk }}" data-name="{{ row.employee.full_name|lower }} {{ row.employee.username }}">
                 <th scope="row">
                   <span class="people-name">{{ row.employee.full_name }}</span>
                   {% if row.employee.is_manager %}<span class="pill pill--pine">{% icon "user" %}{% translate "manager" %}</span>{% endif %}
@@ -109,5 +117,6 @@
 {% endblock %}
 
 {% block scripts %}
+  <script src="{% static 'js/people_filter.js' %}"></script>
   <script src="{% static 'js/employee_list.js' %}"></script>
 {% endblock %}

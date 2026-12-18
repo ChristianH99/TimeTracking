@@ -32,38 +32,7 @@ failure.{% endcomment %}
     {% include "_month_picker.html" %}
     <span class="toolbar-spacer"></span>
     {% if rows %}
-      <details class="picker-pop people-filter" data-people-filter>
-        <summary class="picker-toggle">
-          {% icon "users" %}<span>{% translate "People" %}</span><span class="people-filter-count" data-filter-count hidden></span>{% icon "chevron-down" %}
-        </summary>
-        <div class="picker-panel people-filter-panel">
-          <label class="people-filter-tick people-filter-tick--all">
-            <input type="checkbox" checked data-filter-all>
-            <span>{% translate "Everybody" %}</span>
-          </label>
-          {% comment %}A division is a tick that governs its people, the way
-          "Everybody" governs all of them.{% endcomment %}
-          {% if divisions %}
-            <div class="people-filter-group">
-              {% for division in divisions %}
-                <label class="people-filter-tick people-filter-tick--group">
-                  <input type="checkbox" checked data-filter-division="{{ division.pk }}">
-                  <span>{{ division.name }}</span>
-                </label>
-              {% endfor %}
-            </div>
-          {% endif %}
-          <div class="people-filter-group people-filter-people">
-            {% for row in rows %}
-              <label class="people-filter-tick">
-                <input type="checkbox" checked data-filter-person="{{ row.employee.pk }}"
-                       data-division="{{ row.employee.division_id|default_if_none:'' }}">
-                <span>{{ row.employee.full_name }}</span>
-              </label>
-            {% endfor %}
-          </div>
-        </div>
-      </details>
+      {% include "_people_filter.html" %}
     {% endif %}
   </div>
 
@@ -142,5 +111,6 @@ failure.{% endcomment %}
 
 {% block scripts %}
   <script src="{% static 'js/monthpicker.js' %}"></script>
+  <script src="{% static 'js/people_filter.js' %}"></script>
   <script src="{% static 'js/absences_team.js' %}"></script>
 {% endblock %}
