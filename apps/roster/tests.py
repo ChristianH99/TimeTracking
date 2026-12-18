@@ -878,7 +878,9 @@ class TestTheDraft:
     def test_the_draft_says_it_is_one(self, manager_client, last_week, monday):
         body = self._get(manager_client, monday).content.decode()
         assert "data-roster-draft" in body
-        assert "has not been planned yet" in body
+        # Said in words, not only by the dashed frame (UI overhaul wording).
+        assert "Draft, not saved yet" in body
+        assert "Nothing is saved until you press Save." in body
 
 
 # --------------------------------------------------------------------------
@@ -1010,7 +1012,8 @@ class TestTheGridShowsIcons:
         for area in (one, two):
             assert f'data-area-edit="{area.pk}"' in body
         assert "data-area-new" in body
-        assert "#ui-edit" in body
+        # The edit button draws the interface sprite's pencil (UI overhaul).
+        assert "#i-pencil" in body
 
 
 def test_the_sprite_draws_every_icon_the_model_offers():

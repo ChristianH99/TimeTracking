@@ -1,152 +1,122 @@
 {% extends "base.html" %}
-{% load i18n hours %}
-{% block title %}{% translate "Employees" %} – {% translate "Time Tracking" %}{% endblock %}
+{% load static i18n hours %}
+{% block title %}{% translate "Employees" %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Employees" %}{% endblock %}
+{% block help %}{% include "help/_people.html" with topic="people" %}{% endblock %}
+{% block help_anchor %}#people{% endblock %}
+{% block content_class %} content--wide{% endblock %}
 
-{% block page_actions %}
-  <a class="button button--secondary button--small" href="{% url 'employees:divisions' %}">{% translate "Divisions" %}</a>
-  <a class="button button--small" href="{% url 'employees:add' %}">{% translate "Add someone" %}</a>
-{% endblock %}
+{% block page_actions %}{% if not rows %}
+  <a class="button button--secondary" href="{% url 'employees:divisions' %}">{% icon "users" %}{% translate "Divisions" %}</a>
+{% endif %}{% endblock %}
 
 {% block content %}
-  <p class="page-lead">
-    {% blocktranslate with days=settings.full_time_days_per_week leave=settings.full_time_leave_days %}A full week here is {{ days }} days and carries {{ leave }} days of leave. Everybody’s entitlement is that share of it, worked out from the days their contract gives hours to.{% endblocktranslate %}
-  </p>
-
-  {% if unlinked_count %}
-    <div class="notice notice--info">
-      {% blocktranslate count counter=unlinked_count %}{{ counter }} employee has no account yet. That is normal — the link is made by itself the first time they sign in, matched on their sign-in name.{% plural %}{{ counter }} employees have no account yet. That is normal — the link is made by itself the first time they sign in, matched on their sign-in name.{% endblocktranslate %}
+  {% if not rows %}
+    <div class="empty-state">
+      <h2>{% translate "No employees yet" %}</h2>
+      <p>{% translate "Everyone you plan gets a contract with hours for each weekday. Leave and balances follow from it." %}</p>
+      <a class="button" href="{% url 'employees:add' %}">{% icon "plus" %}{% translate "Add someone" %}</a>
     </div>
-  {% endif %}
-
-  <table class="data-table">
-    <thead>
-      {% comment %}**Every column says what it means, and the two that both
-      held a username now say which username they hold.**
-
-      The name column carried the person's sign-in name under their real one and
-      the last column carried the *account's* — and for almost everybody those
-      are the same string, so the page printed "anna.berger" twice, five columns
-      apart, with nothing to say why. Read as a mistake, and on the one row where
-      the two genuinely differ — the person the directory calls something else —
-      it was the one thing on the page nobody would notice.
-
-      So the sign-in name has a column of its own with a heading that names it,
-      and the account column answers the only question left: whether a login has
-      ever arrived and been matched to this contract. Where the two agree it
-      says so in a word; where they differ it prints the account's name, which
-      is the case the column exists for.
-
-      The `title` on each heading is the sentence that would not fit in it. A
-      heading of one word over a column of numbers is a heading somebody has to
-      guess at, and "Days" over a 3 could be days a week, days of leave or days
-      this month.{% endcomment %}
-      <tr>
-        <th scope="col">{% translate "Name" %}</th>
-        <th scope="col" title="{% translate 'The name the directory knows them by. The first token that arrives with this name is matched to this contract.' %}">{% translate "Sign-in name" %}</th>
-        <th scope="col" title="{% translate 'Which days of the week the contract gives hours to.' %}">{% translate "Working week" %}</th>
-        <th scope="col" class="numeric" title="{% translate 'Contracted hours per week, added up across the seven days.' %}">{% translate "Hours a week" %}</th>
-        <th scope="col" class="numeric" title="{% translate 'How many days a week the contract gives hours to. The leave entitlement is worked out from this.' %}">{% translate "Days a week" %}</th>
-        <th scope="col" class="numeric" title="{% translate 'Days off a full year of this contract is worth. Any extra leave they have been granted is the pill beside it.' %}">{% translate "Days off a year" %}</th>
-        <th scope="col" class="numeric" title="{% translate 'Hours worked, less hours contracted, since they started. Positive means they are owed time.' %}">{% translate "Hours balance" %}</th>
-        <th scope="col" title="{% translate 'Whether a sign-in has been matched to this contract yet.' %}">{% translate "Account" %}</th>
-        <th scope="col"></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-        {% comment %}**Grouped by division**, a heading row where one begins —
-        only in a house that has divisions, where "who is in the crèche" is the
-        first thing this list gets read for. The rows arrive sorted that way
-        from the view; people in none come last.{% endcomment %}
-        {% if has_divisions %}
-          {% ifchanged row.employee.division_id %}
-            <tr class="group-row">
-              <th scope="colgroup" colspan="9">{% if row.employee.division %}{{ row.employee.division.name }}{% else %}{% translate "Without a division" %}{% endif %}</th>
-            </tr>
-          {% endifchanged %}
+  {% else %}
+    {% comment %}Search and the people who have left are script-only conveniences:
+    the list is complete without them, so the bar starts hidden and the script
+    shows it. With many people the first thing wanted is one name, and the
+    people who left are history that should not take up the list by default.
+    The page's two buttons share its line, as Time off's do with the year: a
+    page head of its own above it cost a row for two buttons. They sit outside
+    the hidden bar, so they are there before any script has run.{% endcomment %}
+    <div class="toolbar">
+      <div class="filter-bar" data-list-filter hidden>
+        <label class="sr-only" for="people-search">{% translate "Search by name" %}</label>
+        <input class="input" type="search" id="people-search" placeholder="{% translate 'Search by name' %}" autocomplete="off" data-people-search>
+        {% if left_count %}
+          <label class="checkbox-row"><input type="checkbox" data-people-left>{% blocktranslate count counter=left_count %}Show {{ counter }} who left{% plural %}Show {{ counter }} who left{% endblocktranslate %}</label>
         {% endif %}
-        <tr{% if not row.employee.is_active %} class="is-off"{% endif %}>
-          <th scope="row">
-            {{ row.employee.full_name }}
-            {% if row.employee.is_manager %}<span class="pill pill--gold">{% translate "manager" %}</span>{% endif %}
-            {% if not row.employee.is_active %}<span class="pill pill--off">{% translate "left" %}</span>{% endif %}
-          </th>
-          {% comment %}The name on the contract, which is what an arriving token
-          is matched against — `Employee.link_by_username`. Set in the machine
-          face for the reason `--font-mono` exists: it is a string that gets
-          copied and compared character by character against a directory, and a
-          letter mistaken for another one here is a sign-in that silently
-          matches nobody.{% endcomment %}
-          <td class="people-username">{{ row.employee.username }}</td>
-          <td class="pattern">
-            {% comment %}The seven days as a strip, so the shape of a contract
-            is readable at a glance across the whole list. A day with no hours
-            is drawn as an empty box rather than left out — the position is what
-            says which weekday it is.{% endcomment %}
-            {% for index, label, hours_value in row.employee.weekly_pattern %}
-              <span class="pattern-day{% if hours_value > 0 %} is-on{% endif %}"
-                    title="{{ label }}: {{ hours_value }}">{{ label|slice:":2" }}</span>
-            {% endfor %}
-          </td>
-          <td class="numeric">{{ row.weekly_hours }}</td>
-          <td class="numeric">{{ row.working_days }}</td>
-          <td class="numeric">
-            <span{% if row.is_override %} class="is-override" title="{% translate 'Set by hand on the contract, not worked out from the working days.' %}"{% endif %}>
-              {{ row.leave_days }}
-            </span>
-            {% for grant, days in row.special %}
-              <span class="pill pill--small" title="{{ grant.leave_type.name }}">+{{ days }}</span>
-            {% endfor %}
-          </td>
-          {% comment %}The running hours balance, which is where an opening
-          figure carried in from a previous contract becomes visible. Signed,
-          because the sign is the whole message: "0:45" in a column headed
-          Balance does not say which way.{% endcomment %}
-          <td class="numeric">
-            <span class="{% if row.running.total < 0 %}is-short{% elif row.running.total > 0 %}is-over{% endif %}"
-                  {% if row.running.opening %}title="{% blocktranslate with opening=row.running.opening|hhmm_signed %}Includes {{ opening }} brought from a previous contract.{% endblocktranslate %}"{% endif %}>
-              {{ row.running.total|hhmm_signed }}
-            </span>
-          </td>
-          {% comment %}**Whether a login has arrived, and only the name when it
-          is a different one.** Repeating the account's username beside the
-          contract's is printing one string twice for everybody, which is what
-          made this column read as an accident — so where the two agree the
-          column says "linked" and where they differ it says what the difference
-          *is*, which is the whole reason anybody would look at it. That second
-          case is real: somebody the directory calls `a.berger` under a contract
-          typed as `anna.berger`, linked by hand on the contract page.
-          {% endcomment %}
-          <td>
-            {% if row.employee.user %}
-              {% if row.employee.user.get_username == row.employee.username %}
-                <span class="pill pill--pine" title="{% translate 'They have signed in, and the account matches the sign-in name on the contract.' %}">{% translate "linked" %}</span>
-              {% else %}
-                {% comment %}`--amber` is this app's "a value that is not what
-                the rule would have produced" — the colour an overridden break
-                wears — and that is exactly what a link between two different
-                names is. Not `--gold`, which means "the one currently
-                selected", and not `--danger`: a directory that calls somebody
-                something else is ordinary, and only needs to be visible.
-                {% endcomment %}
-                <span class="pill pill--attention" title="{% blocktranslate with account=row.employee.user.get_username contract=row.employee.username %}Signed in as {{ account }} — not the {{ contract }} this contract is matched on.{% endblocktranslate %}">{{ row.employee.user.get_username|truncatechars:18 }}</span>
+      </div>
+      <span class="toolbar-spacer"></span>
+      {% include "_people_filter.html" %}
+      <a class="button button--secondary" href="{% url 'employees:divisions' %}">{% icon "users" %}{% translate "Divisions" %}</a>
+      <a class="button" href="{% url 'employees:add' %}">{% icon "plus" %}{% translate "Add someone" %}</a>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="table-scroll">
+        <table class="data-table people-table" data-people-table>
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Name" %}</th>
+              <th scope="col">{% translate "Working week" %}{% include "_tip.html" with label=_("Working week") text=_("The days the contract gives hours to, and the hours a week.") %}</th>
+              {% blocktranslate with days=settings.full_time_days_per_week leave=settings.full_time_leave_days asvar leave_tip %}Days off in a full year of this contract. A week of {{ days }} days carries {{ leave }} days; everybody gets that share, by the days they work.{% endblocktranslate %}
+              <th scope="col">{% translate "Leave a year" %}{% include "_tip.html" with label=_("Leave a year") text=leave_tip %}</th>
+              <th scope="col" class="numeric">{% translate "Running balance" %}{% include "_tip.html" with label=_("Running balance") text=_("Hours worked minus hours due since they started. Plus means they are owed time.") %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              {% if has_divisions %}
+                {% ifchanged row.employee.division_id %}
+                  <tr class="group-row" data-people-group>
+                    <th scope="colgroup" colspan="5">{% if row.employee.division %}{{ row.employee.division.name }}{% else %}{% translate "Without a division" %}{% endif %}</th>
+                  </tr>
+                {% endifchanged %}
               {% endif %}
-            {% else %}
-              <span class="hint" title="{% translate 'Nobody has signed in with this name yet. That is ordinary — the link is made by itself at the first sign-in.' %}">{% translate "not yet" %}</span>
-            {% endif %}
-          </td>
-          <td class="people-actions">
-            <div class="people-actions-group">
-              <a class="link-button" href="{% url 'employees:edit' row.employee.pk %}">{% translate "Contract" %}</a>
-              <a class="link-button" href="{% url 'employees:leave' row.employee.pk %}">{% translate "Leave" %}</a>
-              <a class="link-button" href="{% url 'timesheets:employee' row.employee.pk %}">{% translate "Timesheet" %}</a>
-            </div>
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="9" class="hint">{% translate "Nobody has been added yet." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+              <tr{% if not row.employee.is_active %} class="is-off" data-left{% endif %} data-people-row data-person-row="{{ row.employee.pk }}" data-name="{{ row.employee.full_name|lower }} {{ row.employee.username }}">
+                <th scope="row">
+                  <span class="people-name">{{ row.employee.full_name }}</span>
+                  {% if row.employee.is_manager %}<span class="pill pill--pine">{% icon "user" %}{% translate "manager" %}</span>{% endif %}
+                  {% if not row.employee.is_active %}<span class="pill pill--off">{% translate "left" %}</span>{% endif %}
+                  {% comment %}**The sign-in name and whether anybody has signed in
+                  with it are one line under the name.** The name on the contract is
+                  what an arriving token is matched against, so it is in the
+                  machine face; the state beside it says whether that has happened.
+                  Where the account has another name than the contract, that name
+                  is printed, because that is the one case the line exists for.{% endcomment %}
+                  <span class="people-signin">
+                    <span class="people-username">{{ row.employee.username }}</span>
+                    {% if row.employee.user %}
+                      {% if row.employee.user.get_username == row.employee.username %}
+                        <span class="people-link people-link--ok">{% icon "check" %}{% translate "linked" %}</span>
+                      {% else %}
+                        <span class="pill pill--attention">{% icon "triangle-alert" %}{% blocktranslate with account=row.employee.user.get_username|truncatechars:18 %}Account {{ account }}{% endblocktranslate %}</span>
+                      {% endif %}
+                    {% else %}
+                      <span class="people-link">{% translate "No account yet" %}</span>
+                    {% endif %}
+                  </span>
+                </th>
+                <td>
+                  <span class="people-week">
+                    <span class="people-strip" aria-hidden="true">{% for index, label, hours_value in row.employee.weekly_pattern %}<span class="people-strip-day{% if hours_value > 0 %} is-on{% endif %}">{{ label|slice:":2" }}</span>{% endfor %}</span>
+                    <span class="people-hours">{{ row.weekly_minutes|hhmm }}</span>
+                    <span class="sr-only">{% blocktranslate count counter=row.working_days %}{{ counter }} working day{% plural %}{{ counter }} working days{% endblocktranslate %}</span>
+                  </span>
+                </td>
+                <td class="people-leave">
+                  <span class="people-leave-days">{{ row.leave_days }}</span>{% if row.is_override %}<span class="people-override">{% icon "pencil" %}<span class="sr-only">{% translate "Set by hand on the contract" %}</span></span>{% endif %}
+                  {% for grant, days in row.special %}
+                    <span class="pill pill--special pill--small">+{{ days }} {{ grant.leave_type.name|truncatechars:16 }}</span>
+                  {% endfor %}
+                </td>
+                <td class="numeric">
+                  <span class="saldo{% if row.running.total < 0 %} saldo--short{% elif row.running.total > 0 %} saldo--over{% endif %}">{{ row.running.total|hhmm_signed }}</span>
+                </td>
+                <td class="people-actions">
+                  <a class="button button--quiet button--small" href="{% url 'employees:edit' row.employee.pk %}">{% translate "Contract" %}</a>
+                  <a class="button button--quiet button--small" href="{% url 'employees:leave' row.employee.pk %}">{% translate "Leave" %}</a>
+                  <a class="button button--quiet button--small" href="{% url 'timesheets:employee' row.employee.pk %}">{% translate "Timesheet" %}</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="hint people-nomatch" data-people-nomatch hidden>{% translate "Nobody matches that." %}</p>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/people_filter.js' %}"></script>
+  <script src="{% static 'js/employee_list.js' %}"></script>
 {% endblock %}

@@ -399,6 +399,17 @@ class TestEveryPageOfSomebodysContractRenders:
             assert manager_client.get(url).status_code == 200
 
 
+def test_every_control_in_the_grants_table_has_a_name():
+    """The grants are a table whose labels are its column headers, which a
+    screen reader does not read for a control; axe reported the type and the
+    days without a name."""
+    from apps.employees.forms import SpecialLeaveGrantForm
+
+    form = SpecialLeaveGrantForm()
+    for name in ("leave_type", "days_override", "override_reason"):
+        assert form.fields[name].widget.attrs.get("aria-label"), name
+
+
 def test_the_people_list_says_which_username_is_which(manager_client, anna, org):
     """The two columns that both held a name, and the row where they differ.
 

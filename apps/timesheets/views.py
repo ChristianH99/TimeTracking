@@ -23,6 +23,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -44,7 +45,7 @@ from apps.timesheets.forms import DayForm, SegmentFormSet
 from apps.timesheets.hours import contracted_minutes
 from apps.timesheets.templatetags.hours import hhmm, hhmm_signed
 from apps.timesheets.models import (
-    DayLock, DayRecord, EntrySource, assert_unlocked,
+    DayLock, DayRecord, EntrySource, LimitAcceptance, assert_unlocked,
 )
 from apps.timesheets.zones import local_today, zone_for
 
@@ -53,8 +54,8 @@ from apps.timesheets.zones import local_today, zone_for
 # came through, because it is the same fact — and because a lock explained four
 # different ways is one nobody trusts.
 LOCKED_MESSAGE = _(
-    "%(date)s is locked and cannot be changed. Ask a manager to unlock that day — "
-    "locking a month is how the hours in it are signed off."
+    "%(date)s is locked, so it cannot be changed. Ask your manager to unlock "
+    "the day."
 )
 
 
@@ -62,8 +63,8 @@ LOCKED_MESSAGE = _(
 # day is finished and a manager can reopen it, a future one is not yet and
 # nobody can do anything but wait.
 FUTURE_MESSAGE = _(
-    "%(date)s has not happened yet, so there are no hours to record for it. A "
-    "status — time off, sickness — can be set for a future day; hours cannot."
+    "%(date)s is still to come. You can enter times from that day on. An "
+    "absence can be entered in advance."
 )
 
 
@@ -249,9 +250,17 @@ def _day_row(employee, day, facts, settings, rules, today=None):
     # has to be recordable, because the record is the only evidence it happened.
     # The previous date comes out of the same `records` dict, which is fetched
     # one day wider than the window for exactly this.
+    #
+    # **Judged on the recorded times, never on a correction.** A correction is
+    # not a booking (see `DayRecord.correction_minutes`): nobody knows whether
+    # the half hour it adds was worked in one stretch, on this day, or at all,
+    # so it cannot be what makes a day "more than 8 hours". The bookings after
+    # the break are what somebody demonstrably stood through. That cuts both
+    # ways: a ten-hour day stays flagged when a correction takes time off it.
+    recorded = worked - record.correction_minutes if worked is not None else None
     limit_flags = limits.for_day(
         record, records.get(day - dt.timedelta(days=1)),
-        zone_for(employee), worked,
+        zone_for(employee), recorded,
     )
 
     status_pending_note = ""
@@ -512,7 +521,7 @@ def _status_pair(kind, label, special=""):
     split into "whole" and "half" sections is a list somebody has to scroll to
     the bottom of to find that Urlaub is offered twice.
     """
-    half_label = _("%(status)s (half day)") % {"status": label}
+    half_label = _("%(status)s, half day") % {"status": label}
     return [
         {
             "value": status_value(kind, special),
@@ -672,7 +681,11 @@ def home(request):
     """
     employee = Employee.for_user(request.user)
     if employee is not None:
-        return redirect("timesheets:mine")
+        # The query string goes along, so /?month=2026-10 opens October: a
+        # bookmark or a shared link means the month it names.
+        target = reverse("timesheets:mine")
+        query = request.GET.urlencode()
+        return redirect(f"{target}?{query}" if query else target)
 
     context = {"no_contract": True}
 
@@ -763,7 +776,7 @@ def _offer_statuses(rows, options, special_options, acts_as_manager):
         absence = row["absence"]
         row["status_choices"] = options
         row["status_special_choices"] = special_options
-        row["status_clear_label"] = _("Nothing — an ordinary working day")
+        row["status_clear_label"] = _("No absence")
         row["status_refusal"] = ""
         offer = "all"
         if not row["can_set_status"]:
@@ -862,7 +875,50 @@ def _month_context(request, employee):
     # version that stays right as the times change. `hours.js` carries the four
     # lines and a test holds the two implementations to the same answers.
     context["break_rules_json"] = _break_rules_json(settings, rules)
+    # Presentation only, from figures `_day_row` already decided. The Times
+    # cell shows a day as In/Out pairs; two of them fit, the rest are counted.
+    for row in context["rows"]:
+        row["pairs"] = _pairs(row["bookings"])
+        row["hidden_pairs"] = max(0, len(row["pairs"]) - PAIRS_SHOWN)
+    context["pairs_shown"] = f":{PAIRS_SHOWN}"
+    # The days the working time law flags, listed above the table with their
+    # sentences so they are read without scanning thirty-one rows.
+    # Less the ones this reader has accepted, while the day still says exactly
+    # what was accepted; the map goes to the script so a repaint after a save
+    # leaves out the same ones.
+    first = context["rows"][0]["date"] if context["rows"] else None
+    accepted = _accepted_limits(request, employee, first)
+    context["limit_rows"] = [
+        row for row in context["rows"]
+        if row["limit_level"] and accepted.get(row["date"].isoformat()) != row["limit_note"]
+    ]
+    context["accepted_limits"] = accepted
+    # Whether "days without times" means anything here: a month entirely in
+    # the future or entirely locked has nothing to answer.
+    context["can_enter"] = any(row["can_edit_hours"] for row in context["rows"])
     return context
+
+
+# Two pairs fit the Times cell without the row growing: BOOKINGS_SHOWN punches.
+PAIRS_SHOWN = BOOKINGS_SHOWN // 2
+
+
+def _pairs(bookings):
+    """``[{"kind": "in", "time": …}, …]`` → ``[{"start": "08:00", "end": "12:30"|None}]``.
+
+    The display half of what ``apps.timesheets.bookings`` does for saving. A
+    stored day always alternates, so this never has to refuse anything: an
+    "in" opens a pair and the next "out" closes it, and a trailing "in" is the
+    shift still running.
+    """
+    pairs = []
+    for booking in bookings:
+        text = booking["time"].strftime("%H:%M")
+        if booking["kind"] == "in":
+            pairs.append({"start": text, "end": None})
+        elif pairs and pairs[-1]["end"] is None:
+            pairs[-1]["end"] = text
+    return pairs
 
 
 @login_required
@@ -926,6 +982,7 @@ def team(request):
     people = list(
         Employee.objects.filter(is_active=True).prefetch_related("contract_periods")
     )
+    this_month = month_start(dt.date.today())
     rows = []
     for employee in people:
         balance = Balance(employee, year, settings=settings)
@@ -939,12 +996,34 @@ def team(request):
             # total: "three requests" at the top of a page is a number nobody
             # can act on until they know whose.
             "waiting": employee.absences.filter(status__in=UNDECIDED).count(),
+            # Rostered days of this month, up to today, with no answer yet: the
+            # same count the month-end page and the person's own month show,
+            # because it is the same `_day_row` underneath.
+            "awaiting": _month_summary(employee, this_month, settings)["awaiting"],
         })
+
+    # **Last month, if it is not closed yet.** The one periodic act this page can
+    # remind a manager of: a month nobody has locked is a month whose figures
+    # can still move. Counted the way the month-end page counts it, a day at a
+    # time, so "not locked" here and "open" there are the same answer.
+    last_month = month_shift(this_month, -1)
+    last_days = (month_end(last_month) - last_month).days + 1
+    locked = {}
+    for employee_id in DayLock.objects.filter(
+        employee__in=people, date__gte=last_month, date__lte=month_end(last_month),
+    ).values_list("employee_id", flat=True):
+        locked[employee_id] = locked.get(employee_id, 0) + 1
 
     return render(request, "timesheets/team.html", {
         "year": year,
         "rows": rows,
         "settings": settings,
+        "waiting_total": sum(row["waiting"] for row in rows),
+        "awaiting_people": sum(1 for row in rows if row["awaiting"]),
+        "last_month": last_month,
+        "last_month_open": sum(
+            1 for person in people if locked.get(person.pk, 0) < last_days
+        ),
     })
 
 
@@ -981,7 +1060,12 @@ def clock(request, pk):
         # like anything else, and a lock with an exception nobody documented is
         # not a lock.
         assert_unlocked(employee, local_today(zone_for(employee)))
-        if clocking.open_stretch(employee) is None:
+        if request.POST.get("discard") and clocking.open_stretch(employee) is not None:
+            segment = clocking.discard(employee, by=request.user)
+            messages.success(request, _("The clock in at %(time)s was deleted.") % {
+                "time": segment.start.strftime("%H:%M"),
+            })
+        elif clocking.open_stretch(employee) is None:
             segment = clocking.start(employee, by=request.user)
             messages.success(request, _("Started at %(time)s.") % {
                 "time": segment.start.strftime("%H:%M"),
@@ -1173,6 +1257,13 @@ def confirm_day(request, pk, date):
     except ValueError as error:
         raise Http404 from error
 
+    # **The timesheet's Bestätigen posts here with fetch** and repaints from the
+    # month it gets back, exactly as a save does (save_day). The same checks in
+    # the same order; only the answer's shape differs. A plain form post still
+    # gets a message and a redirect.
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return _confirm_day_json(request, employee, the_date)
+
     if DayLock.is_locked(employee, the_date):
         messages.error(request, LOCKED_MESSAGE % {
             "date": the_date.strftime("%d.%m.%Y"),
@@ -1203,6 +1294,111 @@ def confirm_day(request, pk, date):
         "hours": _hours_label(record.worked_minutes, request.user),
     })
     return redirect(_month_url(request, employee, the_date))
+
+
+def _accepted_limits(request, employee, first):
+    """``{"YYYY-MM-DD": sentence}`` this reader has accepted in the month."""
+    if first is None:
+        return {}
+    first = month_start(first)
+    last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+    return {
+        day.isoformat(): note
+        for day, note in LimitAcceptance.for_reader(employee, request.user, first, last).items()
+    }
+
+
+@login_required
+@require_POST
+def accept_limits(request, pk):
+    """Accept the working time warnings on the dates posted, for this reader.
+
+    The sentence stored is the one the server says for that day now, never
+    one the browser sent, so what was accepted is what the page showed. A date
+    with no warning is skipped. Nothing about the day changes: the mark stays
+    on its row and no figure reads this. Answers with what this reader has
+    accepted in the month, for the list above the table.
+    """
+    employee = get_object_or_404(Employee, pk=pk)
+    if not own_or_manager(request, employee):
+        raise Http404
+    try:
+        dates = sorted({dt.date.fromisoformat(raw) for raw in request.POST.getlist("date")})
+    except ValueError:
+        return JsonResponse({"ok": False}, status=400)
+    if not dates:
+        return JsonResponse({"ok": False}, status=400)
+    settings = OrgSettings.current()
+    months = {}
+    for day in dates:
+        first = month_start(day)
+        if first not in months:
+            months[first] = {
+                row["date"]: row for row in build_month(employee, first, settings)["rows"]
+            }
+        row = months[first].get(day)
+        if row and row["limit_level"]:
+            LimitAcceptance.objects.update_or_create(
+                employee=employee, date=day, accepted_by=request.user,
+                defaults={"note": row["limit_note"]},
+            )
+    return JsonResponse({
+        "ok": True,
+        "accepted_limits": _accepted_limits(request, employee, dates[0]),
+    })
+
+
+def _clock_html(request, back):
+    """The topbar clock as it stands after this save.
+
+    The day editor can delete a running stretch, or leave an In with no Out,
+    and the bar was drawn when the page loaded; without this it kept ticking
+    a shift that no longer existed. Rendered for whoever is signed in, from
+    the same context processor as every page, so it cannot disagree with them.
+    ``back`` is where a press returns to: the path of *this* request is the
+    save route, which answers only to a POST.
+    """
+    from django.template.loader import render_to_string
+
+    return render_to_string("_clock.html", {"clock_next": back}, request=request)
+
+
+def _confirm_day_json(request, employee, the_date):
+    """Confirm one day as rostered and answer with the month, for the page.
+
+    ``DayRecord.from_shifts`` is the one door: it copies the roster in, sets the
+    source to "confirmed as rostered", works out the break and records when and
+    by whom it was confirmed. Refused, with the reason as text, on a locked day,
+    a day still to come, a day with times already on it (Bestätigen is only
+    offered on an empty day, and replacing somebody's own times with the roster
+    is not what the button says), and a day with nothing rostered.
+    """
+    refuse = lambda text: JsonResponse({"ok": False, "error": text}, status=400)  # noqa: E731
+    if DayLock.is_locked(employee, the_date):
+        return refuse(LOCKED_MESSAGE % {"date": the_date.strftime("%d.%m.%Y")})
+    if the_date > dt.date.today():
+        return refuse(FUTURE_MESSAGE % {"date": the_date.strftime("%d.%m.%Y")})
+    existing = DayRecord.objects.filter(employee=employee, date=the_date).first()
+    if existing is not None and existing.segments.exists():
+        return refuse(_(
+            "%(date)s already has times. Open the day to change them."
+        ) % {"date": the_date.strftime("%d.%m.%Y")})
+    shifts = planned_spans(employee, the_date, the_date).get(the_date, [])
+    if not shifts:
+        return refuse(_(
+            "There is nothing rostered on %(date)s. Enter the times instead."
+        ) % {"date": the_date.strftime("%d.%m.%Y")})
+    settings = OrgSettings.current()
+    rules = list(settings.break_rules.all()) if settings.is_stored else None
+    DayRecord.from_shifts(
+        employee, the_date, shifts, by=request.user, settings=settings, rules=rules,
+    )
+    return JsonResponse({
+        "ok": True,
+        "month": _month_payload(employee, month_start(the_date), settings),
+        "clock": _clock_html(request, _month_url(request, employee, the_date)),
+        "accepted_limits": _accepted_limits(request, employee, month_start(the_date)),
+    })
 
 
 # --------------------------------------------------------------------------
@@ -1393,10 +1589,21 @@ def _month_payload(employee, first, settings=None):
     It costs what rendering the month cost: the same four queries.
     """
     month = build_month(employee, first, settings)
+    for row in month["rows"]:
+        row["pairs"] = _pairs(row["bookings"])
+        row["hidden_pairs"] = max(0, len(row["pairs"]) - PAIRS_SHOWN)
     return {
         "rows": [
             {
                 "date": row["date"].isoformat(),
+                # **The cells the save changed, rendered by the partials the page
+                # itself is drawn with** (templates/timesheets/_*_cell.html). The
+                # browser puts them in place as they are. A second copy of this
+                # markup in JavaScript would be a second answer to "what does a
+                # day with a typed break look like", and the day the two
+                # disagreed the page would look different after a save than
+                # after a reload. Escaped by the template like any page.
+                "cells": _row_cells(row),
                 "bookings": [
                     {"kind": booking["kind"], "time": booking["time"].strftime("%H:%M")}
                     for booking in row["bookings"]
@@ -1428,6 +1635,13 @@ def _month_payload(employee, first, settings=None):
                 "running_minutes": row["running_saldo"],
                 "is_running": row["is_running"],
                 "differs_from_roster": row["differs_from_roster"],
+                # Whether the day still waits for an answer: the page counts
+                # these above the table and the count has to follow a save.
+                "awaiting": row["awaiting"],
+                # Locked, or not yet happened: whether the Times cell may offer
+                # its buttons after a repaint.
+                "can_edit_hours": row["can_edit_hours"],
+                "has_record": row["record"] is not None,
                 # **The whole column, not only the edited row.** A day's hours
                 # decide the *next* day's rest period, so shortening Tuesday
                 # settles a flag on Wednesday — a reply carrying one row would
@@ -1456,6 +1670,26 @@ def _month_payload(employee, first, settings=None):
             "cautions": month["limit_cautions"],
         },
     }
+
+
+_ROW_CELLS = {
+    "times": "timesheets/_times_cell.html",
+    "extra": "timesheets/_extra_cell.html",
+    "break": "timesheets/_break_cell.html",
+    "correction": "timesheets/_correction_cell.html",
+    "worked": "timesheets/_worked_cell.html",
+}
+
+
+def _row_cells(row):
+    """One row's redrawn cells, as HTML from the page's own partials."""
+    context = {"row": row, "pairs_shown": f":{PAIRS_SHOWN}"}
+    cells = {name: render_to_string(path, context) for name, path in _ROW_CELLS.items()}
+    cells["diff"] = render_to_string("timesheets/_saldo.html", {"value": row["saldo"]})
+    cells["balance"] = render_to_string(
+        "timesheets/_saldo.html", {"value": row["running_saldo"]},
+    )
+    return cells
 
 
 @login_required
@@ -1513,7 +1747,7 @@ def set_status(request, pk, date):
         if existing.start_date != existing.end_date:
             messages.error(request, _(
                 "That absence runs from %(from)s to %(to)s. Change it where it was "
-                "booked — taking one day out of a range from here would have to split "
+                "booked: taking one day out of a range from here would have to split "
                 "it, and a split nobody asked for is worse than an extra click."
             ) % {
                 "from": existing.start_date.strftime("%d.%m.%Y"),
@@ -1535,7 +1769,7 @@ def set_status(request, pk, date):
         if kind:
             messages.error(request, _(
                 "%(date)s is already booked and approved. Ask for that to be cancelled "
-                "first — this cell cannot swap one for another."
+                "first: this cell cannot swap one for another."
             ) % {"date": the_date.strftime("%d.%m.%Y")})
             return redirect(back)
         if existing.status == RequestStatus.CANCELLING:
@@ -1589,12 +1823,15 @@ def set_status(request, pk, date):
             # would still have withdrawn the one that was there, so a mistyped
             # correction would silently clear the day.
             transaction.set_rollback(True)
-            messages.error(request, _("%(date)s could not be saved: %(why)s") % {
+            from apps.absences.views import with_clash_link
+            messages.error(request, with_clash_link(request, form, _(
+                "%(date)s could not be saved: %(why)s"
+            ) % {
                 "date": the_date.strftime("%d.%m.%Y"),
                 "why": " ".join(
                     message for errors in form.errors.values() for message in errors
                 ),
-            })
+            }))
             return redirect(back)
 
         absence = form.save(commit=False)
@@ -1606,12 +1843,20 @@ def set_status(request, pk, date):
             absence.status = RequestStatus.REQUESTED
         absence.save()
 
-    messages.success(request, _("%(date)s was recorded as %(status)s.") % {
+    # Said as what it is: a request until somebody decides it, sickness too.
+    # "Recorded" read as final beside a label marked as waiting.
+    if absence.status == RequestStatus.REQUESTED:
+        done = _("%(status)s on %(date)s is requested and waits for a decision.")
+    else:
+        done = _("%(date)s was recorded as %(status)s.")
+    messages.success(request, done % {
         "date": the_date.strftime("%d.%m.%Y"),
         "status": absence.special_type.name if (
             absence.kind == AbsenceKind.SPECIAL and absence.special_type
         ) else absence.get_kind_display(),
     })
+    from apps.absences.views import warn_about_times
+    warn_about_times(request, absence)
     return redirect(back)
 
 
@@ -1681,8 +1926,8 @@ def save_day(request, pk, date):
             )
             if len(open_days) > 1:
                 raise _DayRejected(date, _(
-                    "There is more than one day with a coming and no going — %(dates)s. "
-                    "Only one stretch can be left open at a time, or Stop has no way "
+                    "There is more than one day with an In and no Out: %(dates)s. "
+                    "Only one stretch can be left open at a time, or Clock out has no way "
                     "of knowing which one it ended."
                 ) % {"dates": ", ".join(d.strftime("%d.%m.") for d in sorted(open_days))})
     except _DayRejected as rejected:
@@ -1691,6 +1936,8 @@ def save_day(request, pk, date):
     return JsonResponse({
         "ok": True,
         "month": _month_payload(employee, month_start(the_date), settings),
+        "clock": _clock_html(request, _month_url(request, employee, the_date)),
+        "accepted_limits": _accepted_limits(request, employee, month_start(the_date)),
     })
 
 
@@ -1764,7 +2011,7 @@ def month_end_page(request):
     record_view(request, note=f"month-end {first:%Y-%m}")
     people = [
         _month_summary(employee, first, settings)
-        for employee in Employee.objects.filter(is_active=True)
+        for employee in Employee.objects.filter(is_active=True).select_related("division")
     ]
     return render(request, "timesheets/month_end.html", {
         "month": first,
@@ -1776,6 +2023,13 @@ def month_end_page(request):
         "this_month": month_start(dt.date.today()),
         "locked_people": sum(1 for row in people if row["is_locked"]),
         "waiting_total": sum(row["waiting"] for row in people),
+        "awaiting_total": sum(row["awaiting"] for row in people),
+        # One tick per division in the people filter, as on Who is off.
+        "divisions": sorted(
+            {row["employee"].division for row in people
+             if row["employee"].division is not None},
+            key=lambda division: division.name,
+        ),
     })
 
 
@@ -1829,7 +2083,7 @@ def lock_month(request):
     if blocked:
         messages.error(request, _(
             "%(names)s still have time off waiting for a decision in that month. "
-            "Decide it first — approving it afterwards would change hours the month "
+            "Decide it first: approving it afterwards would change hours the month "
             "had already been signed off on."
         ) % {"names": ", ".join(person.full_name for person in blocked)})
         return redirect(f"{reverse('timesheets:month-end')}?month={first:%Y-%m}")
@@ -1930,7 +2184,9 @@ def _export_response(request, employee, kind):
 
     first, last = _export_range(request)
     rows = export.rows_for(employee, first, last)
-    span = f"{first:%d.%m.%Y}–{last:%d.%m.%Y}"
+    span = _("%(start)s to %(end)s") % {
+        "start": first.strftime("%d.%m.%Y"), "end": last.strftime("%d.%m.%Y"),
+    }
 
     # **Recorded before the file is built, not after.** An export that fell over
     # half way through has still put the data in front of somebody, and a trail
@@ -2017,10 +2273,9 @@ def export_run(request):
 
     if not who:
         if kind == "pdf":
+            # A printout is the copy somebody is handed, so it is one person.
             messages.error(request, _(
-                "A printable sheet is one person at a time — it is the copy somebody "
-                "is handed, and eleven of them stapled together cannot be handed to "
-                "any one of them. Choose a person, or take the spreadsheet."
+                "A PDF is one person at a time. Choose a person, or take the spreadsheet."
             ))
             return redirect(f"{reverse('timesheets:export-page')}?{request.GET.urlencode()}")
         return export_everybody(request)
@@ -2044,7 +2299,9 @@ def export_everybody(request):
 
     first, last = _export_range(request)
     people = list(Employee.objects.filter(is_active=True).order_by("last_name", "first_name"))
-    span = f"{first:%d.%m.%Y}–{last:%d.%m.%Y}"
+    span = _("%(start)s to %(end)s") % {
+        "start": first.strftime("%d.%m.%Y"), "end": last.strftime("%d.%m.%Y"),
+    }
     record_export(request, note=_("everybody") + f" · CSV {span} ({len(people)})")
 
     out = io.StringIO()

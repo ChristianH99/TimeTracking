@@ -1,181 +1,283 @@
-/* The Time off year: the calendar's day pop-up, and the extra-off-days one.
+/* Time off: the year's day dialog, opened from a square or from the buttons at
+ * the top of the page.
  *
- * **The squares are the only representation of the year.** There is no array of
- * days here and no JSON payload beside the grid — every square already carries
- * what it is on data attributes the server wrote, and the pop-up is filled from
- * the square that was clicked. Two representations of one year is the bug where
- * the picture and the booking disagree, and the first one to disagree looks
- * like a save that did not take.
+ * **The squares are the only representation of the year.** Every square
+ * carries what it is on data attributes the server wrote, and the dialog is
+ * filled from the square that was pressed. There is no second copy of the year
+ * here to disagree with the grid.
  *
- * **This file writes no text.** Every sentence the dialogs say is rendered by
- * the template, in the page's own catalogue, and shown or hidden from here —
- * which is the same choice monthpicker.js makes about month names. A script
- * that assembles prose out of fragments is a script whose German nobody can
- * read in one piece.
+ * **This file writes no text.** Every sentence and every button label is
+ * rendered by the template and shown or hidden from here, so the German stays
+ * in one catalogue and reads as prose.
  */
 (function () {
   const grid = document.querySelector("[data-year-calendar]");
   const modal = document.querySelector("[data-book-modal]");
   if (!grid || !modal) return;
 
-  const controller = window.modalController(modal);
+  // Closing the dialog lets go of the days it was opened on, so the next tap
+  // on the calendar starts a new range.
+  const controller = window.modalController(modal, { onClose: () => clearPick() });
+  const q = (selector) => modal.querySelector(selector);
 
-  const title = modal.querySelector("[data-book-title]");
-  const existing = modal.querySelector("[data-book-existing]");
-  const fresh = modal.querySelector("[data-book-new]");
-
-  const what = modal.querySelector("[data-book-what]");
-  const when = modal.querySelector("[data-book-when]");
-  const state = modal.querySelector("[data-book-state]");
-  const halfPill = modal.querySelector("[data-book-half]");
-  const groupNote = modal.querySelector("[data-book-group]");
-
-  const cancelForm = modal.querySelector("[data-book-cancel-form]");
-  const withdraw = modal.querySelector("[data-book-withdraw]");
-  const ask = modal.querySelector("[data-book-ask]");
+  const title = q("[data-book-title]");
+  const existing = q("[data-book-existing]");
+  const fresh = q("[data-book-new]");
+  const cancelForm = q("[data-book-cancel-form]");
+  const withdraw = q("[data-book-withdraw]");
+  const ask = q("[data-book-ask]");
   const notes = {
-    withdraw: modal.querySelector("[data-book-note-withdraw]"),
-    ask: modal.querySelector("[data-book-note-ask]"),
-    "": modal.querySelector("[data-book-note-waiting]"),
+    withdraw: q("[data-book-note-withdraw]"),
+    ask: q("[data-book-note-ask]"),
+    "": q("[data-book-note-waiting]"),
   };
+  const start = q("[data-book-start]");
+  const end = q("[data-book-end]");
+  const halfDay = q("[data-book-halfday]");
+  const note = q("[data-book-note]");
+  const noteField = q("[data-book-note-field]");
+  const special = q("[data-book-special]");
 
-  const start = modal.querySelector("[data-book-start]");
-  const end = modal.querySelector("[data-book-end]");
-  const halfDay = modal.querySelector("[data-book-halfday]");
-  const note = modal.querySelector("[data-book-note]");
-  const noteField = modal.querySelector("[data-book-note-field]");
-  const hints = {
-    holiday: modal.querySelector("[data-book-hint-holiday]"),
-    overtime: modal.querySelector("[data-book-hint-overtime]"),
-    sick: modal.querySelector("[data-book-hint-sick]"),
-  };
-
-  /* A half day is one date and only one date, refused on a range by the model
-   * and by both forms. Offering the box and then refusing it is a worse answer
-   * than not offering it: the message would arrive after a reload, about a
-   * checkbox that is no longer on screen. Unticked as well as disabled — a
-   * ticked-and-disabled box still looks answered. */
-  function syncHalf(from, to, box) {
-    const single = Boolean(from.value) && from.value === to.value;
-    if (!single) box.checked = false;
-    box.disabled = !single;
+  /* A half day is one date only (the model and both forms refuse it on a
+     range). Offered only while the two dates agree, and unticked as well as
+     disabled when they do not, so it never looks answered. */
+  function syncHalf() {
+    const single = Boolean(start.value) && start.value === end.value;
+    if (!single) halfDay.checked = false;
+    halfDay.disabled = !single;
   }
 
-  /* Sickness records dates and nothing else. The note is not merely optional
-   * here — it is the box a diagnosis would end up in, and this app holds no
-   * health data at all. Cleared as well as hidden, so a note typed against a
-   * holiday and then switched to sick is not posted anyway. */
-  function syncKind() {
+  function kind() {
     const chosen = modal.querySelector("[data-book-kind]:checked");
-    const kind = chosen ? chosen.value : "holiday";
-    Object.keys(hints).forEach((name) => {
-      if (hints[name]) hints[name].hidden = name !== kind;
+    return chosen ? chosen.value : "holiday";
+  }
+
+  /* The hint, the button label and the fields that belong to the kind chosen.
+     Sickness has no note at all: the note box is where a diagnosis would end
+     up, and this app holds no health data. Cleared as well as hidden. */
+  function syncKind() {
+    const current = kind();
+    modal.querySelectorAll("[data-book-hint]").forEach((hint) => {
+      hint.hidden = hint.dataset.bookHint !== current;
     });
-    const sick = kind === "sick";
-    if (sick) note.value = "";
-    noteField.hidden = sick;
+    modal.querySelectorAll("[data-book-submit-for]").forEach((label) => {
+      label.hidden = label.dataset.bookSubmitFor !== current;
+    });
+    if (current === "sick") note.value = "";
+    noteField.hidden = current === "sick";
+    if (special) {
+      special.hidden = current !== "special";
+      special.querySelector("select").disabled = current !== "special";
+    }
   }
 
   function openExisting(day) {
-    what.textContent = day.dataset.what || "";
-    when.textContent = day.dataset.when || "";
-    state.textContent = day.dataset.state || "";
-    halfPill.hidden = day.dataset.half !== "1";
-    // A booking of several days is one row and one thing to take back, so the
-    // dialog says so before the button that does it.
-    groupNote.hidden = day.dataset.group !== "1";
-
+    q("[data-book-what]").textContent = day.dataset.what || "";
+    q("[data-book-when]").textContent = day.dataset.when || "";
+    q("[data-book-state]").textContent = day.dataset.state || "";
+    q("[data-book-half]").hidden = day.dataset.half !== "1";
+    q("[data-book-group]").hidden = day.dataset.group !== "1";
     const action = day.dataset.action || "";
     withdraw.hidden = action !== "withdraw";
     ask.hidden = action !== "ask";
     Object.keys(notes).forEach((name) => {
       if (notes[name]) notes[name].hidden = name !== action;
     });
-    // Nothing to press on a cancellation already with the manager, so the form
-    // is not a form at that point — leaving it submittable would post an empty
-    // action to a view that would answer "you have already asked for that".
+    /* Nothing to press on a cancellation already asked for, so the form has
+       no action rather than one the server would refuse. */
     cancelForm.action = action
       ? grid.dataset.cancelUrl.replace("/0/", "/" + day.dataset.absence + "/")
       : "";
-
     existing.hidden = false;
     fresh.hidden = true;
   }
 
-  function openFresh(day) {
-    start.value = day.dataset.date;
-    end.value = day.dataset.date;
+  function openFresh(date, chosenKind) {
+    start.value = date;
+    end.value = date;
     note.value = "";
-    const first = modal.querySelector("[data-book-kind]");
-    if (first) first.checked = true;
+    const radio = modal.querySelector('[data-book-kind][value="' + (chosenKind || "holiday") + '"]')
+      || modal.querySelector("[data-book-kind]");
+    if (radio) radio.checked = true;
     syncKind();
-    syncHalf(start, end, halfDay);
-
+    syncHalf();
     existing.hidden = true;
     fresh.hidden = false;
+  }
+
+  /* -- choosing a range, as a date range picker does ----------------------
+     The first click marks the start. While the pointer (or the keyboard focus)
+     moves, the days from the start to it are banded. The second click fixes
+     the range and opens the dialog on it, with the range still drawn behind;
+     closing the dialog lets go of it. The same day twice is that one day. A booked day still opens
+     at once. The band is drawn on the cells, weekends and days off included,
+     because a range is every date between its ends. */
+
+  const pickBar = document.querySelector("[data-pick-bar]");
+  const cells = Array.from(grid.querySelectorAll("td[data-cell]"));
+  let anchor = null;  // the first day's button
+  let closer = null;  // the last day's button, once the range is fixed
+
+  function paint(fromDate, toDate) {
+    const lo = fromDate && toDate && toDate < fromDate ? toDate : fromDate;
+    const hi = fromDate && toDate && toDate > fromDate ? toDate : fromDate;
+    cells.forEach((cell) => {
+      const date = cell.dataset.cell;
+      const inside = Boolean(lo) && lo !== hi && date >= lo && date <= hi;
+      cell.classList.toggle("in-range", inside);
+      cell.classList.toggle("range-start", inside && date === lo);
+      cell.classList.toggle("range-end", inside && date === hi);
+    });
+  }
+
+  function mark(button, on) {
+    if (!button) return;
+    button.classList.toggle("is-picked", on);
+    if (on) button.setAttribute("aria-pressed", "true");
+    else button.removeAttribute("aria-pressed");
+  }
+
+  function ordered() {
+    if (!anchor) return [];
+    const other = closer || anchor;
+    return anchor.dataset.date <= other.dataset.date ? [anchor, other] : [other, anchor];
+  }
+
+  function rangeTitle(from, to) {
+    return grid.dataset.rangeTitle
+      .replace("%(start)s", from.dataset.short)
+      .replace("%(end)s", to.dataset.short);
+  }
+
+  /* One day is its label; a range is the two dates joined by the pattern the
+     template wrote ("%(start)s to %(end)s"). The dialog's title. */
+  function label() {
+    const [from, to] = ordered();
+    if (!from) return "";
+    return from === to ? (from.dataset.label || "") : rangeTitle(from, to);
+  }
+
+  function showBar() {
+    if (!pickBar) return;
+    // Only while the last day is still to come: once it is, the dialog says it.
+    pickBar.hidden = !anchor || Boolean(closer);
+    if (pickBar.hidden) return;
+    pickBar.querySelector("[data-pick-day]").textContent = anchor.dataset.label || "";
+  }
+
+  function clearPick() {
+    mark(anchor, false);
+    mark(closer, false);
+    anchor = null;
+    closer = null;
+    paint(null, null);
+    showBar();
+  }
+
+  function begin(day) {
+    clearPick();
+    anchor = day;
+    mark(anchor, true);
+    showBar();
+  }
+
+  function fix(day) {
+    closer = day;
+    mark(closer, true);
+    paint(anchor.dataset.date, closer.dataset.date);
+    showBar();
+    openRange();
+  }
+
+  /* The preview: from the first day to whatever cell the pointer or the
+     focus is on, while no last day is fixed yet. */
+  function preview(cell) {
+    if (!anchor || closer) return;
+    paint(anchor.dataset.date, cell ? cell.dataset.cell : null);
+  }
+
+  function openRange() {
+    const [from, to] = ordered();
+    if (!from) return;
+    title.textContent = label();
+    openFresh(from.dataset.date);
+    end.value = to.dataset.date;
+    syncHalf();
+    // After the halves are set: modalController focuses the first visible
+    // control, and one inside a hidden half is not one.
+    controller.open();
   }
 
   grid.addEventListener("click", (event) => {
     const day = event.target.closest("button[data-date]");
     if (!day) return;
-    title.textContent = day.dataset.label || "";
-    if (day.dataset.absence) openExisting(day);
-    else openFresh(day);
-    // After the halves are set, never before: modalController focuses the first
-    // control it can see, and a control inside a hidden half is not one.
-    controller.open();
+    if (day.dataset.absence) {
+      clearPick();
+      title.textContent = day.dataset.label || "";
+      openExisting(day);
+      controller.open();
+      return;
+    }
+    if (anchor && !closer) fix(day);
+    else begin(day);
+  });
+
+  grid.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const cell = event.target.closest("td[data-cell]");
+    if (cell) preview(cell);
+  });
+  grid.addEventListener("pointerleave", () => preview(null));
+  grid.addEventListener("focusin", (event) => {
+    const cell = event.target.closest("td[data-cell]");
+    if (cell) preview(cell);
+  });
+
+  if (pickBar) {
+    pickBar.querySelector("[data-pick-one]").addEventListener("click", () => {
+      if (anchor) fix(anchor);
+    });
+    pickBar.querySelector("[data-pick-cancel]").addEventListener("click", () => {
+      const day = anchor;
+      clearPick();
+      if (day) day.focus();
+    });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && anchor && modal.hidden) {
+      const day = anchor;
+      clearPick();
+      day.focus();
+    }
+  });
+
+  /* The buttons at the top of the page open the same dialog on today. */
+  document.querySelectorAll("[data-book-open]").forEach((button) => {
+    button.addEventListener("click", () => {
+      title.textContent = button.textContent.trim();
+      openFresh(grid.dataset.today, button.dataset.bookOpen);
+      controller.open();
+    });
   });
 
   [start, end].forEach((input) => {
     input.addEventListener("change", () => {
-      // The end follows the start while it would otherwise be behind it. The
-      // server refuses that pair, but a dialog that lets somebody type it and
-      // then loses the whole request to a reload has spent their time to say
-      // something it could have said by moving one box.
+      // The end follows the start rather than being left behind it, which the
+      // server would refuse after a reload.
       if (end.value && start.value && end.value < start.value) end.value = start.value;
-      syncHalf(start, end, halfDay);
+      syncHalf();
     });
   });
-  modal.querySelectorAll("[data-book-kind]").forEach((radio) => {
-    radio.addEventListener("change", syncKind);
-  });
+  modal.querySelectorAll("[data-book-kind]").forEach((radio) => radio.addEventListener("change", syncKind));
   modal.addEventListener("click", (event) => {
     if (event.target.closest("[data-book-cancel], [data-book-close]")) controller.close();
   });
 
-  /* Extra off days. Its own dialog because it asks a question none of the three
-   * on the calendar does — which entitlement the days come out of — and special
-   * leave cannot be saved without the answer. */
-  const specialModal = document.querySelector("[data-special-modal]");
-  if (!specialModal) return;
-  const specialController = window.modalController(specialModal);
-  const specialStart = specialModal.querySelector("[data-special-start]");
-  const specialEnd = specialModal.querySelector("[data-special-end]");
-  const specialHalf = specialModal.querySelector("[data-special-halfday]");
-
-  document.querySelectorAll("[data-special-open]").forEach((button) => {
-    button.addEventListener("click", () => {
-      // Today at both ends. A funeral is nearly always one date and usually a
-      // near one, and an empty pair of boxes is two more things to fill in
-      // before the dialog will accept anything at all.
-      const today = grid.dataset.today;
-      if (today && !specialStart.value) {
-        specialStart.value = today;
-        specialEnd.value = today;
-      }
-      syncHalf(specialStart, specialEnd, specialHalf);
-      specialController.open();
-    });
-  });
-  [specialStart, specialEnd].forEach((input) => {
-    input.addEventListener("change", () => {
-      if (specialEnd.value && specialStart.value && specialEnd.value < specialStart.value) {
-        specialEnd.value = specialStart.value;
-      }
-      syncHalf(specialStart, specialEnd, specialHalf);
-    });
-  });
-  specialModal.addEventListener("click", (event) => {
-    if (event.target.closest("[data-special-cancel]")) specialController.close();
+  /* A sent form says so while the page reloads, so a second press does not
+     send it twice. */
+  fresh.addEventListener("submit", () => {
+    const button = fresh.querySelector("[data-book-submit]");
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
   });
 })();

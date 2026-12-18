@@ -1,150 +1,79 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% if editing %}{% translate "Edit a range of working hours" %}{% else %}{% translate "Change the working hours" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% if editing %}{% translate "Edit a range of working hours" %}{% else %}{% translate "Change the working hours" %}{% endif %}{% endblock %}
+{% block title %}{% if editing %}{% translate "Edit hours" %}{% else %}{% translate "Change hours" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
+{% block page_title %}{% if editing %}{% translate "Edit hours" %}{% else %}{% translate "Change hours" %}{% endif %}{% endblock %}
 {% block page_subtitle %}{{ employee.full_name }}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="contract-form">{% if editing %}{% translate "Save the range" %}{% else %}{% translate "Change the hours" %}{% endif %}</button>
-{% endblock %}
+{% block help %}{% include "help/_people.html" with topic="people" %}{% endblock %}
+{% block help_anchor %}#people{% endblock %}
 
 {% block content %}
-  <form method="post" id="contract-form" data-unsaved-guard data-employee-form>
+  <form method="post" id="contract-form" class="people-form" data-unsaved-guard data-employee-form>
     {% csrf_token %}
 
-    {% for error in form.non_field_errors %}
-      <p class="notice notice--error">{{ error }}</p>
-    {% endfor %}
+    {% if form.non_field_errors %}
+      <div class="notice notice--error" role="alert">
+        {% icon "circle-alert" %}
+        <div class="notice-text">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      </div>
+    {% endif %}
 
     <h2 class="form-section">{% translate "From when" %}</h2>
-    {% if editing %}
-      <p class="help">
-        {% translate "This changes this range only. A range that follows it — including one made to go back to the previous hours — stays exactly as it is." %}
-      </p>
-    {% else %}
-      <p class="help">
-        {% translate "Everything before this date keeps the hours they are on now. Nothing already worked is rewritten — what moves is the contracted hours those days are measured against, and the leave the year is worth." %}
-      </p>
-    {% endif %}
-    <div class="field">
-      <label for="{{ form.valid_from.id_for_label }}">{{ form.valid_from.label }}</label>
-      {{ form.valid_from }}
-      {% if form.valid_from.help_text %}<span class="help">{{ form.valid_from.help_text }}</span>{% endif %}
-      {% for error in form.valid_from.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    <div class="people-fields">
+      {% include "employees/_field.html" with field=form.valid_from %}
+      {% if form.revert_on %}{% include "employees/_field.html" with field=form.revert_on %}{% endif %}
     </div>
+    {% comment %}What a backdated change does, said before the press: the days
+    after the date that were already confirmed are measured against the new
+    hours. The number is given after saving, not blocked.{% endcomment %}
+    {% if not editing %}
+      <p class="field-help">{% translate "A date in the past is allowed. Days confirmed since then are measured against the new hours, and you are told how many." %}</p>
+    {% else %}
+      <p class="field-help">{% translate "This changes this range only. Ranges after it stay as they are." %}</p>
+    {% endif %}
 
-    <h2 class="form-section">{% translate "The new working week" %}</h2>
-    {% comment %}Seven independent numbers, so these reflow to one column on a
-    narrow screen — unlike the roster's seven days, which never do, because
-    nothing is compared across these.{% endcomment %}
-    <div class="week-fields" data-week-fields>
+    <h2 class="form-section">{% translate "New working week" %}{% include "_tip.html" with label=_("New working week") text=_("Hours per day. A day left empty is a day they do not work.") %}</h2>
+    <fieldset class="week-fields" data-week-fields>
+      <legend class="sr-only">{% translate "Hours per weekday" %}</legend>
       {% for field in form %}
         {% if field.name|slice:":6" == 'hours_' %}
           <div class="week-field">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
-            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            <span class="field-error" role="alert">{% for error in field.errors %}{{ error }}{% endfor %}</span>
           </div>
         {% endif %}
       {% endfor %}
-    </div>
+    </fieldset>
+    <p class="field-help">{% translate "e.g. 8 or 7:30. Leave a day empty if they do not work it." %}</p>
 
-    <dl class="contract-summary" data-contract-summary>
-      <div><dt>{% translate "Hours a week" %}</dt><dd data-summary-hours>—</dd></div>
-      <div><dt>{% translate "Working days a week" %}</dt><dd data-summary-days>—</dd></div>
-      <div><dt>{% translate "Leave days a year" %}</dt><dd data-summary-leave>—</dd></div>
+    <dl class="facts people-summary" data-contract-summary>
+      <div class="fact"><dt class="fact-label">{% translate "Hours a week" %}</dt><dd class="fact-value" data-summary-hours></dd></div>
+      <div class="fact"><dt class="fact-label">{% translate "Working days a week" %}</dt><dd class="fact-value" data-summary-days></dd></div>
+      <div class="fact"><dt class="fact-label">{% translate "Leave days a year" %}</dt><dd class="fact-value" data-summary-leave></dd></div>
     </dl>
 
-    {% comment %}Only when a range is made. It writes a second, independent
-    range holding the hours in force before this one; there is nothing to edit
-    on it afterwards that the second range's own row does not already hold.
-    {% endcomment %}
-    {% if form.revert_on %}
-      <div class="field">
-        <label for="{{ form.revert_on.id_for_label }}">{{ form.revert_on.label|capfirst }}</label>
-        {{ form.revert_on }}
-        <span class="help">{{ form.revert_on.help_text }}</span>
-        {% for error in form.revert_on.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-      </div>
-    {% endif %}
+    {% include "employees/_field.html" with field=form.note %}
 
-    <div class="field">
-      <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
-      {{ form.note }}
-      {% if form.note.help_text %}<span class="help">{{ form.note.help_text }}</span>{% endif %}
-      {% for error in form.note.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-    </div>
-
-    <p class="help">
-      {% blocktranslate with year=year %}Their leave for {{ year }} is worked out from every contract in force during it, each weighted by how much of the year it covered — so a change in April gives a quarter of the old entitlement and three quarters of the new one. Nothing is stored and recalculated; the balance is derived each time it is shown, so it cannot fall out of step.{% endblocktranslate %}
-    </p>
-    <p class="help">
-      {% translate "Dating this in the past is allowed — paperwork is slow, and an agreement made in April is often typed in June. You will be told how many already-confirmed days it reaches back over." %}
-    </p>
+    <p class="field-help">{% blocktranslate with year=year %}Leave for {{ year }} is worked out from every contract in force that year, each weighted by the part of the year it covers.{% endblocktranslate %}</p>
 
     <div class="form-actions">
-      <button type="submit" class="button">{% if editing %}{% translate "Save the range" %}{% else %}{% translate "Change the hours" %}{% endif %}</button>
+      <button type="submit" class="button">{% if editing %}{% translate "Save range" %}{% else %}{% translate "Change hours" %}{% endif %}</button>
       <a class="button button--secondary" href="{% url 'employees:edit' employee.pk %}">{% translate "Cancel" %}</a>
     </div>
   </form>
 
-  {% if periods %}
-    <h2 class="form-section">{% translate "Contracts so far" %}</h2>
-    <table class="data-table compact">
-      <thead>
-        <tr>
-          <th scope="col">{% translate "In force from" %}</th>
-          <th scope="col">{% translate "Week" %}</th>
-          <th scope="col" class="numeric">{% translate "Hours" %}</th>
-          <th scope="col" class="numeric">{% translate "Days" %}</th>
-          <th scope="col">{% translate "Why" %}</th>
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for period in periods %}
-          <tr>
-            <th scope="row">
-              {{ period.valid_from|date:"d.m.Y" }}
-              {% if period.pk == current.pk %}<span class="pill pill--ok">{% translate "now" %}</span>{% endif %}
-              {% if editing and period.pk == editing.pk %}<span class="pill pill--pine">{% translate "being edited" %}</span>{% endif %}
-            </th>
-            <td>
-              {% for index, label, hours in period.weekly_pattern %}
-                {% if hours %}<span class="timesheet-span">{{ label|slice:":2" }} {{ hours }}</span>{% endif %}
-              {% endfor %}
-            </td>
-            <td class="numeric">{{ period.weekly_hours }}</td>
-            <td class="numeric">{{ period.working_days_per_week }}</td>
-            <td>{% if period.note %}{{ period.note }}{% else %}<span class="hint">—</span>{% endif %}</td>
-            <td class="people-actions">
-              <a class="link-button" href="{% url 'employees:contract-edit' employee.pk period.pk %}">{% translate "Edit" %}</a>
-              {% if periods|length > 1 %}
-                <form method="post" class="inline-form"
-                      action="{% url 'employees:contract-delete' employee.pk period.pk %}"
-                      data-confirm-title="{% translate 'Remove this change?' %}"
-                      data-confirm="{% translate 'The contract before it applies again from that date, and every figure derived from it moves back with it. Nothing that was worked is lost.' %}"
-                      data-confirm-accept="{% translate 'Remove it' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="link-button link-button--danger">{% translate "Remove" %}</button>
-                </form>
-              {% else %}
-                <span class="hint">—</span>
-              {% endif %}
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% if history %}
+    <h2 class="form-section">{% translate "Hours history" %}</h2>
+    {% include "employees/_history.html" with removable=True %}
   {% endif %}
 
   {{ leave_rules|json_script:"leave-rules" }}
 {% endblock %}
 
 {% block scripts %}
-  {% comment %}The same four as the contract form, in the same order. hours.js
+  {% comment %}The same scripts as the contract form, in the same order. hours.js
   first, because timeinput.js reads window.ttHours and returns silently without
-  it — config/tests.py walks every template to check the order.{% endcomment %}
+  it; config/tests.py walks every template to check the order.{% endcomment %}
   <script src="{% static 'js/hours.js' %}"></script>
   <script src="{% static 'js/timeinput.js' %}"></script>
   <script src="{% static 'js/employee_form.js' %}"></script>

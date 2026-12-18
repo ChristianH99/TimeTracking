@@ -1,69 +1,17 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Roster" %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% translate "Roster" %}{% endblock %}
 {% block page_title %}{% translate "Roster" %}{% endblock %}
-{% block page_subtitle %}{{ monday|date:"d.m.Y" }} – {{ last_day|date:"d.m.Y" }}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="roster-form">{% translate "Save" %}</button>
-{% endblock %}
+{% block page_subtitle %}{% blocktranslate with start=monday|date:"d.m." end=last_day|date:"d.m.Y" %}{{ start }} to {{ end }}{% endblocktranslate %}{% endblock %}
+{% comment %}A grid of five days: the wide measure.{% endcomment %}
+{% block content_class %} content--wide{% endblock %}
+{% block help %}{% include "help/_roster.html" %}{% endblock %}
+{% block help_anchor %}#roster{% endblock %}
 
 {% block content %}
-  <div class="list-toolbar">
-    <div class="week-nav">
-      {% comment %}Drawn chevrons rather than the &larr; and &rarr; entities
-      these used to carry: those are type, and they render in whatever the
-      surrounding family has for them — three weights and two lengths across
-      Inter, the system fallbacks and a phone. The same icon the month picker
-      uses, so the two navigations look like one thing.{% endcomment %}
-      <a class="button button--secondary button--small" href="?week={{ previous_week|date:'Y-m-d' }}{{ division_query }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>{% translate "Previous" %}</a>
-      <a class="button button--secondary button--small" href="?week={{ this_week|date:'Y-m-d' }}{{ division_query }}">{% translate "This week" %}</a>
-      <a class="button button--secondary button--small" href="?week={{ next_week|date:'Y-m-d' }}{{ division_query }}">{% translate "Next" %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></a>
-    </div>
-
-    {% comment %}**One grid per division, chosen here.** Links rather than a
-    select, for the reason the month picker is links: choosing is navigation,
-    and every grid is one press away. Absent altogether for a house with no
-    divisions. A switch with unsaved changes on the page is caught by the
-    unsaved-changes guard like any other link.{% endcomment %}
-    {% if division_choices %}
-      <nav class="subnav roster-divisions" aria-label="{% translate 'Division' %}">
-        {% for choice in division_choices %}
-          <a class="subnav-item{% if choice.is_current %} is-current{% endif %}"
-             href="?week={{ monday|date:'Y-m-d' }}&amp;division={{ choice.key }}"
-             {% if choice.is_current %}aria-current="page"{% endif %}>{{ choice.label }}</a>
-        {% endfor %}
-      </nav>
-    {% endif %}
-  </div>
-
-  {% if draft_source %}
-    {% comment %}A copied week is a draft until it is saved — it is rendered
-    from the last planned week and nothing has been written. The page says so,
-    and the unsaved-changes guard is armed from the start (roster_plan.js), so
-    walking away from it is a question rather than a silent loss.{% endcomment %}
-    <div class="notice notice--warning roster-notice" role="status">
-      <p>{% blocktranslate with week=draft_source|date:"d.m.Y" %}This week has not been planned yet, so it has been filled in from the week of {{ week }}. Nothing is saved until you press Save.{% endblocktranslate %}</p>
-      {% if left_out %}
-        <p>{% blocktranslate count count=left_out %}One placement was left out because the person is away, not employed or it is a public holiday.{% plural %}{{ count }} placements were left out because the person is away, not employed or it is a public holiday.{% endblocktranslate %}</p>
-      {% endif %}
-      <p><a href="?week={{ monday|date:'Y-m-d' }}{{ division_query }}&amp;empty=1">{% translate "Start with an empty week instead" %}</a></p>
-    </div>
-  {% endif %}
-
-  {% if outside %}
-    <div class="notice roster-notice" role="status">
-      <p>{% translate "These shifts are not drawn on the grid — they fall on a weekend or were planned before the grid existed. They still count on the timesheet." %}</p>
-      <ul class="roster-outside">
-        {% for shift in outside %}
-          <li>{{ shift.employee.full_name }} · {{ shift.date|date:"D d.m." }} · {{ shift.start|time:"H:i" }}–{{ shift.end|time:"H:i" }}</li>
-        {% endfor %}
-      </ul>
-    </div>
-  {% endif %}
-
-  <form method="post" action="{% url 'roster:save' %}" id="roster-form" class="roster"
-        data-unsaved-guard data-roster{% if draft_source %} data-roster-draft{% endif %}>
+  <form method="post" action="{% url 'roster:save' %}" id="roster-form"
+        class="roster{% if draft_source %} is-draft{% endif %}"
+        data-unsaved-guard data-roster{% if draft_source %} data-roster-draft{% endif %}{% if grid.errors %} data-roster-failed{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}">
     {% if division_choices %}<input type="hidden" name="division" value="{% if division %}{{ division.pk }}{% else %}none{% endif %}">{% endif %}
@@ -71,27 +19,134 @@
     {{ grid.places.management_form }}
     {{ grid.notes.management_form }}
 
+    {% comment %}**One bar: which week, whose grid, what state it is in, and Save.**
+    It sticks under the topbar, because the grid is taller than a laptop screen
+    and the two things somebody needs from anywhere in it are "is this saved"
+    and the button that saves it. The week arrows are links, so a week is one
+    press away and the unsaved-changes guard catches leaving with changes.
+
+    The state is rendered here in every form it can take, and roster_plan.js
+    only shows "Unsaved changes" once something changes: a draft and a refused
+    save already say they are not saved.{% endcomment %}
+    <div class="toolbar roster-bar">
+      <div class="picker week-nav">
+        <a class="icon-button" href="?week={{ previous_week|date:'Y-m-d' }}{{ division_query }}"
+           aria-label="{% translate 'Previous week' %}">{% icon "chevron-left" %}</a>
+        <span class="roster-week">{% blocktranslate with number=monday|date:"W" %}Week {{ number }}{% endblocktranslate %}</span>
+        <a class="icon-button" href="?week={{ next_week|date:'Y-m-d' }}{{ division_query }}"
+           aria-label="{% translate 'Next week' %}">{% icon "chevron-right" %}</a>
+        {% if monday != this_week %}
+          <a class="button button--quiet" href="?week={{ this_week|date:'Y-m-d' }}{{ division_query }}">{% translate "This week" %}</a>
+        {% endif %}
+      </div>
+
+      {% comment %}**One grid per division, chosen here.** Links rather than a
+      select: choosing is navigation, and every grid is one press away. Absent
+      for a house with no divisions.{% endcomment %}
+      {% if division_choices %}
+        <nav class="tag-row roster-divisions" aria-label="{% translate 'Division' %}">
+          {% for choice in division_choices %}
+            <a class="tag{% if choice.is_current %} tag--active{% endif %}"
+               href="?week={{ monday|date:'Y-m-d' }}&amp;division={{ choice.key }}"
+               {% if choice.is_current %}aria-current="page"{% endif %}>{{ choice.label }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+
+      <span class="toolbar-spacer"></span>
+
+      <span class="roster-state" role="status" data-roster-state>
+        {% if grid.errors %}
+          <span class="pill pill--danger">{% icon "circle-alert" %}{% translate "Not saved" %}</span>
+        {% elif draft_source %}
+          <span class="pill pill--pending is-pending">{% icon "copy" %}{% translate "Draft, not saved yet" %}</span>
+        {% elif is_planned %}
+          <span class="pill pill--ok" data-state-quiet>{% icon "circle-check" %}{% translate "Saved" %}</span>
+        {% else %}
+          <span class="pill pill--muted" data-state-quiet>{% translate "Not planned yet" %}</span>
+        {% endif %}
+        <span class="pill pill--pending" data-state-unsaved hidden>{% icon "pencil" %}{% translate "Unsaved changes" %}</span>
+      </span>
+      <button type="submit" class="button" data-roster-save>{% icon "check" %}{% translate "Save the roster" %}</button>
+    </div>
+
     {% if grid.errors %}
-      <ul class="messages" role="alert">
-        {% for error in grid.errors %}<li class="notice notice--error">{{ error }}</li>{% endfor %}
-      </ul>
+      {% comment %}A refused save says so first, and every reason is also drawn in
+      the cell or the row it is about (roster_plan.js, from page_data and the
+      rows' own errors), so nobody has to find "Anna on Monday" by
+      reading.{% endcomment %}
+      <div class="notice notice--error roster-notice" role="alert">
+        {% icon "circle-alert" %}
+        <div class="notice-text">
+          <p>{% translate "Nothing was saved. Change the entries marked in red, then save again." %}</p>
+          <ul class="roster-errors">
+            {% for error in grid.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
     {% endif %}
+
+    {% if draft_source %}
+      {% comment %}A copied week is a draft until it is saved: rendered from the
+      last planned week, nothing written. The bar, this notice and the dashed
+      frame of the grid say so, and the unsaved-changes guard is armed from the
+      start (roster_plan.js).{% endcomment %}
+      <div class="notice notice--wait roster-notice">
+        {% icon "copy" %}
+        <div class="notice-text">
+          <p>{% blocktranslate with week=draft_source|date:"d.m.Y" %}Copied from the week of {{ week }}. Nothing is saved until you press Save.{% endblocktranslate %}</p>
+          {% if left_out %}
+            <p>{% blocktranslate count count=left_out %}One placement was left out because the person is away, not employed or it is a public holiday.{% plural %}{{ count }} placements were left out because the person is away, not employed or it is a public holiday.{% endblocktranslate %}</p>
+          {% endif %}
+          <p><a href="?week={{ monday|date:'Y-m-d' }}{{ division_query }}&amp;empty=1">{% translate "Start with an empty week instead" %}</a></p>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if outside %}
+      <div class="notice roster-notice">
+        {% icon "info" %}
+        <div class="notice-text">
+          <p>{% translate "These shifts are not on the grid because they fall on a weekend or were planned before the grid existed. They still count on the timesheet." %}</p>
+          <ul class="roster-outside">
+            {% for shift in outside %}
+              <li>{{ shift.employee.full_name }}, {{ shift.date|date:"D d.m." }}, <span class="num">{% blocktranslate with start=shift.start|time:"H:i" end=shift.end|time:"H:i" %}{{ start }} to {{ end }}{% endblocktranslate %}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    {% comment %}**First use.** A week with no time ranges has no grid to drag
+    into, so it says what a time range is and offers the one step. Shown and
+    hidden by roster_plan.js as ranges come and go.{% endcomment %}
+    <div class="empty-state roster-empty" data-grid-empty{% if grid.slots.forms %} hidden{% endif %}>
+      <h3>{% translate "No time ranges yet" %}</h3>
+      <p>{% translate "A time range is one row of the roster, for example 07:00 to 08:00. Add the first one, then drag names into its cells or type them." %}</p>
+      <button type="button" class="button" data-slot-add-first>{% icon "plus" %}{% translate "Add a time range" %}</button>
+    </div>
 
     {% comment %}The grid's body is built by roster_plan.js from the slot rows
     in the holder below, and the placement and text rows are then *moved* into
     the cell their hidden `cell` input names. The server renders each row once
-    and decides nothing about the layout — two places deciding it is the bug
+    and decides nothing about the layout: two places deciding it is the bug
     where the picture and the saved roster disagree.{% endcomment %}
-    <div class="rgrid-scroll">
+    <div class="rgrid-scroll" data-grid-wrap{% if not grid.slots.forms %} hidden{% endif %}>
       <table class="rgrid">
+        <colgroup>
+          <col class="rgrid-col-time">
+          <col class="rgrid-col-area">
+          {% for day in days %}<col>{% endfor %}
+        </colgroup>
         <thead>
           <tr>
             <th scope="col" class="rgrid-corner" colspan="2">{% translate "Time" %}</th>
             {% for day in days %}
               <th scope="col" class="rgrid-day{% if day.is_today %} is-today{% endif %}{% if day.holiday %} is-holiday{% endif %}">
                 <span class="rgrid-day-name">{{ day.date|date:"l" }}</span>
-                <span class="rgrid-day-date">{{ day.date|date:"d.m." }}</span>
-                {% if day.holiday %}<span class="pill pill--gold pill--small">{{ day.holiday }}</span>{% endif %}
+                <span class="rgrid-day-date num">{{ day.date|date:"d.m." }}</span>
+                {% if day.is_today %}<span class="rgrid-today">{% translate "Today" %}</span>{% endif %}
+                {% if day.holiday %}<span class="pill pill--public pill--small rgrid-holiday">{% icon "sun" %}{{ day.holiday }}</span>{% endif %}
               </th>
             {% endfor %}
           </tr>
@@ -100,11 +155,11 @@
         <tbody class="rgrid-pool">
           <tr>
             <th scope="row" colspan="2" class="rgrid-pool-head">
-              {% translate "Not placed yet" %}
+              <span class="rgrid-pool-title">{% translate "Not placed yet" %}</span>
               <span class="rgrid-legend">
-                <span class="rpool-chip">{% translate "works that day" %}</span>
-                <span class="rpool-chip is-off">{% translate "no hours that day" %}</span>
-                <span class="rpool-chip is-away">{% translate "away" %}</span>
+                <span class="rpool-chip rpool-chip--key">{% translate "works that day" %}</span>
+                <span class="rpool-chip rpool-chip--key is-off">{% translate "no hours that day" %}</span>
+                <span class="rpool-chip rpool-chip--key is-away">{% icon "ban" cls="rchip-flag" %}{% translate "away" %}</span>
               </span>
             </th>
             {% for day in days %}
@@ -115,15 +170,14 @@
       </table>
     </div>
 
-    <p class="rgrid-empty" data-grid-empty hidden>{% translate "This week has no time ranges yet. Add the first one below." %}</p>
-    <button type="button" class="roster-add" data-slot-add>+ {% translate "Time range" %}</button>
+    <button type="button" class="button button--secondary roster-add" data-slot-add{% if not grid.slots.forms %} hidden{% endif %}>{% icon "plus" %}{% translate "Add a time range" %}</button>
 
     {% comment %}Every row is rendered here once and moved into place by
     roster_plan.js. The holder is moved off-screen by CSS rather than given
     `hidden`: a hidden container makes its inputs unfocusable, and a validation
     error inside one then makes Save do nothing at all with an
     unfocusable-control warning in the console as the only clue. A removed row
-    comes back here with its DELETE ticked — a formset is an index range, and a
+    comes back here with its DELETE ticked: a formset is an index range, and a
     row taken out of the document is a hole in it.{% endcomment %}
     <div class="roster-holder" data-roster-holder>
       {% for form in grid.slots.forms %}
@@ -138,7 +192,7 @@
     </div>
 
     {% comment %}The blank rows a new slot, placement or text is cloned from.
-    `__prefix__` is replaced with the next free index and TOTAL_FORMS bumped —
+    `__prefix__` is replaced with the next free index and TOTAL_FORMS bumped:
     missing that last step makes the row vanish silently on save.{% endcomment %}
     <template data-template="slot">{% include "roster/_slot.html" with form=grid.slots.empty_form %}</template>
     <template data-template="place">{% include "roster/_placement.html" with form=grid.places.empty_form %}</template>
@@ -147,11 +201,7 @@
     {% comment %}One line of a time range's areas menu, for an area added while
     the page is open. The same markup _slot.html renders for the areas that
     already exist; roster_plan.js fills in the checkbox's name, value and id.{% endcomment %}
-    <template data-template="area-line"><div class="rslot-area-line" data-area-line=""><label class="rslot-area" data-area-choice=""><input type="checkbox"> <span data-area-name></span></label><button type="button" class="rslot-area-edit" data-area-edit="" aria-label="{% translate 'Edit this area' %}" title="{% translate 'Edit this area' %}"><svg class="ricon" aria-hidden="true" focusable="false"><use href="{{ sprite }}#ui-edit"></use></svg></button></div></template>
-
-    <div class="form-actions">
-      <button type="submit" class="button">{% translate "Save the roster" %}</button>
-    </div>
+    <template data-template="area-line"><div class="rslot-area-line" data-area-line=""><label class="rslot-area" data-area-choice=""><input type="checkbox"> <span data-area-name></span></label><button type="button" class="icon-button icon-button--quiet rslot-area-edit" data-area-edit="" aria-label="{% translate 'Edit this area' %}">{% icon "pencil" %}</button></div></template>
   </form>
 
   {% comment %}The person suggestions under a cell's text box. One list for
@@ -160,34 +210,34 @@
       aria-label="{% translate 'People' %}"></ul>
 
   {% comment %}Somebody's own times in a cell. Opened by a right click, a long
-  press, or Enter on the name. Outside the form on purpose: these two boxes are
-  a question, and only the answer — written into the placement's own hidden
-  inputs — is part of the roster.{% endcomment %}
+  press, or Enter on the name. Outside the roster form on purpose: these two
+  boxes are a question, and only the answer, written into the placement's own
+  hidden inputs, is part of the roster. Its own form is never sent: its submit
+  is taken by roster_plan.js.{% endcomment %}
   <div class="modal-overlay" id="roster-times" hidden data-times-modal>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="roster-times-title">
-      <h2 class="modal-title" id="roster-times-title" data-times-title></h2>
-      {% comment %}A form of its own so its boxes look like every other box in
-      the app and Enter answers the question. It is never sent: its submit is
-      taken by roster_plan.js, and it sits outside the roster form.{% endcomment %}
-      <form class="roster-times-form" data-times-form novalidate>
-        <div class="modal-body">
-          <p class="help" data-times-standard></p>
-          <div class="roster-times-fields">
-            <label class="field">
-              <span>{% translate "From" %}</span>
-              <input type="text" autocomplete="off" spellcheck="false" data-time-input="clock" placeholder="07:30" data-times-start>
-            </label>
-            <label class="field">
-              <span>{% translate "To" %}</span>
-              <input type="text" autocomplete="off" spellcheck="false" data-time-input="clock" placeholder="08:00" data-times-end>
-            </label>
+      <div class="modal-head">
+        <h2 class="modal-title" id="roster-times-title"><span data-times-title></span><span class="modal-sub" data-times-standard></span></h2>
+        <button type="button" class="icon-button icon-button--quiet modal-x" data-times-cancel aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+      </div>
+      <form class="modal-form" data-times-form novalidate>
+        <div class="modal-scroll">
+          <div class="field-grid roster-times-fields">
+            <div class="field">
+              <label for="roster-times-start">{% translate "From" %}</label>
+              <input type="text" id="roster-times-start" class="input" autocomplete="off" spellcheck="false" data-time-input="clock" placeholder="07:30" data-times-start>
+            </div>
+            <div class="field">
+              <label for="roster-times-end">{% translate "To" %}</label>
+              <input type="text" id="roster-times-end" class="input" autocomplete="off" spellcheck="false" data-time-input="clock" placeholder="08:00" data-times-end>
+            </div>
           </div>
-          <p class="field-error" data-times-error hidden></p>
-          <button type="button" class="link-button" data-times-reset>{% translate "Use the time range" %}</button>
+          <p class="field-error" role="alert" data-times-error hidden></p>
         </div>
         <div class="modal-actions">
           <button type="submit" class="button">{% translate "Apply" %}</button>
-          <button type="button" class="button button--secondary" data-times-cancel>{% translate "Cancel" %}</button>
+          <button type="button" class="button button--secondary" data-times-reset>{% translate "Use the time range" %}</button>
+          <button type="button" class="button button--quiet modal-actions-end" data-times-cancel>{% translate "Cancel" %}</button>
         </div>
       </form>
     </div>
@@ -197,19 +247,22 @@
   menu. Outside the roster form, and saved on its own the moment Save is
   pressed (views.area_save): an area is shared by every week rather than part
   of this one, and somebody adding a room half-way through planning must not
-  have to save — or lose — the week to do it. The dialog says so.{% endcomment %}
+  have to save, or lose, the week to do it. The dialog says so.{% endcomment %}
   <div class="modal-overlay" id="roster-area" hidden data-area-modal
        data-area-new-url="{% url 'roster:area-new' %}"
        data-area-save-url="{% url 'roster:area-save' 0 %}"
        data-area-delete-url="{% url 'roster:area-delete' 0 %}">
     <div class="modal rarea-modal" role="dialog" aria-modal="true" aria-labelledby="roster-area-title">
-      <h2 class="modal-title" id="roster-area-title" data-area-title></h2>
-      <form class="rarea-form" data-area-form novalidate>
-        <div class="modal-body">
-          <label class="field">
-            <span>{% translate "Name" %}</span>
-            <input type="text" maxlength="60" autocomplete="off" data-area-field-name>
-          </label>
+      <div class="modal-head">
+        <h2 class="modal-title" id="roster-area-title" data-area-title></h2>
+        <button type="button" class="icon-button icon-button--quiet modal-x" data-area-cancel aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+      </div>
+      <form class="modal-form rarea-form" data-area-form novalidate>
+        <div class="modal-scroll">
+          <div class="field">
+            <label for="roster-area-name">{% translate "Name" %}</label>
+            <input type="text" id="roster-area-name" class="input" maxlength="60" autocomplete="off" data-area-field-name>
+          </div>
           <fieldset class="icon-choices">
             <legend>{% translate "Icon" %}</legend>
             {% for value, label in icons %}
@@ -220,41 +273,23 @@
               </label>
             {% endfor %}
           </fieldset>
-          <label class="rarea-active">
+          <label class="checkbox-row rarea-active">
             <input type="checkbox" data-area-field-active>
             <span>{% translate "In use" %}</span>
           </label>
-          <p class="help">{% translate "Areas are saved straight away and shared by every week. Switching one off stops it being offered and keeps every week it was used in." %}</p>
-          <p class="field-error" data-area-error hidden></p>
+          <p class="help">{% translate "Saved straight away, for every week. An area that is not in use is no longer offered; weeks that used it keep it." %}</p>
+          <p class="field-error" role="alert" data-area-error hidden></p>
         </div>
         <div class="modal-actions">
           <button type="submit" class="button">{% translate "Save" %}</button>
           <button type="button" class="button button--secondary" data-area-cancel>{% translate "Cancel" %}</button>
-          <button type="button" class="link-button rarea-delete" data-area-delete hidden>{% translate "Delete" %}</button>
+          <button type="button" class="button button--danger-quiet modal-actions-end" data-area-delete hidden>{% icon "trash-2" %}{% translate "Delete" %}</button>
         </div>
       </form>
     </div>
   </div>
 
   {{ page_data|json_script:"roster-data" }}
-{% endblock %}
-
-{% block help_modal %}
-  <div class="modal-overlay" id="page-help" hidden data-help-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="page-help-title">
-      <h2 class="modal-title" id="page-help-title">{% translate "Planning the week" %}</h2>
-      <div class="modal-body">
-        <p>{% translate "Each row is a time range and each column a weekday. Change a range by typing over its times; it applies to the whole week. “Areas” on a row splits it into rooms or groups, each with its own cells and shown by its icon. The same menu adds a new area or, with the pencil, changes one." %}</p>
-        <p>{% translate "Below the grid is everybody who has not been placed on that day yet. People whose contract has no hours that day are lighter, and people who are away are red — both can still be placed when needed. Not everybody has to be." %}</p>
-        <p>{% translate "Drag a name into a cell to place them, between cells to move them, or back to the list to take them out. Hold Ctrl while dropping to copy instead of move. You can also type in a cell: pick a name from the suggestions to place that person, or just leave the text — “Break”, for instance — and it is shown in the cell." %}</p>
-        <p>{% translate "If somebody works different times from the range, right-click their name (or press and hold it on a touch screen, or press Enter on it) and enter the exact times. The cell then shows only the time that differs: “Anna (07:30)” starts at 07:30, “Anna (–07:45)” leaves at 07:45." %}</p>
-        <p>{% translate "A week nobody has planned yet starts as a copy of the last one that was. Nothing is written until you press Save." %}</p>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="button" data-help-close>{% translate "Close" %}</button>
-      </div>
-    </div>
-  </div>
 {% endblock %}
 
 {% block scripts %}

@@ -63,13 +63,13 @@ def parse(rows):
             continue
         if kind not in (COMING, GOING):
             raise ValidationError(_(
-                "Every booking has to say whether it is a coming or a going."
+                "Every time has to be an In or an Out."
             ))
         try:
             minutes = parse_time_of_day(text)
         except TimeFormatError as error:
             raise ValidationError(_(
-                "“%(value)s” is not a time this app can read. Try 8:30, 8,5 or 830."
+                "“%(value)s” is not a time. Try 8:30, 830 or 8,5."
             ) % {"value": text}) from error
         punches.append((kind, as_time(minutes)))
     return _pair(punches)
@@ -89,21 +89,20 @@ def _pair(punches):
         if kind == COMING:
             if open_at is not None:
                 raise ValidationError(_(
-                    "There are two comings in a row — %(first)s and %(second)s — with "
-                    "no going between them. Add the going, or remove one of them."
+                    "There are two Ins in a row, %(first)s and %(second)s, with "
+                    "no Out between them. Add the Out, or remove one of them."
                 ) % {"first": clock(_minutes(open_at)), "second": clock(_minutes(value))})
             open_at = value
             continue
 
         if open_at is None:
             raise ValidationError(_(
-                "The going at %(time)s has no coming before it. A day starts with a "
-                "coming."
+                "The Out at %(time)s has no In before it. A day starts with an In."
             ) % {"time": clock(_minutes(value))})
         if value == open_at:
             raise ValidationError(_(
-                "The coming and the going at %(time)s are the same moment, so that "
-                "stretch has no length."
+                "In and Out at %(time)s are the same time, so that stretch has no "
+                "length."
             ) % {"time": clock(_minutes(value))})
         pairs.append((open_at, value))
         open_at = None
@@ -157,8 +156,8 @@ def check_overlaps(pairs):
             if first_end is not None and second_start >= first_end:
                 break
             raise ValidationError(_(
-                "Two of those stretches overlap. The overlapping time would be "
-                "counted twice, so the day cannot be added up."
+                "Two of the times overlap, so that time would count twice. Change "
+                "one of them."
             ))
 
 

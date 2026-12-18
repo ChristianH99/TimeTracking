@@ -145,28 +145,28 @@ def _decimal_hours(minutes):
 COLUMNS = [
     ("date", _("Date")),
     ("weekday", _("Day")),
-    ("status", _("Status")),
-    ("bookings", _("Bookings")),
+    ("status", _("Absence")),
+    ("bookings", _("Times")),
     ("gross", _("Time here")),
     ("break", _("Break")),
     ("break_source", _("Break from")),
     ("break_reason", _("Why the break was entered")),
     ("correction", _("Correction")),
     ("correction_reason", _("Why corrected")),
-    ("worked", _("Worked")),
+    ("worked", _("Worked after break")),
     ("credited", _("Credited")),
-    ("counted", _("Actual")),
-    ("counted_decimal", _("Actual (hours)")),
-    ("contracted", _("Supposed")),
-    ("saldo", _("Saldo")),
-    ("running", _("Running")),
+    ("counted", _("Worked")),
+    ("counted_decimal", _("Worked (hours)")),
+    ("contracted", _("Target")),
+    ("saldo", _("Difference")),
+    ("running", _("Balance")),
     ("limits", _("Working time note")),
     ("recorded_at", _("Recorded on")),
     ("days_to_record", _("Days to record")),
     ("confirmed_at", _("Confirmed on")),
     ("confirmed_by", _("Confirmed by")),
     ("locked", _("Locked")),
-    ("note", _("Comment")),
+    ("note", _("Note")),
 ]
 
 
@@ -230,6 +230,9 @@ def rows_for(employee, first, last):
                 "contracted": hhmm(row["contracted_minutes"]),
                 "saldo": hhmm(row["saldo"]) if row["saldo"] is not None else "",
                 "running": hhmm(row["running_saldo"]) if row["running_saldo"] is not None else "",
+                # Not a column: whether the day has happened, which is what the
+                # screen's totals are clamped to (a future day has no saldo).
+                "_to_date": row["saldo"] is not None,
                 "limits": row["limit_note"],
                 "recorded_at": (
                     timezone.localtime(record.hours_entered_at).strftime("%d.%m.%Y %H:%M")
@@ -271,12 +274,19 @@ def totals_for(rows_source):
 
     worked = sum(minutes(row["worked"]) for row in rows_source)
     credited = sum(minutes(row["credited"]) for row in rows_source)
-    contracted = sum(minutes(row["contracted"]) for row in rows_source)
+    # **Target up to today, as on the screen.** A range reaching into the
+    # future used to sum the Soll of days nobody could have worked yet, so the
+    # sheet's difference contradicted the Saldo printed beside it. The whole
+    # range's target is reported separately, as the month's footer does.
+    contracted = sum(minutes(row["contracted"]) for row in rows_source
+                     if row.get("_to_date", True))
+    contracted_range = sum(minutes(row["contracted"]) for row in rows_source)
     counted = sum(minutes(row["counted"]) for row in rows_source)
     return {
         "worked": worked,
         "credited": credited,
         "contracted": contracted,
+        "contracted_range": contracted_range,
         "counted": counted,
         "difference": counted - contracted,
     }
@@ -339,26 +349,75 @@ def csv_filename(employee, first, last):
 # **A different document from the CSV, not the same one in another wrapper.**
 # The spreadsheet is for a machine and carries twenty-four columns because an
 # auditor filters on them. A sheet of A4 does not have twenty-four columns, and
-# a table squeezed to fit is one nobody can read — so this prints the ten the
-# timesheet itself prints, which are the ten somebody signs off. Anything
-# dropped here is in the CSV, and the footer says so.
+# a table squeezed to fit is one nobody can read, so this prints what the
+# timesheet itself shows. Anything dropped here is in the CSV, the day a figure
+# was confirmed included (the user found that column not needed on paper).
 #
-# Landscape, because ten columns of figures on portrait A4 leaves the comment
-# column two centimetres wide.
+# Landscape, because a dozen columns of figures on portrait A4 leaves the note
+# column two centimetres wide. Helvetica, because reportlab cannot read the
+# app's woff2 Inter and a bundled TTF would be a second copy of a font for one
+# document; its digits are all one width, which is what a column of durations
+# needs. Greys only (and one ink for the title), so a black and white printer
+# loses nothing.
 
 PDF_COLUMNS = [
-    ("date", _("Date"), 52),
-    ("weekday", _("Day"), 30),
-    ("status", _("Status"), 108),
-    ("bookings", _("Bookings"), 132),
-    ("break", _("Break"), 42),
-    ("correction", _("Correction"), 50),
-    ("counted", _("Actual"), 44),
-    ("contracted", _("Supposed"), 48),
-    ("saldo", _("Saldo"), 44),
-    ("running", _("Running"), 48),
-    ("note", _("Comment"), 92),
+    ("date", _("Date"), 74),
+    ("status", _("Absence"), 112),
+    ("bookings", _("Times"), 122),
+    ("break", _("Break"), 36),
+    ("correction", _("Correction"), 54),
+    ("counted", _("Worked"), 54),
+    ("contracted", _("Target"), 38),
+    ("saldo", _("Difference"), 52),
+    ("running", _("Balance"), 52),
+    ("note", _("Note"), 0),  # takes what is left
 ]
+_PDF_NUMERIC = ("break", "correction", "counted", "contracted", "saldo", "running")
+
+_INK = "#211F1C"
+_INK_2 = "#58524A"
+_ACCENT = "#1F5D58"
+_RULE = "#BDB7AE"
+_HAIRLINE = "#E3DFD8"
+_WEEKEND = "#F1EFEB"
+_HEADER_GROUND = "#E7E4DE"
+
+
+def _stretches(text):
+    """``08:00-12:00, 13:00-`` as ``08:00–12:00, 13:00–``: the CSV's hyphen as
+    an en dash. Between two times the dash is the range sign, not punctuation,
+    and it is what keeps a column of times narrow enough to read down; the
+    user asked for it back after "08:00 bis 16:30" on paper (docs/design.md
+    D28 makes the exception)."""
+    parts = []
+    for piece in text.split(", ") if text else []:
+        start, _sep, end = piece.partition("-")
+        parts.append(f"{start}\u2013{end}")
+    return ", ".join(parts)
+
+
+def _pdf_cell(key, row):
+    if key == "date":
+        return f"{row['weekday']} {row['date']}"
+    if key == "status":
+        # "Leave – Approved" in the CSV; a comma on paper, where a dash would be
+        # read as a minus sign beside the figures.
+        return row["status"].replace(" – ", ", ")
+    if key == "bookings":
+        return _stretches(row["bookings"])
+    if key in _PDF_NUMERIC:
+        # **Exactly what the row says, as the screen shows it.** Empty where
+        # there is no answer (a weekend nobody worked), 00:00 where the answer
+        # is nought (a day that came out level). "They worked none of it" and
+        # "nobody has said" are different statements, and the printed sheet must
+        # not disagree with the screen it came from (CLAUDE.md).
+        return row[key]
+    return row[key]
+
+
+def _escape(text):
+    """A note somebody typed may hold ``<`` or ``&`` and a Paragraph reads markup."""
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def to_pdf(employee, first, last, rows_source=None, requested_by=""):
@@ -374,136 +433,191 @@ def to_pdf(employee, first, last, rows_source=None, requested_by=""):
     from reportlab.lib.utils import simpleSplit
     from reportlab.pdfgen import canvas as pdfcanvas
     from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import (
-        Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+        KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
     )
+
+    def hex_(value):
+        return colors.HexColor(value)
 
     rows_source = rows_source if rows_source is not None else rows_for(employee, first, last)
     totals = totals_for(rows_source)
 
+    page_width, _page_height = landscape(A4)
+    margin = 12 * mm
+    usable = page_width - 2 * margin
+
+    # **Bound to names before any f-string.** `_("…")` written inside an
+    # f-string is never extracted by `makemessages`, so the string ships
+    # untranslated and the only symptom is one English phrase on an otherwise
+    # German page, see CLAUDE.md.
+    to_word = str(_("to"))
+    title = str(_("Working time record"))
+    period = f"{first:%d.%m.%Y} {to_word} {last:%d.%m.%Y}"
+    exported_word, by_word = str(_("Exported")), str(_("by"))
+    exported = f"{timezone.localtime():%d.%m.%Y %H:%M}"
+    if requested_by:
+        exported = f"{exported}, {by_word} {requested_by}"
+
     buffer = io.BytesIO()
     document = SimpleDocTemplate(
         buffer, pagesize=landscape(A4),
-        leftMargin=12 * mm, rightMargin=12 * mm,
-        # **The bottom margin has to clear the two-line footer**, which is drawn
-        # on the canvas rather than flowed — so nothing reserves room for it and
-        # too small a margin overprints the last row of the table. Paired with
-        # the tighter cell padding below, a 31-day month still fits one page,
-        # which is what a sheet handed across a desk should be.
-        topMargin=12 * mm, bottomMargin=17 * mm,
-        title=f"{employee.full_name} {first:%d.%m.%Y} - {last:%d.%m.%Y}",
+        leftMargin=margin, rightMargin=margin,
+        # Room above for the running header of later pages and below for the
+        # note and the page number, both drawn on the canvas rather than
+        # flowed: nothing reserves room for them, so the margins do.
+        topMargin=14 * mm, bottomMargin=18 * mm,
+        title=f"{employee.full_name}, {period}",
         author="Time Tracking",
     )
 
-    sheet = getSampleStyleSheet()
-    heading = ParagraphStyle(
-        "heading", parent=sheet["Title"], fontSize=15, leading=18,
-        alignment=0, spaceAfter=2,
+    name_style = ParagraphStyle("name", fontName="Helvetica-Bold", fontSize=17,
+                                leading=21, textColor=hex_(_INK))
+    kind_style = ParagraphStyle("kind", fontName="Helvetica", fontSize=9.5,
+                                leading=12, textColor=hex_(_ACCENT))
+    label_style = ParagraphStyle("label", fontName="Helvetica", fontSize=7.6,
+                                 leading=10, textColor=hex_(_INK_2))
+    value_style = ParagraphStyle("value", fontName="Helvetica", fontSize=9,
+                                 leading=11.5, textColor=hex_(_INK))
+    cell = ParagraphStyle("cell", fontName="Helvetica", fontSize=7.6, leading=9,
+                          textColor=hex_(_INK))
+    right = ParagraphStyle("right", parent=cell, alignment=2, splitLongWords=0)
+    header_left = ParagraphStyle("hl", parent=cell, fontName="Helvetica-Bold")
+    header_right = ParagraphStyle("hr", parent=header_left, alignment=2)
+
+    # Who, what, when, in one block above the table, so the first page says what
+    # it is before it says anything else.
+    facts = Table(
+        [[Paragraph(_escape(_("Period")), label_style), Paragraph(period, value_style)],
+         [Paragraph(_escape(exported_word), label_style),
+          Paragraph(_escape(exported), value_style)]],
+        colWidths=[56, 190], hAlign="RIGHT",
     )
-    lead = ParagraphStyle("lead", parent=sheet["Normal"], fontSize=9, leading=12,
-                          textColor=colors.HexColor("#5A6A6A"))
-    cell = ParagraphStyle("cell", parent=sheet["Normal"], fontSize=7.4, leading=9)
+    facts.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 0.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 0.5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    head = Table(
+        [[[Paragraph(_escape(employee.full_name), name_style),
+           Paragraph(_escape(title), kind_style)], facts]],
+        colWidths=[usable - 250, 250],
+    )
+    head.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.6, hex_(_RULE)),
+    ]))
+    story = [head, Spacer(1, 9)]
 
-    # **Bound to names before the f-strings.** `_("…")` written inside an
-    # f-string is never extracted by `makemessages`, so the string ships
-    # untranslated and the only symptom is one English phrase on an otherwise
-    # German page — see CLAUDE.md.
-    title = _("Working time record")
-    story = [
-        Paragraph(employee.full_name, heading),
-        Paragraph(f"{title} · {first:%d.%m.%Y} – {last:%d.%m.%Y}", lead),
-        Spacer(1, 6),
-    ]
+    fixed = sum(width for _key, _label, width in PDF_COLUMNS)
+    widths = [width or usable - fixed for _key, _label, width in PDF_COLUMNS]
+    keys = [key for key, _label, _width in PDF_COLUMNS]
 
-    header = [str(label) for _key, label, _width in PDF_COLUMNS]
-    body = [header]
+    body = [[
+        Paragraph(_escape(label), header_right if key in _PDF_NUMERIC else header_left)
+        for key, label, _width in PDF_COLUMNS
+    ]]
     for row in rows_source:
-        body.append([
-            Paragraph(str(row[key]), cell) if key in ("status", "bookings", "note")
-            # **A nought is left blank on the printed sheet and written out in the
-            # spreadsheet**, and the two are right for their own readers. A
-            # machine sums a column and wants a number in every cell; a person
-            # reads down one, and 00:00 on every Saturday and Sunday is nine
-            # figures a month that say only "this is a weekend" — burying the
-            # days that are genuinely level, which is the same argument the
-            # saldo column makes on screen.
-            else _blank_if_zero(row[key])
-            for key, _label, _width in PDF_COLUMNS
-        ])
+        line = []
+        for key in keys:
+            text = _pdf_cell(key, row)
+            line.append(
+                Paragraph(_escape(text), right if key in _PDF_NUMERIC else cell)
+                if text else ""
+            )
+        body.append(line)
 
-    # The totals line, in the columns it belongs under. Written into the table
-    # rather than as a paragraph below it so that the figures sit under their own
-    # headings — a total in a different place from the column it totals is one
-    # somebody reads against the wrong heading.
-    body.append([
-        str(_("Total")), "", "", "", "", "",
-        hhmm(totals["counted"]), hhmm(totals["contracted"]),
-        hhmm(totals["difference"]),
-        rows_source[-1]["running"] if rows_source else "", "",
-    ])
-
-    table = Table(
-        body, colWidths=[width for _key, _label, width in PDF_COLUMNS],
-        repeatRows=1,
-    )
-    numeric = [index for index, (key, _label, _width) in enumerate(PDF_COLUMNS)
-               if key in ("break", "correction", "counted", "contracted", "saldo",
-                          "running")]
     style = [
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 7.4),
-        ("LEADING", (0, 0), (-1, -1), 9),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#123433")),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EDF1F1")),
-        ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.HexColor("#123433")),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#D6DEDE")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 1.9),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.9),
-        # The last row is the total and is the one figure anybody looks for.
-        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
-        ("LINEABOVE", (0, -1), (-1, -1), 0.8, colors.HexColor("#123433")),
-        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#F7F9F9")),
+        # An empty cell is a bare string, which the table sets in its own default
+        # 10 on 12 and which then decides the height of the whole row.
+        ("FONTSIZE", (0, 0), (-1, -1), 7.6),
+        ("LEADING", (0, 0), (-1, -1), 9),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.7),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("BACKGROUND", (0, 0), (-1, 0), hex_(_HEADER_GROUND)),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.7, hex_(_INK)),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.25, hex_(_HAIRLINE)),
     ]
-    for column in numeric:
-        style.append(("ALIGN", (column, 0), (column, -1), "RIGHT"))
     # Weekends shaded, the same pair of rows the screen shades and for the same
     # reason: on a sheet of thirty-one lines read downwards they are what the eye
-    # uses to find its place.
+    # uses to find its place. A new month in a long range gets a rule above it.
+    weekend = _weekend_names()
     for index, row in enumerate(rows_source, start=1):
-        if row["weekday"] in _weekend_names():
-            style.append(("BACKGROUND", (0, index), (-1, index),
-                          colors.HexColor("#EFF3F3")))
+        if row["weekday"] in weekend:
+            style.append(("BACKGROUND", (0, index), (-1, index), hex_(_WEEKEND)))
+        if index > 1 and row["date"].startswith("01."):
+            style.append(("LINEABOVE", (0, index), (-1, index), 0.7, hex_(_RULE)))
+    table = Table(body, colWidths=widths, repeatRows=1)
     table.setStyle(TableStyle(style))
     story.append(table)
 
-    # **The note and the provenance are a page footer, not the end of the story.**
-    # As flowables they sat after the table, and a month that fills its page
-    # pushed them onto a second one containing nothing else — a document that
-    # ends on an almost blank page reads as having gone wrong. On every page is
-    # also where they belong: a sheet handed over one page at a time should carry
-    # the statute it was computed under and the name of whoever produced it, and
-    # a page number saying whether it is all of it.
-    note = str(_(
-        "Every duration is hh:mm. “Actual” includes hours credited for an "
-        "approved absence, which are paid as though worked (§3 EFZG, §11 BUrlG); "
-        "time off in lieu credits nothing, and that shortfall is the overtime "
-        "being taken back. Breaks are deducted under §4 ArbZG."
-    ))
-    exported, by_word = _("Exported"), _("by")
-    counter = _("Page %(page)s of %(total)s")
-    provenance = (
-        f"{exported}: {timezone.localtime():%d.%m.%Y %H:%M}"
-        + (f" · {by_word} {requested_by}" if requested_by else "")
+    # **The totals are a block of their own, kept in one piece.** A row at the
+    # bottom of the table could be left alone on a page, or read as one more
+    # day; here it is set apart by space and a heavier rule, and each figure is
+    # named instead of depending on sitting under the right column.
+    total_style = ParagraphStyle("t", parent=cell, fontName="Helvetica-Bold",
+                                 fontSize=9, leading=11)
+    figure_style = ParagraphStyle("f", parent=cell, fontSize=9, leading=11)
+    # The balance at the end of the range: the last row that carries one, since a
+    # weekend row has no running figure of its own, and a nought is written out
+    # here, where somebody looks for the figure rather than reads down a column.
+    balance = next((row["running"] for row in reversed(rows_source) if row["running"]),
+                   "00:00")
+    figures = [
+        (_("Worked"), hhmm(totals["counted"])),
+        (_("Target"), hhmm(totals["contracted"])),
+        (_("Difference"), hhmm(totals["difference"])),
+        (_("Balance"), balance),
+    ]
+    summary = Table(
+        [[Paragraph(_escape(_("Total")), total_style)] + [
+            Paragraph(f"<font color='{_INK_2}'>{_escape(label)}</font>&nbsp;&nbsp;"
+                      f"<b>{_escape(value)}</b>", figure_style)
+            for label, value in figures
+        ]],
+        colWidths=[60] + [(usable - 60) / 4] * 4,
     )
+    summary.setStyle(TableStyle([
+        ("LINEABOVE", (0, 0), (-1, 0), 1.1, hex_(_INK)),
+        ("BACKGROUND", (0, 0), (-1, 0), hex_(_WEEKEND)),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    block = [Spacer(1, 10), summary]
+    if totals["contracted_range"] != totals["contracted"]:
+        block.append(Paragraph(
+            f"<font color='{_INK_2}'>{_escape(_('Totals up to today. Target for the whole period'))}"
+            f"</font>&nbsp;&nbsp;<b>{_escape(hhmm(totals['contracted_range']))}</b>",
+            figure_style))
+    story.append(KeepTogether(block))
+
+    # **The note is a page footer, not the end of the story.** As a flowable it
+    # sat after the table, and a month that fills its page pushed it onto a
+    # second one containing nothing else, and a document that ends on an almost
+    # blank page reads as having gone wrong. On every page is also where it
+    # belongs: a sheet handed over one page at a time should carry the statute
+    # it was computed under and a page number saying whether it is all of it.
+    note = str(_(
+        "Every duration is hh:mm. “Target” is the contracted time less hours "
+        "credited for an approved absence, which are paid as though worked "
+        "(§3 EFZG, §11 BUrlG); time off in lieu credits nothing, and that "
+        "shortfall is the overtime being taken back. Breaks are deducted under "
+        "§4 ArbZG."
+    ))
+    counter = _("Page %(page)s of %(total)s")
+    running_head = f"{employee.full_name}, {period}"
 
     # **"Page 1 of 2" needs the total, and the total is not known until the
     # document has been laid out.** So the pages are held back and stamped on the
-    # way out — the standard reportlab two-pass shape, and worth the fifteen
-    # lines: a sheet handed across a desk one page at a time is one where "is
-    # this all of it" is a real question, and a bare "Page 1" does not answer it.
+    # way out, the standard reportlab two-pass shape.
     class _Stamped(pdfcanvas.Canvas):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
@@ -523,31 +637,31 @@ def to_pdf(employee, first, last, rows_source=None, requested_by=""):
 
         def _stamp(self, total):
             self.saveState()
-            self.setFont("Helvetica", 6.6)
-            self.setFillColor(colors.HexColor("#5A6A6A"))
-            width, _height = landscape(A4)
+            height = landscape(A4)[1]
+            self.setFillColor(hex_(_INK_2))
+            if self._pageNumber > 1:
+                self.setFont("Helvetica-Bold", 8)
+                self.drawString(margin, height - 10 * mm, running_head)
+            self.setStrokeColor(hex_(_HAIRLINE))
+            self.setLineWidth(0.5)
+            self.line(margin, 14.5 * mm, page_width - margin, 14.5 * mm)
+            self.setFont("Helvetica", 6.8)
             # **Wrapped rather than trusted to fit.** `drawString` does not wrap
-            # and does not complain: the German note ran off the right edge and
-            # simply stopped mid-word, which on a document handed to an inspector
-            # is a sentence about the law that ends in the middle. `simpleSplit`
-            # measures against the real font, so it stays right when the note is
-            # translated into something longer.
-            lines = simpleSplit(note, "Helvetica", 6.6, width - 24 * mm)
-            for index, line in enumerate(reversed(lines)):
-                self.drawString(12 * mm, (9.5 + index * 3.2) * mm, line)
+            # and does not complain: a long German note simply stopped mid-word.
+            # `simpleSplit` measures against the real font. The width leaves
+            # room for the page number at the right.
+            lines = simpleSplit(note, "Helvetica", 6.8, usable - 90)
+            for index, line in enumerate(lines):
+                self.drawString(margin, (11.0 - index * 2.9) * mm, line)
+            self.setFont("Helvetica", 8)
             self.drawRightString(
-                width - 12 * mm, 5 * mm,
-                f"{provenance} · {counter % {'page': self._pageNumber, 'total': total}}",
+                page_width - margin, 11.0 * mm,
+                str(counter % {"page": self._pageNumber, "total": total}),
             )
             self.restoreState()
 
     document.build(story, canvasmaker=_Stamped)
     return buffer.getvalue()
-
-
-def _blank_if_zero(value):
-    text = str(value)
-    return "" if text in ("00:00", "0:00", "+00:00", "-00:00") else text
 
 
 def _weekend_names():

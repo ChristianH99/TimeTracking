@@ -1,0 +1,11 @@
+{% load i18n %}{% comment %}One field of a person's form: label with required or optional said in
+it, the control, one line of help, and the error under it. Include with
+field=form.x; add short=1 to leave out the required/optional word (for a
+checkbox row that has its own wording). The ids match what
+FieldStateMixin puts in aria-describedby.{% endcomment %}
+<div class="field">
+  <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if not short %} <span class="field-need">{% if field.field.required %}{% translate "(required)" %}{% else %}{% translate "(optional)" %}{% endif %}</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<span class="field-help" id="{{ field.auto_id }}-help">{{ field.help_text }}</span>{% endif %}
+  <span class="field-error" id="{{ field.auto_id }}-error" role="alert">{% for error in field.errors %}{{ error }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+</div>

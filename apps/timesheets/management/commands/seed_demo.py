@@ -45,6 +45,17 @@ from apps.timesheets.models import DayRecord, EntrySource, WorkSegment, week_mon
 
 PASSWORD = "timetracking-dev-pass"
 
+# How many weeks before this one are rostered. Enough to cover the whole of the
+# previous month, which is where the history starts (`_went_live`), so the
+# timesheet opens on a month with a history and a locked month exists to look at.
+HISTORY_WEEKS = 9
+
+
+def _went_live():
+    """The first of the previous month: the day the demo app "went live"."""
+    first_of_this = dt.date.today().replace(day=1)
+    return (first_of_this - dt.timedelta(days=1)).replace(day=1)
+
 
 class Command(BaseCommand):
     help = "Create a demo organisation. DEBUG only."
@@ -64,9 +75,11 @@ class Command(BaseCommand):
         types = self._leave_types()
         people = self._people(types, monday)
         self._holidays(settings)
-        self._roster(people, monday)
+        for weeks_back in range(HISTORY_WEEKS, -1, -1):
+            self._roster(people, monday - dt.timedelta(weeks=weeks_back))
         self._timesheets(people, monday, settings)
         self._absences(people, types, monday)
+        self._history(people, types, monday, settings)
 
         self.stdout.write(self.style.SUCCESS(
             f"Seeded. Sign in as anna / {PASSWORD} (employee, full time), "
@@ -171,8 +184,10 @@ class Command(BaseCommand):
             # entered, and report everybody as two thousand hours short.
             #
             # An opening balance *is* the summary of everything before the app,
-            # agreed with them. This is what that looks like.
-            employee.opening_balance_on = monday
+            # agreed with them. This is what that looks like. The app "went
+            # live" HISTORY_WEEKS before this week, which is where the seeded
+            # history starts.
+            employee.opening_balance_on = _went_live()
             employee.save()
             # The hours are a `ContractPeriod`, not seven columns on Employee.
             # setattr-ing `hours_mon` here used to work and now silently sets a
@@ -351,10 +366,138 @@ class Command(BaseCommand):
             end_date=monday + dt.timedelta(days=22),
             status=RequestStatus.REQUESTED, reason="Sprachförderung",
         )
-        # Sickness: approved on arrival, costs no leave.
+        # Sickness, approved. It was requested and decided like any absence;
+        # it costs no leave.
         Absence.objects.create(
             employee=people["eva"], kind=AbsenceKind.SICK,
             start_date=monday + dt.timedelta(days=2),
             end_date=monday + dt.timedelta(days=3),
             status=RequestStatus.APPROVED,
         )
+
+    # -- the weeks before this one -----------------------------------------
+
+    def _history(self, people, types, monday, settings):
+        """Five weeks of an app in use, with one of every state the timesheet
+        and the Time off page can draw.
+
+        Most days were confirmed as rostered, which is what a real month looks
+        like and what makes the exceptions findable. Then, on purpose:
+
+        * two days last week nobody has answered yet (the "missing" marker),
+        * a day entered longer than rostered, with a note,
+        * a correction with its reason,
+        * a break typed by hand, with its reason,
+        * a day over ten hours, and a night with less than eleven hours' rest
+          after it (§3, §5 ArbZG: flagged, never refused),
+        * an approved holiday, a half day, a sick day waiting for a decision,
+          and an approved holiday somebody has asked to cancel,
+        * the month before the history began, locked,
+        * and Ben's shift running now, so the topbar shows clocking.
+
+        Idempotent like the rest: it does nothing once Anna has any record
+        before this week.
+        """
+        from apps.timesheets.models import DayLock
+
+        anna, ben, cem, dilan = (people[n] for n in ("anna", "ben", "cem", "dilan"))
+        start = _went_live()
+        if DayRecord.objects.filter(employee=anna, date__lt=monday).exists():
+            return
+        rules = list(settings.break_rules.all())
+        today = dt.date.today()
+
+        # The absences first, so a day somebody was away is not also filled in.
+        week = lambda n: monday - dt.timedelta(weeks=n)  # noqa: E731
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=week(4) + dt.timedelta(days=1), end_date=week(4) + dt.timedelta(days=3),
+            status=RequestStatus.APPROVED, reason="Herbstferien",
+        )
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY, is_half_day=True,
+            start_date=week(3) + dt.timedelta(days=4), end_date=week(3) + dt.timedelta(days=4),
+            status=RequestStatus.APPROVED,
+        )
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SICK,
+            start_date=week(1) + dt.timedelta(days=3), end_date=week(1) + dt.timedelta(days=3),
+            status=RequestStatus.REQUESTED,
+        )
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.HOLIDAY,
+            start_date=monday + dt.timedelta(weeks=4), end_date=monday + dt.timedelta(weeks=4, days=2),
+            status=RequestStatus.CANCELLING, reason="Umzug",
+        )
+        Absence.objects.create(
+            employee=dilan, kind=AbsenceKind.SICK,
+            start_date=week(2), end_date=week(2) + dt.timedelta(days=1),
+            status=RequestStatus.APPROVED,
+        )
+        Absence.objects.create(
+            employee=cem, kind=AbsenceKind.OVERTIME,
+            start_date=week(2) + dt.timedelta(days=1), end_date=week(2) + dt.timedelta(days=1),
+            status=RequestStatus.APPROVED,
+        )
+
+        away = {
+            (absence.employee_id, day)
+            for absence in Absence.objects.filter(start_date__lte=monday)
+            for day in absence.dates()
+        }
+        missing = {week(1) + dt.timedelta(days=1), week(1) + dt.timedelta(days=2)}
+
+        day = start
+        while day < monday:
+            for person in (anna, ben, cem, dilan):
+                if (person.pk, day) in away or (person is anna and day in missing):
+                    continue
+                shifts = planned_spans(person, day, day).get(day, [])
+                if shifts and not DayRecord.objects.filter(employee=person, date=day).exists():
+                    DayRecord.from_shifts(person, day, shifts, by=person.user,
+                                          settings=settings, rules=rules)
+            day += dt.timedelta(days=1)
+
+        def entered(person, date, segments, note="", **fields):
+            DayRecord.objects.filter(employee=person, date=date).delete()
+            record = DayRecord.objects.create(
+                employee=person, date=date, source=EntrySource.MANUAL, note=note, **fields,
+            )
+            for position, (begin, end) in enumerate(segments):
+                WorkSegment.objects.create(day=record, position=position, start=begin, end=end)
+            record.refresh_from_db()
+            if not record.break_is_override:
+                record.apply_break_rules(settings=settings, rules=rules)
+            record.save()
+            return record
+
+        t = dt.time
+        # Longer than rostered, and said why.
+        entered(anna, week(1), [(t(8, 0), t(17, 15))], note="Elternabend vorbereitet")
+        # A correction: an hour that was worked and never clocked.
+        entered(anna, week(2) + dt.timedelta(days=2), [(t(8, 0), t(16, 30))],
+                correction_minutes=45, correction_reason="Fortbildung online am Abend")
+        # A break typed by hand, with the reason the month's pop-up asks for.
+        entered(anna, week(2) + dt.timedelta(days=3), [(t(8, 0), t(16, 30))],
+                break_minutes=45, break_is_override=True,
+                break_reason="Arzttermin in der Mittagspause")
+        # Over ten hours, and then too little rest before the next morning.
+        entered(anna, week(3) + dt.timedelta(days=1), [(t(7, 0), t(13, 0)), (t(14, 0), t(22, 0))],
+                note="Sommerfest aufgebaut")
+        entered(anna, week(3) + dt.timedelta(days=2), [(t(7, 0), t(15, 30))])
+
+        # The month the history started in, locked as a manager would at month
+        # end.
+        first_of_this = today.replace(day=1)
+        last_of_previous = first_of_this - dt.timedelta(days=1)
+        first_of_previous = last_of_previous.replace(day=1)
+        if start <= last_of_previous:
+            days = [first_of_previous + dt.timedelta(days=n)
+                    for n in range((last_of_previous - first_of_previous).days + 1)]
+            for person in (anna, ben, cem, dilan, people["eva"]):
+                DayLock.lock(person, days, by=ben.user)
+
+        # Ben is at work right now: the topbar shows a running shift for him.
+        if ben.works_on(today) and not DayRecord.objects.filter(employee=ben, date=today).exists():
+            record = DayRecord.objects.create(employee=ben, date=today, source=EntrySource.MANUAL)
+            WorkSegment.objects.create(day=record, position=0, start=t(7, 45), end=None)

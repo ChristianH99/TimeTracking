@@ -221,7 +221,7 @@ class CompanyClosure(models.Model):
         verbose_name_plural = _("closures")
 
     def __str__(self):
-        return f"{self.name} ({self.start_date} – {self.end_date})"
+        return f"{self.name} ({self.start_date} to {self.end_date})"
 
     def clean(self):
         if self.end_date and self.start_date and self.end_date < self.start_date:
@@ -304,11 +304,12 @@ class Absence(models.Model):
     )
     reason = models.CharField(_("note"), max_length=200, blank=True)
 
-    requested_at = models.DateTimeField(auto_now_add=True)
-    decided_at = models.DateTimeField(null=True, blank=True, editable=False)
+    requested_at = models.DateTimeField(_("requested on"), auto_now_add=True)
+    decided_at = models.DateTimeField(_("decided on"), null=True, blank=True, editable=False)
     decided_by = models.ForeignKey(
         django_settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="+", editable=False,
+        verbose_name=_("decided by"),
     )
     decision_note = models.CharField(_("reply"), max_length=200, blank=True)
 
@@ -324,7 +325,7 @@ class Absence(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.employee} {self.get_kind_display()} {self.start_date}–{self.end_date}"
+        return f"{self.employee} {self.get_kind_display()} {self.start_date} to {self.end_date}"
 
     def clean(self):
         if self.end_date and self.start_date and self.end_date < self.start_date:
@@ -389,6 +390,22 @@ class Absence(models.Model):
         if not (self.start_date <= day <= self.end_date):
             return Decimal("0")
         return Decimal("0.5") if self.is_half_day else Decimal("1")
+
+    def dates_with_times(self):
+        """Dates in this absence that already have worked times on them.
+
+        Asked after a whole-day absence is booked, so the page can say so. It
+        is a warning and never a refusal: somebody may have worked the morning
+        and gone home ill, and the times are a record of what happened
+        (§16 ArbZG). A half day is expected to have times and is not asked.
+        """
+        from apps.timesheets.models import WorkSegment
+        if self.is_half_day or self.end_date is None:
+            return []
+        return sorted(set(WorkSegment.objects.filter(
+            day__employee_id=self.employee_id,
+            day__date__range=(self.start_date, self.end_date),
+        ).values_list("day__date", flat=True)))
 
     def working_days(self, holiday_dates=None):
         """How much entitlement this absence actually spends, as a ``Decimal``.
@@ -700,16 +717,52 @@ class Balance:
         warning that appears on 30 March is a warning about something nobody can
         now do anything about.
         """
-        if not self.carried or self.carried.is_forfeited:
+        lapse = self.lapse_date
+        if lapse is None or self.remaining <= 0:
             return None
+        if lapse > dt.date.today() + dt.timedelta(weeks=8):
+            return None
+        return lapse
+
+    def _biting_deadlines(self):
+        """The deadlines that will actually take carried days away, as
+        ``[(date, part)]``. A statutory deadline bites only once the reminder
+        was recorded (``expires_statutory``, the Hinweispflicht); the
+        employer's extra has no such condition. A pot that is empty, or a
+        deadline already past, takes nothing. Each pot on its own: the
+        statutory days lapsing in March does not stop the extra days lapsing
+        on their own deadline."""
+        carried = self.carried
+        if not carried:
+            return []
         today = dt.date.today()
-        deadlines = [
-            day for day in (self.carried.statutory_deadline, self.carried.employer_deadline)
-            if day and today <= day <= today + dt.timedelta(weeks=8)
-        ]
-        if not deadlines or self.remaining <= 0:
-            return None
-        return min(deadlines)
+        out = []
+        if (carried.expires_statutory and Decimal(carried.statutory_days) > 0
+                and not carried.statutory_lapsed
+                and carried.statutory_deadline >= today):
+            out.append((carried.statutory_deadline, "statutory"))
+        if (carried.employer_deadline and Decimal(carried.employer_days) > 0
+                and not carried.employer_lapsed
+                and carried.employer_deadline >= today):
+            out.append((carried.employer_deadline, "employer"))
+        return out
+
+    @property
+    def lapse_date(self):
+        """The first date on which carried days will really lapse, or ``None``.
+
+        The page says "they lapse" only from this: a deadline that cannot bite
+        is not one to warn an employee about."""
+        deadlines = self._biting_deadlines()
+        return min(day for day, _part in deadlines) if deadlines else None
+
+    @property
+    def only_extra_lapses(self):
+        """Statutory days were carried and will not lapse, but the employer's
+        extra will. Then the sentence names the extra days, not all of them."""
+        parts = {part for _day, part in self._biting_deadlines()}
+        return (parts == {"employer"} and bool(self.carried)
+                and Decimal(self.carried.statutory_days) > 0)
 
     @property
     def notice_is_missing(self):

@@ -305,6 +305,12 @@ def value_as_text(value):
     if value is None:
         return ""
     if isinstance(value, dt.datetime):
+        # A moment says which clock it was read on. The database holds UTC, and
+        # entries written before this said nothing, so "21:48" beside an entry
+        # stamped 22:48 read as a contradiction to anybody without the code.
+        # A naive value (none is expected) is written as it is.
+        if value.tzinfo is not None:
+            return value.astimezone(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         return value.strftime("%Y-%m-%d %H:%M")
     if isinstance(value, dt.date):
         return value.strftime("%Y-%m-%d")

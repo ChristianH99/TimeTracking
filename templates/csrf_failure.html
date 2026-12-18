@@ -1,0 +1,8 @@
+{% extends "error_page.html" %}
+{% load i18n %}
+{% block title %}{% translate "Nothing was saved" %}{% endblock %}
+{% block code %}403{% endblock %}
+{% block heading %}{% translate "Nothing was saved" %}{% endblock %}
+{% block what %}{% translate "The form could not be checked. That happens when a page has been open for a long time, or when the browser blocks cookies." %}{% endblock %}
+{% block next %}{% translate "Go back, reload the page and enter it again." %}{% endblock %}
+{% block actions %}{% if referer %}<a class="button" href="{{ referer }}">{% translate "Go back" %}</a><a class="button button--secondary" href="/">{% translate "Go to the start page" %}</a>{% else %}<a class="button" href="/">{% translate "Go to the start page" %}</a>{% endif %}{% endblock %}

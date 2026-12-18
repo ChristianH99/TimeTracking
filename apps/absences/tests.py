@@ -805,3 +805,209 @@ class TestTheOneDoorForAsking:
             "start_date": "2027-03-01", "end_date": "2027-03-02",
         })
         assert response["Location"].endswith("?year=2027")
+
+
+class TestAnOverlapNamesWhatItClashesWith:
+    """"Something overlaps" sent somebody looking through two years for it.
+    The refusal names the booking and links to the year it is in."""
+
+    def test_the_refusal_names_the_booking_and_links_to_its_year(self, org, anna, client, monday):
+        start = monday + dt.timedelta(days=400)
+        Absence.objects.create(employee=anna, kind=AbsenceKind.HOLIDAY,
+                               start_date=start, end_date=start + dt.timedelta(days=1),
+                               status=RequestStatus.REQUESTED)
+        response = client.post("/absences/book/", {
+            "kind": AbsenceKind.HOLIDAY,
+            "start_date": start.isoformat(),
+            "end_date": start.isoformat(),
+            "reason": "",
+        }, follow=True)
+        text = " ".join(str(m) for m in response.context["messages"])
+        assert start.strftime("%d.%m.%Y") in text
+        assert "Holiday" in text
+        assert f'href="/absences/?year={start.year}"' in text
+        assert anna.absences.count() == 1, "refused, nothing new written"
+
+    def test_the_text_around_the_link_is_escaped(self, org, anna, client, monday):
+        from apps.organisation.models import SpecialLeaveType
+        start = monday + dt.timedelta(days=30)
+        kind = SpecialLeaveType.objects.create(name="<b>Umzug</b>")
+        Absence.objects.create(employee=anna, kind=AbsenceKind.SPECIAL, special_type=kind,
+                               start_date=start, end_date=start, status=RequestStatus.APPROVED)
+        response = client.post("/absences/book/", {
+            "kind": AbsenceKind.HOLIDAY, "start_date": start.isoformat(),
+            "end_date": start.isoformat(), "reason": "",
+        }, follow=True)
+        body = response.content.decode()
+        assert "&lt;b&gt;Umzug&lt;/b&gt;" in body
+        assert "<b>Umzug</b>" not in body
+
+
+class TestTimeOffOpensAtNow:
+    """In December the requests that matter are January's, and the month that
+    matters is the twelfth block down. Both were found by a first-time user."""
+
+    def test_next_years_waiting_request_is_listed(self, org, anna, client):
+        today = dt.date.today()
+        start = dt.date(today.year + 1, 1, 12)
+        later = Absence.objects.create(employee=anna, kind=AbsenceKind.HOLIDAY,
+                                       start_date=start, end_date=start,
+                                       status=RequestStatus.REQUESTED)
+        response = client.get("/absences/")
+        assert later in response.context["open_requests"]
+
+    def test_a_decided_one_is_not(self, org, anna, client):
+        today = dt.date.today()
+        start = dt.date(today.year + 1, 1, 12)
+        Absence.objects.create(employee=anna, kind=AbsenceKind.HOLIDAY,
+                               start_date=start, end_date=start,
+                               status=RequestStatus.APPROVED)
+        assert client.get("/absences/").context["open_requests"] == []
+
+    def test_the_months_gone_are_folded_in_the_current_year(self, org, anna, client):
+        today = dt.date.today()
+        response = client.get("/absences/")
+        assert response.context["fold_before"] == today.month
+        assert len(response.context["months"]) == 12, "the year is still all there"
+        body = response.content.decode()
+        if today.month > 1:
+            assert 'class="disclosure cal-earlier"' in body
+        assert body.count('class="cal-block"') == 12
+
+    def test_another_year_is_not_folded(self, org, anna, client):
+        response = client.get(f"/absences/?year={dt.date.today().year - 1}")
+        assert response.context["fold_before"] == 0
+        assert "cal-earlier" not in response.content.decode()
+
+
+class TestSpecialLeaveCannotBeAskedBeyondWhatIsLeft:
+    """A special leave type is a fixed number of days for an occasion, and a
+    request for more than is left can only be declined. It is refused when it
+    is asked, with the figures, and what is still waiting counts as spoken
+    for, so two small requests cannot add up to more than there is."""
+
+    @pytest.fixture
+    def training(self, anna):
+        from apps.employees.models import SpecialLeaveGrant
+        from apps.organisation.models import AssignmentMode, SpecialLeaveType
+
+        kind = SpecialLeaveType.objects.create(
+            name="Fortbildung", mode=AssignmentMode.FIXED, days=Decimal("2.0"),
+        )
+        SpecialLeaveGrant.objects.create(employee=anna, leave_type=kind)
+        return kind
+
+    def _form(self, anna, training, start, end, half=False):
+        from apps.absences.forms import AbsenceRequestForm
+
+        return AbsenceRequestForm(data={
+            "kind": AbsenceKind.SPECIAL, "special_type": training.pk,
+            "start_date": start.isoformat(), "end_date": end.isoformat(),
+            "is_half_day": "on" if half else "",
+        }, employee=anna)
+
+    def test_five_days_against_two_is_refused_with_the_figures(self, org, anna, training, monday):
+        form = self._form(anna, training, monday, monday + dt.timedelta(days=4))
+        assert not form.is_valid()
+        message = str(form.errors)
+        assert "2 days of Fortbildung" in message and "asks for 5" in message
+
+    def test_exactly_what_is_left_is_allowed(self, org, anna, training, monday):
+        form = self._form(anna, training, monday, monday + dt.timedelta(days=1))
+        assert form.is_valid(), form.errors
+
+    def test_what_is_waiting_is_already_spoken_for(self, org, anna, training, monday):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SPECIAL, special_type=training,
+            start_date=monday, end_date=monday, status=RequestStatus.REQUESTED,
+        )
+        later = monday + dt.timedelta(days=7)
+        assert not self._form(anna, training, later, later + dt.timedelta(days=1)).is_valid()
+        assert self._form(anna, training, later, later).is_valid()
+
+    def test_a_half_day_fits_into_half_a_day(self, org, anna, training, monday):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SPECIAL, special_type=training,
+            start_date=monday, end_date=monday + dt.timedelta(days=1),
+            status=RequestStatus.APPROVED,
+        )
+        later = monday + dt.timedelta(days=7)
+        assert not self._form(anna, training, later, later, half=True).is_valid()
+
+    def test_a_declined_request_gives_its_days_back(self, org, anna, training, monday):
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SPECIAL, special_type=training,
+            start_date=monday, end_date=monday + dt.timedelta(days=1),
+            status=RequestStatus.REJECTED,
+        )
+        later = monday + dt.timedelta(days=7)
+        assert self._form(anna, training, later, later + dt.timedelta(days=1)).is_valid()
+
+    def test_the_timesheet_cell_is_refused_too(self, org, anna, training, client, monday):
+        """The status cell goes through the same form, so it is the same door."""
+        Absence.objects.create(
+            employee=anna, kind=AbsenceKind.SPECIAL, special_type=training,
+            start_date=monday, end_date=monday + dt.timedelta(days=1),
+            status=RequestStatus.APPROVED,
+        )
+        later = monday + dt.timedelta(days=7)
+        response = client.post(f"/timesheet/status/{later.isoformat()}/", {
+            "kind": AbsenceKind.SPECIAL, "special_type": training.pk,
+        })
+        assert response.status_code == 302
+        assert not anna.absences.filter(start_date=later).exists()
+
+    def test_a_figure_is_written_the_way_people_write_it(self):
+        assert _day_figure_de(Decimal("0.5")) == "0,5"
+        assert _day_figure_de(Decimal("20.0")) == "20"
+        assert _day_figure_de(Decimal("2")) == "2"
+
+
+def _day_figure_de(value):
+    from django.utils import translation
+
+    from apps.absences.forms import _day_figure
+
+    with translation.override("de"):
+        return _day_figure(value)
+
+
+class TestHolidayCannotBeAskedBeyondWhatIsLeft:
+    """More holiday than is left is a conversation, not a request: it is
+    refused and the person is sent to their manager."""
+
+    def _form(self, anna, start, end):
+        from apps.absences.forms import AbsenceRequestForm
+
+        return AbsenceRequestForm(data={
+            "kind": AbsenceKind.HOLIDAY,
+            "start_date": start.isoformat(), "end_date": end.isoformat(),
+        }, employee=anna)
+
+    def test_more_than_the_whole_year_is_refused(self, org, anna, monday):
+        left = Balance(anna, monday.year, org).remaining_if_all_approved
+        start = dt.date(monday.year, 2, 1)
+        end = dt.date(monday.year, 4, 30)
+        form = self._form(anna, start, end)
+        assert not form.is_valid()
+        message = str(form.errors)
+        assert "ask your manager in person" in message
+        assert f"{left.normalize():f} days of holiday left" in message
+
+    def test_what_is_waiting_is_already_spoken_for(self, org, anna, monday, monkeypatch):
+        """Waiting requests are in ``remaining_if_all_approved``, the figure
+        the page shows; with two days left by it, three are refused and two
+        are not."""
+        monkeypatch.setattr(Balance, "remaining_if_all_approved", Decimal("2"))
+        assert not self._form(anna, monday, monday + dt.timedelta(days=2)).is_valid()
+        assert self._form(anna, monday, monday + dt.timedelta(days=1)).is_valid()
+
+    def test_time_off_in_lieu_is_not_limited(self, org, anna, monday, monkeypatch):
+        from apps.absences.forms import AbsenceRequestForm
+
+        monkeypatch.setattr(Balance, "remaining_if_all_approved", Decimal("0"))
+        form = AbsenceRequestForm(data={
+            "kind": AbsenceKind.OVERTIME,
+            "start_date": monday.isoformat(), "end_date": monday.isoformat(),
+        }, employee=anna)
+        assert form.is_valid(), form.errors

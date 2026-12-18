@@ -1,173 +1,217 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Year end" %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% translate "Year end" %}: {{ year }}{% endblock %}
 {% block page_title %}{% translate "Year end" %}{% endblock %}
 {% block page_subtitle %}{{ year }}{% endblock %}
+{% block content_class %} content--wide{% endblock %}
+{% block help %}{% include "help/_manager.html" with section="year-end" %}{% endblock %}
+{% block help_anchor %}#manager-year-end{% endblock %}
+
+{% comment %}**The leave year: what each person has, what they brought in, and
+the three acts a manager performs on it.**
+
+The page for year Y shows each person's holiday in Y and what they carried
+into Y from Y-1 (`LeaveCarryOver` rows with `year=Y`). Its acts, in the order
+they happen:
+
+- *Record the reminder* per person, or for everybody when closing. Statutory
+  days do not lapse unless the employee was told (`expires_statutory`), so the
+  page says first whose reminder is missing.
+- *Close Y*: writes the rows for Y+1 (`LeaveCarryOver.close_year`). It can be
+  run again; it then writes the reminder date from the form over the one each
+  row holds, which the page says before the press.
+- *Let carried days lapse*: `expire_year`, refused before the statutory
+  deadline. It cannot be undone, and the page never suggests it can.
+
+Extending one person's deadline needs a reason (`LeaveCarryOver.extend`).
+{% endcomment %}
 
 {% block content %}
-  <div class="list-toolbar">
-    <div class="week-nav">
-      {% for option in years %}
-        <a class="button button--secondary button--small{% if option == year %} is-current{% endif %}"
-           href="?year={{ option }}">{{ option }}</a>
-      {% endfor %}
-    </div>
+  <div class="toolbar">
+    <nav class="picker" aria-label="{% translate 'Year' %}">
+      <a class="icon-button" href="?year={{ year|add:'-1' }}" aria-label="{% translate 'Previous year' %}">{% icon "chevron-left" %}</a>
+      <span class="picker-toggle picker-static">{{ year }}</span>
+      <a class="icon-button" href="?year={{ year|add:'1' }}" aria-label="{% translate 'Next year' %}">{% icon "chevron-right" %}</a>
+      {% if year != today.year %}<a class="button button--quiet" href="?year={{ today.year }}">{% translate "This year" %}</a>{% endif %}
+    </nav>
   </div>
 
-  <p class="help">
-    {% blocktranslate with statutory=statutory_deadline|date:"d.m.Y" %}Days left over at the end of a year are carried into the next one. The statutory part lapses on {{ statutory }}; anything the employer grants on top follows the employer’s own deadline. Neither happens by itself — closing the year writes down what is left, and the days only lapse when the deadline has actually passed.{% endblocktranslate %}
-  </p>
-  <p class="help">
-    {% comment %}The sentence a manager most needs to read on this page, and it
-    is deliberately not a footnote. An employer who cannot show the reminder
-    went out does not get the expiry, and the days go on being owed.{% endcomment %}
-    <strong>{% translate "Statutory days only lapse if the employee was told." %}</strong>
-    {% translate "German case law requires the employer to tell each person, before the year ends, how many days are left and that they will lapse. Without a date recorded against a row, this app treats those days as not expiring — which is the safe answer, because the alternative is destroying an entitlement that still exists." %}
-  </p>
-
-  <div class="stat-row">
-    <div class="stat">
-      <span class="stat-value">{{ carried_total }}</span>
-      <span class="stat-label">{% translate "Carried into this year" %}</span>
+  {% if notice_missing_total %}
+    <div class="notice notice--warning">
+      {% icon "triangle-alert" %}
+      <span class="notice-text">{% blocktranslate count counter=notice_missing_total %}For {{ counter }} person no reminder is recorded. Their statutory carried days do not lapse until you record when they were told.{% plural %}For {{ counter }} people no reminder is recorded. Their statutory carried days do not lapse until you record when they were told.{% endblocktranslate %}</span>
     </div>
-    <div class="stat">
-      <span class="stat-value">{{ lost_total }}</span>
-      <span class="stat-label">{% translate "Lapsed" %}</span>
-    </div>
-  </div>
+  {% endif %}
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th scope="col">{% translate "Who" %}</th>
-        <th scope="col" class="numeric">{% translate "This year" %}</th>
-        <th scope="col" class="numeric">{% translate "Carried in" %}</th>
-        <th scope="col" class="numeric">{% translate "Taken" %}</th>
-        <th scope="col" class="numeric">{% translate "Left" %}</th>
-        <th scope="col">{% translate "Lapses" %}</th>
-        <th scope="col"></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-        <tr>
-          <th scope="row">
-            <a href="{% url 'employees:leave' row.employee.pk %}?year={{ year }}">{{ row.employee.full_name }}</a>
-          </th>
-          <td class="numeric">{{ row.balance.this_year }}</td>
-          <td class="numeric">
-            {% if row.balance.carried_days %}{{ row.balance.carried_days }}{% else %}<span class="hint">—</span>{% endif %}
-            {% if row.balance.carried_lost %}
-              <span class="pill pill--attention" title="{% translate 'Lapsed and no longer available.' %}">
-                −{{ row.balance.carried_lost }}
-              </span>
+  {% if rows %}
+    <div class="mgr-table-wrap">
+      <table class="data-table mgr-table year-end-table">
+        <thead>
+          <tr>
+            <th scope="col" class="mgr-name">{% translate "Employee" %}</th>
+            <th scope="col" class="numeric">{% translate "Entitlement" %}</th>
+            <th scope="col" class="numeric">{% translate "Approved" %}</th>
+            <th scope="col" class="numeric">{% translate "Left" %}</th>
+            {% if carried_rows %}
+              <th scope="col" class="numeric">{% blocktranslate with year=year|add:'-1' %}From {{ year }}{% endblocktranslate %}</th>
+              <th scope="col">{% translate "Lapses after" %}</th>
+              <th scope="col">{% translate "Told on" %}{% include "_tip.html" with label=_("Told on") text=_("When they were told how many days are left and that they will lapse. Without this date their statutory days do not lapse.") %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Action" %}</span></th>
             {% endif %}
-          </td>
-          <td class="numeric">{{ row.balance.taken }}</td>
-          <td class="numeric">{{ row.balance.remaining }}</td>
-          <td>
-            {% if row.carried %}
-              {% if row.carried.is_forfeited %}
-                <span class="pill pill--attention">
-                  {% blocktranslate with date=row.carried.forfeited_on|date:"d.m.Y" %}lapsed {{ date }}{% endblocktranslate %}
-                </span>
-              {% elif row.notice_missing %}
-                {% comment %}The state that most needs saying: a deadline is set,
-                nobody was told, so the deadline will not bite and the days are
-                still owed.{% endcomment %}
-                <span class="pill pill--attention"
-                      title="{% translate 'They were not told, so these days do not expire.' %}">
-                  {% translate "no reminder sent" %}
-                </span>
-              {% elif row.carried.statutory_deadline %}
-                <span class="pill pill--pending">{{ row.carried.statutory_deadline|date:"d.m.Y" }}</span>
-              {% else %}
-                <span class="pill pill--ok">{% translate "does not expire" %}</span>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <th scope="row" class="mgr-name">
+                <a class="mgr-name-link" href="{% url 'employees:leave' row.employee.pk %}?year={{ year }}" title="{{ row.employee.full_name }}">{{ row.employee.full_name }}</a>
+              </th>
+              <td class="numeric">{{ row.balance.entitlement|floatformat:"-1" }}</td>
+              <td class="numeric">{{ row.balance.taken|floatformat:"-1" }}</td>
+              <td class="numeric">{{ row.balance.remaining|floatformat:"-1" }}</td>
+              {% if carried_rows %}
+                {% with carried=row.carried %}
+                  <td class="numeric">
+                    {% if carried %}
+                      {{ carried.total_days|floatformat:"-1" }}
+                      {% for days, on in carried.lapses %}
+                        <span class="mgr-sub state state--off">{% icon "ban" %}{% blocktranslate with days=days|floatformat:"-1" date=on|date:"d.m.Y" %}{{ days }} lapsed on {{ date }}{% endblocktranslate %}</span>
+                      {% endfor %}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if carried %}
+                      {% if carried.statutory_deadline %}
+                        <span class="num">{{ carried.statutory_deadline|date:"d.m.Y" }}</span>
+                        {% if carried.employer_days and carried.employer_deadline and carried.employer_deadline != carried.statutory_deadline %}
+                          <span class="mgr-sub">{% blocktranslate with date=carried.employer_deadline|date:"d.m.Y" %}Extra days: {{ date }}{% endblocktranslate %}</span>
+                        {% endif %}
+                      {% else %}
+                        {% translate "Does not lapse" %}
+                      {% endif %}
+                      {% if carried.extension_reason %}
+                        <span class="mgr-sub">{% icon "pencil" %}{% blocktranslate with reason=carried.extension_reason %}Extended: {{ reason }}{% endblocktranslate %}</span>
+                      {% endif %}
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if carried %}
+                      {% if carried.notice_given_on %}
+                        <span class="num">{{ carried.notice_given_on|date:"d.m.Y" }}</span>
+                      {% elif row.notice_missing %}
+                        <span class="state state--caution">{% icon "triangle-alert" %}{% translate "Not recorded" %}</span>
+                      {% endif %}
+                    {% endif %}
+                  </td>
+                  <td class="mgr-row-action">
+                    {% if carried and carried.has_open_part %}
+                      <details class="picker-pop row-change">
+                        <summary class="button button--secondary button--small">{% translate "Change" %}{% icon "chevron-down" %}</summary>
+                        <div class="picker-panel row-change-panel">
+                          <form method="post" action="{% url 'absences:extend-deadline' carried.pk %}" class="row-change-form"
+                                data-confirm-title="{% blocktranslate with name=row.employee.full_name %}Record when {{ name }} was told?{% endblocktranslate %}"
+                                data-confirm="{% if carried.statutory_deadline %}{% blocktranslate with date=carried.statutory_deadline|date:'d.m.Y' %}From then on their statutory carried days lapse after {{ date }} if they are not used.{% endblocktranslate %}{% else %}{% translate 'The date is recorded with their carried days.' %}{% endif %}"
+                                data-confirm-accept="{% translate 'Record date' %}">
+                            {% csrf_token %}
+                            <h3 class="row-change-title">{% translate "Reminder" %}</h3>
+                            <div class="field">
+                              <label for="notice-{{ carried.pk }}">{% translate "Told on" %}</label>
+                              <input type="date" id="notice-{{ carried.pk }}" name="notice_given_on" required
+                                     value="{{ carried.notice_given_on|date:'Y-m-d' }}">
+                            </div>
+                            <button type="submit" class="button button--secondary button--small">{% translate "Record date" %}</button>
+                          </form>
+                          <form method="post" action="{% url 'absences:extend-deadline' carried.pk %}" class="row-change-form"
+                                data-confirm-title="{% blocktranslate with name=row.employee.full_name %}Move {{ name }}’s deadline?{% endblocktranslate %}"
+                                data-confirm="{% translate 'Their carried days lapse after the new dates instead. The reason is recorded with them.' %}"
+                                data-confirm-accept="{% translate 'Move deadline' %}">
+                            {% csrf_token %}
+                            <h3 class="row-change-title">{% translate "Extend the deadline" %}</h3>
+                            <div class="field-grid">
+                              <div class="field">
+                                <label for="statutory-{{ carried.pk }}">{% translate "Statutory days" %}</label>
+                                <input type="date" id="statutory-{{ carried.pk }}" name="statutory_deadline"
+                                       value="{{ carried.statutory_deadline|date:'Y-m-d' }}">
+                              </div>
+                              <div class="field">
+                                <label for="employer-{{ carried.pk }}">{% translate "Extra days" %}</label>
+                                <input type="date" id="employer-{{ carried.pk }}" name="employer_deadline"
+                                       value="{{ carried.employer_deadline|date:'Y-m-d' }}">
+                              </div>
+                            </div>
+                            <div class="field">
+                              <label for="reason-{{ carried.pk }}">{% translate "Reason" %} <span class="field-required">{% translate "(required)" %}</span></label>
+                              <input type="text" id="reason-{{ carried.pk }}" name="extension_reason" maxlength="200" required
+                                     value="{{ carried.extension_reason }}">
+                            </div>
+                            <button type="submit" class="button button--secondary button--small">{% translate "Move deadline" %}</button>
+                          </form>
+                        </div>
+                      </details>
+                    {% endif %}
+                  </td>
+                {% endwith %}
               {% endif %}
-              {% if row.carried.extension_reason %}
-                <span class="hint" title="{{ row.carried.extension_reason }}">
-                  {% translate "extended" %}
-                </span>
-              {% endif %}
-            {% else %}
-              <span class="hint">—</span>
-            {% endif %}
-          </td>
-          <td>
-            {% if row.carried and not row.carried.is_forfeited %}
-              <details class="row-detail">
-                <summary class="link-button">{% translate "Change" %}</summary>
-                <form method="post" action="{% url 'absences:extend-deadline' row.carried.pk %}" class="stack-form">
-                  {% csrf_token %}
-                  <div class="field">
-                    <label for="statutory-{{ row.carried.pk }}">{% translate "Statutory days lapse on" %}</label>
-                    <input type="date" id="statutory-{{ row.carried.pk }}" name="statutory_deadline"
-                           value="{{ row.carried.statutory_deadline|date:'Y-m-d' }}">
-                  </div>
-                  <div class="field">
-                    <label for="employer-{{ row.carried.pk }}">{% translate "The extra lapses on" %}</label>
-                    <input type="date" id="employer-{{ row.carried.pk }}" name="employer_deadline"
-                           value="{{ row.carried.employer_deadline|date:'Y-m-d' }}">
-                  </div>
-                  <div class="field">
-                    <label for="notice-{{ row.carried.pk }}">{% translate "They were told on" %}</label>
-                    <input type="date" id="notice-{{ row.carried.pk }}" name="notice_given_on"
-                           value="{{ row.carried.notice_given_on|date:'Y-m-d' }}">
-                    <span class="help">{% translate "Without this the statutory days do not lapse at all." %}</span>
-                  </div>
-                  <div class="field">
-                    <label for="reason-{{ row.carried.pk }}">{% translate "Why it was extended" %}</label>
-                    <input type="text" id="reason-{{ row.carried.pk }}" name="extension_reason"
-                           maxlength="200" value="{{ row.carried.extension_reason }}">
-                    <span class="help">{% translate "Required to move a deadline. It is the only record of why this person’s is different." %}</span>
-                  </div>
-                  <button type="submit" class="button button--small">{% translate "Save" %}</button>
-                </form>
-              </details>
-            {% else %}
-              <span class="hint">—</span>
-            {% endif %}
-          </td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="7" class="empty">{% translate "Nobody is employed yet." %}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <h2 class="form-section">{% translate "Closing the year" %}</h2>
-  <p class="help">
-    {% blocktranslate %}Closing writes down what each person has left at the end of {{ year }} and carries it into the next year. It can be run again after a late correction — it recomputes from the absences rather than adding to what is already there.{% endblocktranslate %}
-  </p>
-
-  <form method="post" action="{% url 'absences:close-year' %}" class="stack-form"
-        data-confirm-title="{% translate 'Close the year?' %}"
-        data-confirm="{% translate 'Each person’s remaining days are written down and carried into the next year, with the deadlines from the working time settings. Nothing lapses yet.' %}"
-        data-confirm-accept="{% translate 'Close it' %}">
-    {% csrf_token %}
-    <input type="hidden" name="year" value="{{ year }}">
-    <div class="field">
-      <label for="notice-all">{% translate "Everybody was told on" %}</label>
-      <input type="date" id="notice-all" name="notice_given_on">
-      <span class="help">
-        {% translate "The date the reminder went out to the whole team. Leave it empty if it has not, and the statutory days will be treated as not expiring until you record one." %}
-      </span>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    <button type="submit" class="button">
-      {% blocktranslate %}Close {{ year }}{% endblocktranslate %}
-    </button>
-  </form>
 
-  <h2 class="form-section">{% translate "Letting the days lapse" %}</h2>
-  <p class="help">
-    {% blocktranslate with date=statutory_deadline|date:"d.m.Y" %}Once {{ date }} has passed, whatever is left of the carried-over days can be written off. This is refused before the deadline — until then the days are still theirs to take, and there is no undo for removing them.{% endblocktranslate %}
-  </p>
-  <form method="post" action="{% url 'absences:expire-year' %}" class="inline-form"
-        data-confirm-title="{% translate 'Let the carried days lapse?' %}"
-        data-confirm="{% translate 'Every carried-over day past its deadline is written off, and each row records what went and on what date. Days belonging to somebody who was never sent the reminder are left alone.' %}"
-        data-confirm-accept="{% translate 'Write them off' %}">
-    {% csrf_token %}
-    <input type="hidden" name="year" value="{{ year }}">
-    <button type="submit" class="button button--danger">{% translate "Write off what has lapsed" %}</button>
-  </form>
+    {% comment %}**Letting carried days lapse**, only when anything was carried
+    into this year. Before the deadline there is no button, because
+    `expire_year` refuses it: the days are theirs until the morning
+    after.{% endcomment %}
+    {% if carried_rows %}
+      <section class="section" aria-labelledby="lapse-heading">
+        <h2 class="section-title" id="lapse-heading">{% blocktranslate with year=year|add:'-1' %}Unused days from {{ year }}{% endblocktranslate %}</h2>
+        {% if not unexpired_rows %}
+          <p class="mgr-measure">{% translate "Nothing carried into this year is left to lapse." %}</p>
+        {% elif deadline_passed and due_rows %}
+          <p class="mgr-measure">{% blocktranslate with date=statutory_deadline|date:"d.m.Y" %}The deadline {{ date }} has passed. Carried days still unused can now lapse. Statutory days of people with no recorded reminder stay theirs.{% endblocktranslate %}</p>
+          <form method="post" action="{% url 'absences:expire-year' %}" class="inline-form"
+                data-confirm-danger
+                data-confirm-title="{% blocktranslate with year=year|add:'-1' %}Let unused days from {{ year }} lapse?{% endblocktranslate %}"
+                data-confirm="{% translate 'Carried days that are still unused and past their deadline lapse now, for everybody. Statutory days of people with no recorded reminder stay. Each row records what went and when. This cannot be undone.' %}"
+                data-confirm-accept="{% translate 'Let days lapse' %}">
+            {% csrf_token %}
+            <input type="hidden" name="year" value="{{ year }}">
+            <button type="submit" class="button button--danger">{% translate "Let days lapse" %}</button>
+          </form>
+        {% else %}
+          <p class="mgr-measure">{% blocktranslate with date=next_lapse_on|date:"d.m.Y" %}Carried days still unused after {{ date }} can lapse then, for people who were told. Until then they are theirs to take.{% endblocktranslate %}</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="section" aria-labelledby="close-heading">
+      <h2 class="section-title" id="close-heading">{% blocktranslate %}Close {{ year }}{% endblocktranslate %}</h2>
+      <p class="mgr-measure">{% blocktranslate with next=year|add:'1' date=next_statutory_deadline|date:"d.m.Y" %}Carries what each person has left (the Left column) into {{ next }}. Nothing lapses now. Statutory days lapse after {{ date }}, and only for people who were told.{% endblocktranslate %}</p>
+      {% if closed_rows %}
+        <div class="notice notice--info">
+          {% icon "info" %}
+          <span class="notice-text">{% blocktranslate with next=year|add:'1' count counter=closed_rows %}{{ year }} is closed already: {{ counter }} person carries days into {{ next }}. Closing again recomputes this and replaces the reminder dates recorded for {{ next }} with the date below, or removes them if it is empty.{% plural %}{{ year }} is closed already: {{ counter }} people carry days into {{ next }}. Closing again recomputes this and replaces the reminder dates recorded for {{ next }} with the date below, or removes them if it is empty.{% endblocktranslate %}</span>
+        </div>
+      {% endif %}
+      <form method="post" action="{% url 'absences:close-year' %}" class="mgr-form"
+            data-confirm-title="{% blocktranslate %}Close {{ year }} for everybody?{% endblocktranslate %}"
+            data-confirm="{% blocktranslate with next=year|add:'1' %}Each person’s days left of {{ year }} are carried into {{ next }}. Nothing lapses now. Without a reminder date, statutory days do not lapse until you record one.{% endblocktranslate %}"
+            data-confirm-accept="{% blocktranslate %}Close {{ year }}{% endblocktranslate %}">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ year }}">
+        <div class="field">
+          <label for="notice-all">{% translate "Everybody was told on" %} <span class="field-optional">{% translate "(optional)" %}</span></label>
+          <input type="date" id="notice-all" name="notice_given_on">
+          <p class="field-help">{% translate "The day the whole team was told what is left and that it will lapse." %}</p>
+        </div>
+        <button type="submit" class="button">{% blocktranslate %}Close {{ year }}{% endblocktranslate %}</button>
+      </form>
+    </section>
+  {% else %}
+    <div class="empty-state">
+      <h3>{% translate "Nobody is employed yet" %}</h3>
+      <p>{% translate "Each employee gets a row here with their holiday and what they carry into the next year." %}</p>
+      <a class="button" href="{% url 'employees:add' %}">{% icon "plus" %}{% translate "Add an employee" %}</a>
+    </div>
+  {% endif %}
 {% endblock %}

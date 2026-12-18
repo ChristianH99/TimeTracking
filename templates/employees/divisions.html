@@ -1,76 +1,82 @@
 {% extends "base.html" %}
 {% load static i18n %}
-{% block title %}{% translate "Divisions" %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% translate "Divisions" %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Divisions" %}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="divisions-form">{% translate "Save" %}</button>
-{% endblock %}
+{% block help %}{% include "help/_people.html" with topic="people" %}{% endblock %}
+{% block help_anchor %}#people{% endblock %}
 
 {% comment %}**What a division is for is the roster.** Each one is planned on a
 grid of its own, and the absence calendar can be narrowed to one. Nothing else in
-the app reads it — not a contract, not a balance, not a leave entitlement — and a
-house with none behaves exactly as it did before there were any.
-{% endcomment %}
+the app reads it: not a contract, not a balance, not a leave entitlement. A house
+with none behaves exactly as it did before there were any.{% endcomment %}
 
 {% block content %}
-  <p class="page-lead">
-    {% translate "Parts of the house that are planned on their own — a group, a branch, a site. Each division has its own roster, and the absence calendar can show one at a time. Who belongs to which is set on their contract." %}
-  </p>
+  <p class="page-lead">{% translate "Each division has its own roster, and Who is off can show one at a time. A person’s division is set on their contract." %}</p>
 
-  <form method="post" id="divisions-form" data-unsaved-guard>
+  <form method="post" id="divisions-form" class="people-form" data-unsaved-guard>
     {% csrf_token %}
     {{ formset.management_form }}
-    {% for error in formset.non_form_errors %}<p class="notice notice--error">{{ error }}</p>{% endfor %}
+    {% if formset.non_form_errors %}
+      <div class="notice notice--error" role="alert">
+        {% icon "circle-alert" %}
+        <div class="notice-text">{% for error in formset.non_form_errors %}<p>{{ error }}</p>{% endfor %}</div>
+      </div>
+    {% endif %}
 
-    <table class="data-table compact" data-rows="divisions">
-      <thead>
-        <tr>
-          <th scope="col">{% translate "Name" %}</th>
-          <th scope="col" class="numeric">{% translate "People" %}</th>
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for form, people in rows %}
-          <tr data-row>
-            {{ form.id }}
-            <td>{{ form.name }}
-              {% for error in form.name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td class="numeric">{% if people is not None %}{{ people }}{% endif %}</td>
-            <td>
-              <label class="row-delete">{{ form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-              <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="data-table-wrap people-rows">
+      <div class="table-scroll">
+        <table class="data-table compact" data-rows="divisions">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Name" %}</th>
+              <th scope="col" class="numeric">{% translate "People" %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for form, people in rows %}
+              <tr data-row>
+                {{ form.id }}
+                <td>
+                  <label class="sr-only" for="{{ form.name.id_for_label }}">{% translate "Name" %}</label>
+                  {{ form.name }}
+                  <span class="field-error" id="{{ form.name.auto_id }}-error" role="alert">{% for error in form.name.errors %}{{ error }}{% endfor %}</span>
+                </td>
+                <td class="numeric">{% if people is not None %}{{ people }}{% endif %}</td>
+                <td>
+                  <label class="row-delete">{{ form.DELETE }}<span>{% translate "Remove" %}</span></label>
+                  <button type="button" class="button button--quiet button--small" data-row-remove>{% icon "trash-2" %}{% translate "Remove" %}</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="hint people-rows-empty">{% translate "No divisions yet. Everybody is planned on one roster." %}</p>
 
     <template data-rows-template="divisions">
       <tr data-row>
         {{ formset.empty_form.id }}
-        <td>{{ formset.empty_form.name }}</td>
+        <td>
+          <label class="sr-only" for="{{ formset.empty_form.name.id_for_label }}">{% translate "Name" %}</label>
+          {{ formset.empty_form.name }}
+        </td>
         <td></td>
         <td>
-          <label class="row-delete">{{ formset.empty_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-          <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
+          <label class="row-delete">{{ formset.empty_form.DELETE }}<span>{% translate "Remove" %}</span></label>
+          <button type="button" class="button button--quiet button--small" data-row-remove>{% icon "trash-2" %}{% translate "Remove" %}</button>
         </td>
       </tr>
     </template>
 
-    <button type="button" class="button button--secondary button--small" data-rows-add="divisions">
-      + {% translate "Another division" %}
-    </button>
+    <button type="button" class="button button--secondary button--small" data-rows-add="divisions">{% icon "plus" %}{% translate "Add division" %}</button>
 
-    <p class="help">
-      {% translate "Removing a division keeps its people — they belong to no division afterwards. A division that already has a roster cannot be removed, because the roster is the record of what people were asked to work; rename it instead." %}
-    </p>
+    <p class="field-help people-note">{% translate "Removing a division keeps its people; they are then in no division. A division that already has a roster cannot be removed. Rename it instead." %}</p>
 
     <div class="form-actions">
       <button type="submit" class="button">{% translate "Save" %}</button>
-      <a class="button button--secondary" href="{% url 'employees:list' %}">{% translate "Back to the employees" %}</a>
+      <a class="button button--secondary" href="{% url 'employees:list' %}">{% translate "Back to employees" %}</a>
     </div>
   </form>
 {% endblock %}

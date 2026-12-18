@@ -19,22 +19,20 @@ same product. Treat them as settled: a change to any of them is a change to the
 house style rather than a change to this app, and it wants a reason of that size.
 
 **The topbar says where you are; the page head says what can be done to it.**
-The bar carries the page's heading and its subtitle as one line — "My timesheet
-– September 2026" — plus the "?" for the page's help, Start and Stop, and the
-language menu. `{% block page_title %}` and `{% block page_subtitle %}` are what
+The bar carries the page's heading and its subtitle as one line ("Timesheet
+September 2026", the two set apart by weight and space, never by a dash), plus
+Help, clocking in and out (Kommen and Gehen), and the language menu. `{% block page_title %}` and `{% block page_subtitle %}` are what
 fill it, and it is the page's `<h1>`: **the heading is not written anywhere
 else.** It said "Time Tracking" until the day somebody noticed the brand in the
 corner of the sidebar was already saying that two inches away, so the one strip
 of chrome that is on screen at every moment was spending it repeating itself
 rather than answering which page this is. The subtitle is a second span with
-`:empty` on it — which is why base.html leaves no whitespace inside that tag,
-and why the " – " between them is drawn by CSS.
+`:empty` on it, which is why base.html leaves no whitespace inside that tag.
 
-The help button is rendered by `base.html` on *every* page and `hidden`;
-`shell.js` reveals it on the pages that turn out to define `{% block help_modal %}`.
-The server cannot tell whether a page has help — that is whether a template
-block was filled in — and without script the button could not open anything, so
-revealing it from the script is the one place that knows both.
+The help button is rendered by `base.html` on *every* page and opens a panel
+with the page's own section (`{% block help %}`, `{% block help_anchor %}`) and
+a link to the whole Help page, which shows each role the sections it can use
+(docs/design.md D8, D27).
 
 `{% block page_actions %}` is what is left of `.page-head`: a right-aligned row
 of buttons at the top of `<main>`, taken away entirely by `:empty` on the pages
@@ -52,6 +50,13 @@ timesheet, so answering "am I at work?" needed a navigation first.
 
 German is the default language and the only one the staff are expected to read;
 English is offered from the topbar globe.
+
+**Read `docs/design.md` before any change to the interface or its wording, follow
+it, and update it in the same change when you add or change a design decision.**
+It holds the users and devices, the design principles, the decision log, what
+each token and component is for, the text rules and the German/English
+glossary, the banned patterns and a checklist for new UI. Where a rule below
+describes the interface and the guide says otherwise, the guide is newer.
 
 **Read `docs/COMPLIANCE.md` before changing anything about breaks, leave or the
 recording of hours.** It lists the German statutes this app runs into, what it
@@ -102,9 +107,10 @@ same leave** — that is the pro-rata-by-days rule, and it is the thing that loo
 like a bug until you know why.
 
 To see the app working: open the roster, drag a card to another day, press Save,
-then open that person's timesheet — the month — and press the ✓ beside the
-rostered times on that row. There is no Save on the timesheet: the ✓ writes the
-day and the break appears by itself.
+then open that person's timesheet (the month) and press **Bestätigen** beside
+the rostered times on that row. It copies the roster in as confirmed and the
+break appears by itself. Any other day is entered in the day editor, which
+opens from the row and saves times, break, correction and note together.
 
 Since the contract became a history, a fixture or a seeder creates an employee
 and then calls `employee.set_hours([...], valid_from=...)`. A period dated today
@@ -142,9 +148,10 @@ both, and `config/tests.py` checks they have not been written over each other �
 which is not hypothetical, it happened.
 
 **The German catalogue is generated from a table, not hand-edited.**
-`tools/translations_de.py`, `tools/translations_de_pages.py`,
-`tools/translations_de_year.py` and `tools/translations_de_team.py` hold
-`msgid -> msgstr`; `tools/apply_translations.py` merges the four and writes the
+The `tools/translations_de*.py` tables (the original four, `_ui` for the
+overhaul's shell, timesheet and Time off, `_export`, and `_p2_settings`,
+`_p2_people`, `_p2_team` for the rest) hold
+`msgid -> msgstr`; `tools/apply_translations.py` merges them and writes the
 `.po`, refusing a msgid that appears in more than one — which would otherwise be
 a translation that changes when somebody reorders two imports. It exists
 because of two failures that hand-editing a `.po` on Windows reliably produces:
@@ -278,13 +285,13 @@ Each of these is here because breaking it produces a page that still renders.
   ends up with a month they cannot correct.
 - **A status is set from the status cell, and the cell *is* the control.** Sick,
   a day off, time in lieu — without opening the Time off page and without a
-  dialog. A `<select>` is laid over the cell at zero opacity, so what is read is
-  the pills and what is clicked is the dropdown: opacity does not affect hit
-  testing, and the option list is drawn by the browser over the page regardless
-  of the opacity of the control it belongs to. `.status-cell--editable` is what
-  the hover and the focus ring key off — **the ring has to be redrawn on the
-  cell**, because the app's own `:focus-visible` outline lands on something
-  transparent.
+  dialog. The cell is drawn as a field (`.status-field`): a face showing the
+  current absence as a label and a caret, with the native `<select>` laid over
+  it at zero opacity, so what is read is the label and what is pressed is the
+  dropdown. Opacity does not affect hit testing, and the option list is drawn by
+  the browser regardless of the opacity of the control it belongs to. **The
+  focus ring is drawn on the field** (`:focus-within`), because the app's own
+  `:focus-visible` outline would land on something transparent.
 - **Every status in the list has its half day directly under it, and each
   granted special leave type is its own option.** That pair of decisions is what
   let the dialog go: special leave cannot be saved without naming which
@@ -317,8 +324,18 @@ Each of these is here because breaking it produces a page that still renders.
   that could refuse. One belongs to everybody at once, and the other would have
   to be split. A locked day is the same shape; `can_set_status` is
   `status_editable` and the lock together, the way `can_edit_hours` is.
-- **An undecided absence is a dotted edge on its own pill, not a second pill
-  beside it.** "waiting" was a word costing most of a column nine and a half
+- **An absence on a day with times is warned about, never refused**, and so is
+  clocking in on a confirmed day. `warn_about_times` adds a warning after the
+  success message in `book` and in `set_status`; the clock button asks first
+  through `appConfirm`. Somebody sent home sick at eleven has a day with both,
+  and refusing either would leave the record wrong in the other direction. The
+  same holds for the overlap refusal, which *is* a refusal: it names the booking
+  it clashes with and links to it (`with_clash_link`), because "overlaps
+  something" sent people looking through a year for it.
+- **An undecided absence is marked on its own label, not by a second label
+  beside it.** Since the overhaul the mark is a dashed outline *and* an
+  hourglass (docs/design.md D14), so the state is never carried by an edge
+  alone; what follows is why it is on the label at all. "waiting" was a word costing most of a column nine and a half
   rems wide, and it pushed the thing it qualified out of sight — a state belongs
   to the thing it is a state of. `.pill.is-pending` draws it as an *inset
   outline* rather than a border, so the pill is not two pixels taller than a
@@ -329,22 +346,28 @@ Each of these is here because breaking it produces a page that still renders.
   **`status_pending_note` is built in `_day_row`, not in the template** —
   `{% translate … as x %}` does not unset itself between rows of a loop, so the
   first undecided day would make every day after it look undecided too.
-- **The timesheet is a month, and it has no Save button.** Ten columns — day,
-  status, bookings, break, correction, actual, supposed, saldo, running saldo,
-  comment — and a row per date. A comment is written when the box is left; the
-  bookings and the correction when their pop-up is accepted. Each is one POST to
-  `save_day`, which **answers with the whole month recomputed** — editing the
+- **The timesheet is a month, edited a day at a time.** Columns for day,
+  absence, times, break, correction, worked, target (Soll), plus/minus, saldo
+  and note, and a row per date. The day editor (`_day_editor.html`,
+  `timesheet_day.js`) holds one day's times, break, correction and note and
+  saves them together; **Bestätigen** confirms a rostered day through
+  `confirm_day`. Each save is one POST to `save_day`, which **answers with the
+  whole month recomputed**, the changed cells already rendered from the page's
+  own partials (docs/design.md D12) — editing the
   third moves the running total on every row below it and all six figures in the
   footer, so a reply carrying only the edited row would leave the column stale,
   and the alternative is repeating the prefix sum, the break rules and the
   credited-hours branches in JavaScript. `build_month` and `day_rows` are two
   windows onto one `_day_row`, so the timesheet, the team overview and anything
   else that reads a day cannot say different things about one Tuesday.
-- **The grid never changes shape.** `table-layout: fixed` with a width on every
-  column, a height on every cell, and **four bookings shown per day** with the
-  rest behind a `+n` that opens the pop-up (`BOOKINGS_SHOWN`, and the template
-  reads it from the context so the two cannot disagree about how many four is).
-  A day that gained a fifth chip would be a taller row, and this is a grid read
+- **At a given width, every row is the same shape.** `table-layout: fixed`
+  with a width on every column, a height on every cell, and **two pairs of
+  times shown per day** with the rest behind "+n more", which opens the day
+  editor (`PAIRS_SHOWN` is `BOOKINGS_SHOWN // 2`, read from the context). The
+  table chooses its columns by the room it has, with a container query
+  (docs/design.md D13): on a narrower frame the note, then break and
+  correction, move into a second line of every row alike. A day that gained a
+  third pair would be a taller row, and this is a grid read
   *down* a column — a row that grows pushes every figure below it out of the
   place the eye last found it. Saturday and Sunday have a ground of their own,
   `--weekend-bg`, and not `--snow`: snow is the page's own background, which
@@ -374,7 +397,11 @@ Each of these is here because breaking it produces a page that still renders.
   meant Consolas. Both halves of the pair are load-bearing: the family alone
   gives proportional digits and 7:30 stops lining up over 12:15, and
   `tabular-nums` on the mono family is a terminal with aligned digits.
-- **An empty cell says it can be filled with colour, not with a word.** The
+- **An empty cell says it can be filled.** *Partly reversed by the overhaul:*
+  an empty Times cell now says **Enter times** (or offers Bestätigen and Change
+  when the day was rostered), because a first-time user did not know the cell
+  was a control (docs/design.md D9). The reasoning below still holds for the
+  quieter cells. The
   status and bookings cells printed "set" and "add" in every empty row, which is
   thirty-one words saying what an empty cell already says, in German wider than
   the column, in a grid whose columns cannot move. `is-empty` draws the wash and
@@ -589,6 +616,11 @@ Each of these is here because breaking it produces a page that still renders.
 - **A field whose name looks like a secret records that it changed and never the
   values.** `REDACTED_HINTS`. The one table nothing can delete must not
   accumulate every OIDC client secret the installation has ever had.
+- **A moment in an entry says its zone.** `value_as_text` writes a datetime
+  as UTC with " UTC" after it; entries written before that carry the same UTC
+  value without the marker. The history page shows both on the local clock the
+  entry's own time is shown in, because one line reading 22:48 and the next
+  21:48 about the same moment read as the trail contradicting itself.
 - **A save that changes nothing writes nothing.** Load-bearing rather than tidy:
   the roster posts the whole week on every drag, so without it one card moved
   would write fifty rows each saying that nothing about those fifty shifts is
@@ -681,7 +713,10 @@ Each of these is here because breaking it produces a page that still renders.
   are built from `build_month`, so a printed sheet cannot disagree with the screen
   it came from — that is the document somebody takes to a lawyer. `rows_for` is
   the data and is what the tests hold to the figures; `to_csv` and `to_pdf` are
-  rendering.
+  rendering. **Its totals stop at today, as the screen's do**: `totals_for` sums
+  Soll only over rows that have a saldo, and the PDF names the whole range's
+  Soll on a line of its own when the two differ. Summing the future in printed
+  a Plus/Minus of minus eighty hours beside a Saldo of plus three.
 - **The CSV is `;`-delimited with a byte order mark**, which is the less standard
   CSV and the one that opens correctly. A German Windows splits on `;` and reads a
   file without a BOM as the legacy code page, turning every umlaut in every name
@@ -716,6 +751,23 @@ Each of these is here because breaking it produces a page that still renders.
   it as a breach would cry wolf on every busy Tuesday in Germany. **The 24-week
   average is the missing half** and it belongs beside `balance.py`, because it
   needs a window that crosses months and contract changes.
+- **A warning can be accepted, and that is recorded per reader.**
+  `LimitAcceptance`, one row per person, date and reader, holding the sentence
+  the server said for that day (never one the browser sent). It only decides
+  what the list above the month shows: the mark on the row stays, and no
+  figure reads it. Per reader, because an employee reading their own warnings
+  must not empty their manager's list; per sentence, because a day whose
+  figure changes says something new. Audited by signal and kept with the
+  working time class, since "this was seen, by whom and when" is the half of
+  §3/§5 nothing else on the record shows.
+- **The length of a day is judged on its bookings after the break, never on a
+  correction.** `_day_row` hands `limits.for_day` the worked minutes less the
+  correction. A correction is not a booking: nobody knows whether its minutes
+  were worked on that day, in one stretch, or at all, so 8:00 of bookings plus
+  a 0:45 correction must not read as a day over eight hours. It cuts both ways:
+  a negative correction does not hide a ten-hour day. This reverses the earlier
+  rule in `docs/COMPLIANCE.md`, which counted the correction in; the gap it
+  leaves is written down there.
 - **The rest period is measured between the two *instants* a day's work stopped
   and the next day's started**, not between two clock readings — the same rule
   `zones.elapsed_minutes` exists for, and the case where it bites hardest: on the
@@ -733,7 +785,8 @@ Each of these is here because breaking it produces a page that still renders.
   would be a query the month does not otherwise need, and the same query one date
   wider is free.
 - **The flag is marked on the *Actual* cell**, with `data-limit` and the sentence
-  in a `title` on the `<td>` rather than on a span inside it — the script rewrites
+  in a `title` on the `<td>` (set again by the script after every save, so
+  hovering the mark always says what is wrong) rather than on a span inside it — the script rewrites
   that cell's contents after every save, and an attribute on the cell survives it.
   The colour is `--breach` / `--breach-soft`, two steps of one hue and neither
   `--amber` (a figure somebody typed over a computed one) nor `--danger` (an
@@ -785,19 +838,19 @@ Each of these is here because breaking it produces a page that still renders.
   point: a break not deducted *overstates* hours worked, which is the side an
   employer is answerable for. The cost is that "no breaks at all" cannot be
   expressed, and in Germany that is not a configuration anybody needs.
-- **An overridden break is never recomputed, and always drawn in `--amber`.**
+- **An overridden break is never recomputed, and always marked.**
   A break of 30 the rules produced and a break of 30 somebody typed are the same
   number and mean entirely different things to whoever signs the timesheet off.
-  `break_is_override` is what stops the recomputation; `break_differs_from_rules`
-  is what drives the colour, and the two are deliberately *different questions* —
-  a typed break that happens to equal the computed one needs no highlight, and a
-  break the rules produced under an older table does need one once the table
-  changes.
+  `break_is_override` is what stops the recomputation, and since the overhaul it
+  is also what draws the mark: a pencil labelled "entered by hand" beside the
+  figure, replacing the amber colour (colour alone was the only difference
+  between the two states). `break_differs_from_rules` is still computed and is
+  not drawn on the month.
 - **A break typed over from its cell has to say why**, the way a correction
-  does. `DayRecord.break_reason`, asked for by the month's break pop-up and
+  does. `DayRecord.break_reason`, asked for by the day editor when the break is typed over, and
   required by `save_day` on every new override. **It is not refused in
   `clean`**, which is the one place this differs from `correction_reason`:
-  overrides made before the pop-up asked have no reason and must stay saveable.
+  overrides made before the reason was asked for have no reason and must stay saveable.
   Handing the break back to the rules clears the reason with the flag, and the
   CSV writes it only beside "by hand", because a reason left over from an
   override that has gone would explain a computed figure as somebody's choice.
@@ -831,6 +884,24 @@ Each of these is here because breaking it produces a page that still renders.
   whether that is settled, whether it is half — and six nested `{% if %}`s is
   logic no test can reach. `apps/absences/tests.py::TestTheYearAsAGrid` asserts
   on the cell dictionary and never on the markup.
+- **A range is chosen on the calendar the way a date range picker does it.**
+  The first click on a free square marks it and a bar stuck to the bottom of
+  the screen says "Now tap the last day" (This day only, Cancel). While the
+  mouse or the keyboard focus moves, the days from the first to it are banded;
+  the second click, in either direction, fixes the range and opens the dialog
+  on it straight away, with the band still drawn behind it; closing the dialog
+  lets go of the range. The same day twice is that one day; a booked square
+  still opens at once. Touch has no hover, so there the band appears on
+  the second tap. The band is drawn on the `td[data-cell]` cells, not the
+  squares, so it runs through weekends and days off as one stretch, which is
+  what a range is. The dialog used to open on the first tap and cover the
+  calendar, so a week was booked by typing an end date beside the very days it
+  named. The user asked for this from a screen recording of a range picker.
+- **The year opens at this month, and every waiting request is listed.** In the
+  current year the months already gone are a `<details>` above the rest, inside
+  the same `[data-year-calendar]`; "Waiting for a decision" lists every
+  undecided absence of the person's, whatever year it is in, so a December
+  request for January is not on a page nobody has opened yet.
 - **Three figures at the top and the middle one is not part of the first.** Off
   days, extra off days, unused off days. `special_entitled` is a total across
   the granted types rather than one stat per type, because a house with three
@@ -849,6 +920,16 @@ Each of these is here because breaking it produces a page that still renders.
   fourth radio would be the one choice the form always refused until a second
   control had been answered. No grant, no button: a form whose only possible
   outcome is a refusal is worse than nothing at all.
+- **Special leave cannot be asked for beyond what is left of that type.**
+  `AbsenceRequestForm._refuse_beyond_special`, so the dialog and the
+  timesheet's status cell refuse it alike, naming what is left and what was
+  asked. What is left is the year's entitlement less what is approved **and**
+  what is still waiting, so two small requests cannot together ask for more
+  than there is; a request across New Year is checked per year. **Holiday is
+  refused the same way** (`_refuse_beyond_holiday`, against
+  `Balance.remaining_if_all_approved`, the figure the page shows), and the
+  message tells the person to ask their manager in person: more days than are
+  left is a conversation, not a request that can only be declined.
 - **`views.book` is one door and the forms are still two.** `kind` decides
   which of `AbsenceRequestForm` and `SickForm` answers, exactly as
   `timesheets.views.set_status` decides it, and nothing else is added. It
@@ -970,10 +1051,14 @@ Each of these is here because breaking it produces a page that still renders.
 - **An employee is not an account.** `Employee.user` is nullable, because on day
   one a manager rosters eleven people and not one of them has signed in yet —
   identities arrive from the provider at the moment of a first token and not a
-  second earlier. `Employee.link_by_email` makes the link at sign-in and refuses
-  to guess: it needs a non-empty address on both sides, *exactly one* matching
-  employee, that employee unlinked, and that account unlinked. Anything else and
-  nothing happens, which is visible and fixable rather than silent and wrong.
+  second earlier. `Employee.link_by_username` makes the link at every sign-in.
+  It matches `Employee.username` case-insensitively against the directory name
+  the provider sent (`preferred_username`), falling back to the local username,
+  and refuses to guess: the name must be non-empty, that employee must not be
+  linked to another account, and that account must not be linked to another
+  employee. A directory name is unique, so there is no "exactly one" condition
+  to check. Anything else and nothing happens, which is visible and fixable
+  (a manager links by hand on the employee page) rather than silent and wrong.
 - **`SET_NULL`, never `CASCADE`, from an account to an employee.** Deleting an
   account must not take a timesheet with it: somebody who has left still worked
   the hours and payroll may need them for years.
@@ -1049,8 +1134,8 @@ Each of these is here because breaking it produces a page that still renders.
   superuser), which still needs telling so and, if it may manage, what is
   waiting. The week table, its totals and "confirm the week" went with the old
   start page: a week of the same hours beside the month was a second reading of
-  one thing, and the month already takes a rostered day in one tap (the ✓
-  beside its rostered times). **The roster is the one page that is a week**,
+  one thing, and the month already takes a rostered day in one tap
+  (Bestätigen beside its rostered times). **The roster is the one page that is a week**,
   because a plan is made a week at a time. Saving the month does not confirm —
   it withdraws confirmation on any day whose hours changed, and a comment is
   not hours.
@@ -1140,11 +1225,21 @@ Each of these is here because breaking it produces a page that still renders.
   means "this is what I worked", and a day with an open stretch has no such
   figure yet.
 - **Start and Stop are one route, and the page offers exactly one of them.**
+  The buttons in the top bar read Kommen and Gehen (clock in and clock out in
+  English); the code still says start and stop.
   `apps/timesheets/clocking.py`. Which one it is is decided from the database
   and not from what the form said, so a tab left open overnight cannot start a
   second shift by being the older of the two. There is no second representation
   of "at work" — the button, the week row and the day form all read the same
   open stretch.
+- **Clock out inside the same minute offers to delete the clock in.** A
+  stretch of no length is refused, and the press was a mistake, so the bar
+  asks (shell.js, through `appConfirm`) and posts `discard`, which
+  `clocking.discard` answers by deleting the running stretch through the
+  model, so the trail records it. Every save on the timesheet answers with the
+  bar as it now stands (`_clock_html`), because the day editor can delete a
+  running stretch or leave an In open, and a bar drawn at page load went on
+  ticking a shift that was gone. Its `next` is the month, not the save route.
 - **Clocking does not round.** 07:58 is stored as 07:58. Rounding always in the
   same direction is how a minute a day becomes four hours a year, and §16 ArbZG
   expects a record of the time actually worked.
@@ -1303,10 +1398,14 @@ Each of these is here because breaking it produces a page that still renders.
   a superuser-only page. `apps/accounts/models.py` states the trade at length;
   it was a deliberate reversal and should not be quietly undone in either
   direction.
-- **Identity is the OIDC `sub`, never e-mail.** The one exception — linking a
-  token to an existing local account by address — is hedged about with four
-  conditions in `SynologyOIDCBackend._account_to_link`, and
-  `Employee.link_by_email` repeats the same shape for the same reason.
+- **Identity is the OIDC `sub`, never e-mail.** The one exception, attaching a
+  token to an existing *local account* by address, is hedged about with four
+  conditions in `SynologyOIDCBackend._account_to_link`: the token carries an
+  address the provider has not marked unverified; exactly one active account
+  has that address; that account has a local password; and it is not already
+  linked to another identity. Otherwise the login creates its own account.
+  Employees are never matched by e-mail: `Employee.link_by_username` matches
+  the directory name (see "An employee is not an account").
 - **The SSO settings page must never be able to lock everybody out.** The local
   password form stays reachable at `?local=1` whatever is configured.
 
@@ -1387,7 +1486,8 @@ targets**, so a page added next month is covered the day it lands:
   cross-employee doors by hand. Its route-reverser fails loudly on a route it
   cannot reverse rather than skipping it, because a skipped route is an
   unchecked route.
-- `apps/employees/tests.py` holds the four conditions on `link_by_email`, the
+- `apps/employees/tests.py` holds the conditions on `link_by_username`
+  (`TestLinkingAnAccountToAnEmployee`), the
   manager/staff split, and a sweep that renders *every* page of somebody's
   contract. That sweep is there because of a real crash: the contract page named
   a figure its view never supplied, `hhmm_signed` was handed the empty string,
@@ -1456,7 +1556,12 @@ recognises them as decided rather than missed.
   `notice_given_on` is that record and `expires_statutory` is gated on it; a
   deadline with no notice against it is reported on the year-end page and does
   not bite. Expiring the days anyway would destroy an entitlement that legally
-  still exists, along with the only record that it did.
+  still exists, along with the only record that it did. **The page says
+  "lapse" only about days that will**: `Balance.lapse_date` counts the statutory
+  deadline only once it bites (`_biting_deadlines`), and `only_extra_lapses`
+  lets the warning name the employer's extra days alone when they are all that
+  is at risk. A warning that statutory days would lapse when they could not was
+  the app asserting a policy the law forbids.
 - **The perishable pot is spent first.** `close_year` splits what is left by
   drawing the statutory days down before the employer's extra, and
   `statutory_remaining` reads it the same way. The other order would let
@@ -1466,10 +1571,25 @@ recognises them as decided rather than missed.
   records what was left on 31 December; expiry happens on 31 March to whatever
   of it is still there. Expiring early is refused — the days are the employee's
   until the morning after, and there is no undo.
-- **Absence is not added back as time worked.** A week containing a holiday shows
-  fewer hours worked than contracted, with the reason named on the row. This app
-  reports hours; it is not payroll, and a "credit" that guessed the contracted
-  length of an absent day would be inventing figures somebody pays against.
+- **Each pot lapses on its own date, measured by what was taken by its own
+  deadline.** `forfeited_statutory_on` and `forfeited_employer_on`, and
+  `LeaveCarryOver.lapse_due`. One date per row used to mark the row done after
+  the statutory lapse in March, so `expire_due` never touched it again and the
+  employer's extra never lapsed, while the page said it would not. And it
+  subtracted every day taken in the year, so a November holiday counted as
+  having saved statutory days that had gone in March. Now the pot whose
+  deadline bites first absorbs what was taken up to that deadline, the other
+  absorbs what was taken up to its own; a statutory pot nobody was told about
+  never bites, so the extra is spent first. Rows written before the fix keep
+  the figures they recorded: a lapse is history, and is not recomputed.
+- **After a deadline only the unused part of a pot leaves the entitlement.**
+  `statutory_available_on` and `employer_available_on` read the same
+  `pot_usage` as the expiry, so the balance and the lapse cannot disagree. The
+  pot used to drop out whole, and the days spent from it before the deadline,
+  which `Balance.taken` still counts, came off a second time. Once a lapse is
+  recorded its figure decides, so the balance matches the row even where an
+  old run recorded something different from what `lapse_due` would say now.
+
 - **The week starts on Monday and it is not a setting.** Germany's week starts on
   Monday and `date.weekday()` numbers it that way, so a weekday index never needs
   converting. A configurable first day would mean every seven-long list in the

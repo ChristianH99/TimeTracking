@@ -5,6 +5,7 @@ from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
 
 from config.health import health
+from config.help import help_page
 
 
 def favicon(request):
@@ -46,6 +47,7 @@ urlpatterns = [
     # the browser, so static/js/*.js renders in the active language. Loaded from
     # base.html before any app script that calls it.
     path('jsi18n/', JavaScriptCatalog.as_view(), name='javascript-catalog'),
+    path('help/', help_page, name='help'),
     path('accounts/', include('apps.accounts.urls')),
     path('settings/working-time/', include('apps.organisation.urls')),
     path('employees/', include('apps.employees.urls')),

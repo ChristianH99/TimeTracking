@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}What is true of a day besides its hours: a public holiday, an absence.
+The absence label says its state three ways, never by colour alone: an
+hourglass and a dashed edge while it waits for a decision, an undo arrow while a
+cancellation waits, and the words themselves for screen readers (the status
+note after the select, or the sr-only text here).{% endcomment %}{% if row.holiday %}<span class="pill pill--public">{% icon "sun" %}<span class="pill-text">{{ row.holiday }}</span></span>{% endif %}{% if row.absence %}<span class="pill pill--{{ row.absence.kind }}{% if row.absence.status == 'requested' or row.absence.status == 'cancelling' %} is-pending{% endif %}">{% if row.absence.status == 'requested' %}{% icon "hourglass" %}{% elif row.absence.status == 'cancelling' %}{% icon "undo-2" %}{% endif %}<span class="pill-text">{% if row.is_half_day %}½ {% endif %}{% if row.absence.kind == 'special' and row.absence.special_type %}{{ row.absence.special_type.name }}{% else %}{{ row.absence.get_kind_display }}{% endif %}</span></span>{% endif %}

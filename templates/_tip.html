@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}The "?" beside a label: one or two sentences, opened by click, tap or
+Enter (shell.js). Include with label= (what it explains, for the button's name)
+and text= (the sentence). Put it once at a column heading or a section heading,
+never once per row. docs/design.md: "Explaining things".{% endcomment %}<span class="tip"><button type="button" class="tip-btn" data-tip="{{ text }}" aria-expanded="false" aria-label="{% blocktranslate with label=label %}What does “{{ label }}” mean?{% endblocktranslate %}">{% icon "circle-help" %}</button></span>

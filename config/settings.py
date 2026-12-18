@@ -124,6 +124,9 @@ if DEBUG and not ALLOWED_HOSTS:
 # Django compares the Origin header against this list for every unsafe method, so
 # without it every form on the real host comes back as a CSRF failure.
 CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+# What somebody sees when a form post is refused: a plain page that says what
+# happened and the way back, not Django's technical one (config/errors.py).
+CSRF_FAILURE_VIEW = 'config.errors.csrf_failure'
 
 
 # --- Applications -------------------------------------------------------
@@ -222,6 +225,10 @@ TEMPLATES = [
                 # apps/timesheets/context.py.
                 'apps.timesheets.context.clock',
             ],
+            # `{% icon %}` on every page without a `{% load %}`: an icon is as
+            # ordinary as a translated string, and a template that forgot the
+            # load would fail on a page nobody happened to open in testing.
+            'builtins': ['apps.timesheets.templatetags.ui'],
         },
     },
 ]

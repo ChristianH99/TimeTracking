@@ -1,0 +1,82 @@
+{% load i18n %}{% comment %}Help for the manager pages: Timesheets (team), Month end, Who is off,
+Requests, Year end. Include with section="timesheets" | "month-end" |
+"who-is-off" | "requests" | "year-end" for one page's section, or with no
+section for all of them (the help page). Managers only.
+
+Checked against:
+- hours balance and holiday figures are the employee's own: timesheets.views.team
+  (hours_balance, Balance); without times = _day_row "awaiting"
+- a lock stops every change to a day, by anybody: assert_unlocked,
+  DayRecord.save; unlocking has no condition: timesheets.views.lock_month
+- a month with time off waiting cannot be locked: lock_month ("blocked")
+- single days are unlocked on the person's timesheet: timesheets.views.lock_day
+- who is off counts working days only: absences.views._coverage_cell
+  (works_on, holidays); the filter saves nothing: absences_team.js
+- declining and refusing a cancellation need a reply: DecisionForm.clean
+- approving a cancellation withdraws the absence, refusing keeps it approved:
+  Absence.decide_cancellation
+- a declined request cannot be decided again: Absence.is_decidable
+- closing writes next year's rows and can be repeated; it replaces their
+  reminder dates: LeaveCarryOver.close_year (update_or_create)
+- statutory days lapse only with a reminder date: LeaveCarryOver.expires_statutory
+- lapsing is refused before the deadline and cannot be undone:
+  absences.views.expire_year, expire_due, LeaveCarryOver.forfeit
+- extending needs a reason and is refused once days have lapsed:
+  LeaveCarryOver.extend{% endcomment %}
+{% if not section or section == "timesheets" %}
+<section class="help-section" id="manager-timesheets">
+  <h3>{% translate "Timesheets of the team" %}</h3>
+  <ul>
+    <li>{% translate "One row per person: their hours balance since they started, and their holiday this year. The figures are the same ones they see on their own pages." %}</li>
+    <li>{% translate "Without times counts rostered days this month, up to today, with no times and no absence. Open a name to see the month." %}</li>
+    <li>{% translate "What needs you is listed at the top: requests waiting, days without times, and last month if it is not locked yet." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not section or section == "month-end" %}
+<section class="help-section" id="manager-month-end">
+  <h3>{% translate "Locking a month" %}</h3>
+  <ul>
+    <li>{% translate "Tick the people, or the box at the top for everybody, and press Lock month. Nobody can then change their times, absences, corrections or notes in that month, you included." %}</li>
+    <li>{% translate "Somebody with time off still waiting in the month cannot be locked. Decide the request first; approving it later would change hours already signed off." %}</li>
+    <li>{% translate "Unlock month opens the month again for the people ticked. To correct a single day, unlock just that day on the person's timesheet." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not section or section == "who-is-off" %}
+<section class="help-section" id="manager-who-is-off">
+  <h3>{% translate "Who is off" %}</h3>
+  <ul>
+    <li>{% translate "A row per person and a column per day. The bottom row counts who is away that day." %}</li>
+    <li>{% translate "Approved is filled, waiting has a dashed edge, a cancellation being decided is striped, half a day is half filled. Weekends, public holidays and days somebody does not work stay grey." %}</li>
+    <li>{% translate "People narrows the grid to some people or a group. Nothing is saved: the page always opens with everybody." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not section or section == "requests" %}
+<section class="help-section" id="manager-requests">
+  <h3>{% translate "Deciding requests" %}</h3>
+  <ul>
+    <li>{% translate "Requests are grouped by person, the one whose time off starts soonest first. Open a person to see their holiday, what is waiting and their calendar around it." %}</li>
+    <li>{% translate "Every decision is confirmed in a dialog that says what will happen. Declining needs a reply, which they see on their Time off page. A declined request cannot be reopened: they have to ask again." %}</li>
+  </ul>
+  <h3>{% translate "Requests to cancel" %}</h3>
+  <ul>
+    <li>{% translate "An approved absence somebody wants to cancel stays booked until you decide. Cancel absence takes it off; Keep booked leaves it approved and needs a reply." %}</li>
+  </ul>
+</section>
+{% endif %}
+{% if not section or section == "year-end" %}
+<section class="help-section" id="manager-year-end">
+  <h3>{% translate "Closing a year" %}</h3>
+  <ul>
+    <li>{% translate "Close carries what each person has left into the next year. Nothing lapses then. It can be run again after a late correction; it then replaces the reminder dates already recorded with the date given." %}</li>
+    <li>{% translate "Statutory days only lapse for people who were told, before the year ended, how many days are left and that they will lapse. Record that date when closing, or per person under Change." %}</li>
+  </ul>
+  <h3>{% translate "When days lapse" %}</h3>
+  <ul>
+    <li>{% translate "After the deadline, Let days lapse removes carried days that are still unused. Statutory days of people with no recorded reminder stay. It cannot be undone." %}</li>
+    <li>{% translate "To give one person more time, change their deadline under Change and say why. Days that have already lapsed cannot be given back this way." %}</li>
+  </ul>
+</section>
+{% endif %}

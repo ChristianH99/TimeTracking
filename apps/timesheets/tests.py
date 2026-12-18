@@ -191,7 +191,7 @@ class TestTheMonthIsTheMainView:
         response = client.get("/")
         assert response.status_code == 200
         body = response.content.decode()
-        assert "You have no contract in this app yet" in body
+        assert "This account has no timesheet." in body
         assert "This week" not in body
 
     def test_a_superuser_without_a_contract_still_sees_what_is_waiting(self, org, anna):
@@ -202,7 +202,7 @@ class TestTheMonthIsTheMainView:
         browser = Client()
         browser.force_login(root)
         body = browser.get("/").content.decode()
-        assert "For you to deal with" in body
+        assert "Time off waiting for a decision" in body
 
     def test_there_is_no_week_to_confirm_any_more(self, org, anna, client, monday):
         assert client.post("/timesheet/confirm-week/", {"week": monday.isoformat()}).status_code == 404
@@ -387,7 +387,7 @@ class TestOverlappingStretchesAreRefused:
         rows on it."""
         body = self._post(client, anna, monday,
                           [("08:30", "17:30"), ("17:00", "18:30")]).content.decode()
-        assert "08:30–17:30" in body and "17:00–18:30" in body
+        assert "08:30 to 17:30" in body and "17:00 to 18:30" in body
 
     def test_touching_at_the_boundary_is_not_an_overlap(self, org, anna, client, monday):
         """A split shift ending at 12:00 and resuming at 12:00 shares no minute.

@@ -39,6 +39,7 @@ urlpatterns = [
     # Art. 15(3) already did.
     path("timesheet/export/<str:kind>/", views.export_mine, name="export"),
     path("timesheet/<int:pk>/clock/", views.clock, name="clock"),
+    path("timesheet/<int:pk>/limits/accept/", views.accept_limits, name="accept-limits"),
     path("timesheet/<int:pk>/<str:date>/", views.day, name="day"),
     path("timesheet/<int:pk>/<str:date>/confirm/", views.confirm_day, name="confirm-day"),
 

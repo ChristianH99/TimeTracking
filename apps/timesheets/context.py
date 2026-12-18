@@ -52,4 +52,13 @@ def clock(request):
     # bar prints the date only when the two differ — getting that from the wrong
     # clock puts a date on every running shift for half the day.
     state["today"] = local_today(zone_for(employee))
+    # Clocking in on a day already confirmed adds a stretch to it and
+    # withdraws the confirmation (clocking.start). It is allowed, because a
+    # second shift happens, but the button asks first rather than surprising.
+    state["today_confirmed"] = False
+    if not state["running"]:
+        from apps.timesheets.models import DayRecord
+        state["today_confirmed"] = DayRecord.objects.filter(
+            employee=employee, date=state["today"], confirmed_at__isnull=False,
+        ).exists()
     return {"clock": state}

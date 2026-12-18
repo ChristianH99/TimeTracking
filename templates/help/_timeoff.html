@@ -1,0 +1,31 @@
+{% load i18n %}{% comment %}Help for Time off. Checked against:
+- requests wait for approval, sickness too: absences.views.book (REQUESTED)
+- credits only while in force; time off in lieu credits nothing:
+  Absence.credits_hours, IN_FORCE
+- withdraw undecided removes it; approved asks to cancel and stays in force:
+  absences.views.request_cancel, RequestStatus.CANCELLING
+- days booked together go together: one Absence row, _join_runs
+- weekends, public holidays and days not worked cost nothing:
+  Absence.working_days
+- pending not subtracted: Balance.remaining{% endcomment %}
+<section class="help-section" id="time-off">
+  <h3>{% translate "Requesting time off" %}</h3>
+  <ul>
+    <li>{% translate "Tap the first and then the last day in the calendar (the same day twice for one day). Or press Request holiday and type the dates. Choose the kind and send." %}</li>
+    <li>{% translate "Every request waits for your manager, sickness too. Until it is approved it is drawn with a dashed edge and no hours are credited." %}</li>
+    <li>{% translate "Weekends, public holidays and days you do not work never cost holiday." %}</li>
+  </ul>
+
+  <h3>{% translate "Taking something back" %}</h3>
+  <ul>
+    <li>{% translate "A request not yet decided can be withdrawn. It is then removed." %}</li>
+    <li>{% translate "An approved absence cannot simply be removed. You ask to cancel it, and it stays booked, with its hours credited, until your manager decides. It is drawn striped meanwhile." %}</li>
+    <li>{% translate "Days requested together are taken back together." %}</li>
+  </ul>
+
+  <h3>{% translate "The figures" %}</h3>
+  <ul>
+    <li>{% translate "Entitlement is this year's holiday, with days carried over. Approved days are taken off it; days still waiting are not, until they are approved." %}</li>
+    <li>{% translate "Sickness and special leave do not cost holiday. Time off in lieu costs no holiday either, and credits no hours: it comes off your overtime." %}</li>
+  </ul>
+</section>

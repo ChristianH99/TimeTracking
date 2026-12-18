@@ -18,7 +18,7 @@ import datetime as dt
 import pathlib
 
 import pytest
-from django.utils import translation
+from django.utils import timezone, translation
 from django.core.exceptions import ValidationError
 
 from apps.absences.models import Absence, AbsenceKind, RequestStatus
@@ -1227,3 +1227,62 @@ class TestAnAbsenceLowersWhatIsOwed:
         month = build_month(anna, september)
         assert month["difference"] == month["counted_total"] - month["contracted_total"]
         assert month["balance_to_date"] == hours_balance(anna, until=month["month_end"])["total"]
+
+
+class TestAnAbsenceOnADayWithTimesIsWarnedAbout:
+    """A whole-day absence on a day that already has worked times is booked,
+    and the page says so. Never refused: somebody may have worked the morning
+    and gone home ill, and the times are the record of what happened."""
+
+    def _worked(self, anna, day):
+        record = DayRecord.objects.create(employee=anna, date=day)
+        record.set_bookings([(dt.time(8), dt.time(16, 30))])
+
+    def _messages(self, response):
+        return [(m.level_tag, str(m)) for m in response.context["messages"]]
+
+    def test_from_the_cell(self, org, anna, september, client):
+        self._worked(anna, september)
+        response = client.post(f"/timesheet/status/{september.isoformat()}/",
+                               {"kind": AbsenceKind.SICK}, follow=True)
+        assert Absence.objects.filter(employee=anna).exists(), "warned, not refused"
+        warnings = [text for level, text in self._messages(response) if level == "warning"]
+        assert warnings and september.strftime("%d.%m.%Y") in warnings[0]
+
+    def test_from_the_booking_dialog(self, org, anna, september, client):
+        self._worked(anna, september + dt.timedelta(days=1))
+        response = client.post("/absences/book/", {
+            "kind": AbsenceKind.SICK,
+            "start_date": september.isoformat(),
+            "end_date": (september + dt.timedelta(days=2)).isoformat(),
+        }, follow=True)
+        assert Absence.objects.filter(employee=anna).exists()
+        warnings = [text for level, text in self._messages(response) if level == "warning"]
+        assert warnings and "02.09.2025" in warnings[0]
+
+    def test_a_half_day_is_expected_to_have_times(self, org, anna, september, client):
+        self._worked(anna, september)
+        response = client.post(f"/timesheet/status/{september.isoformat()}/",
+                               {"kind": AbsenceKind.HOLIDAY, "is_half_day": "on"}, follow=True)
+        assert Absence.objects.get(employee=anna).is_half_day
+        assert not [1 for level, _t in self._messages(response) if level == "warning"]
+
+    def test_no_times_no_warning(self, org, anna, september, client):
+        response = client.post(f"/timesheet/status/{september.isoformat()}/",
+                               {"kind": AbsenceKind.SICK}, follow=True)
+        assert not [1 for level, _t in self._messages(response) if level == "warning"]
+
+
+class TestClockingInOnAConfirmedDayAsksFirst:
+    def test_the_button_asks_when_today_is_confirmed(self, org, anna, client):
+        from apps.timesheets.zones import local_today, zone_for
+        today = local_today(zone_for(anna))
+        record = DayRecord.objects.create(employee=anna, date=today)
+        record.set_bookings([(dt.time(8), dt.time(9))])
+        DayRecord.objects.filter(pk=record.pk).update(confirmed_at=timezone.now())
+        body = client.get("/help/").content.decode()
+        assert 'data-confirm-title="Today is already confirmed"' in body
+
+    def test_otherwise_it_does_not(self, org, anna, client):
+        body = client.get("/help/").content.decode()
+        assert "Today is already confirmed" not in body

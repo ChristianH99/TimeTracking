@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Help" %}{% endblock %}
+{% block page_title %}{% translate "Help" %}{% endblock %}
+{% comment %}**Every section of the help this person's role needs, and only those.**
+The same partials the per-page Help panel shows, so each sentence exists once
+(docs/design.md, D8). Which groups appear comes from the same three facts the
+sidebar is drawn from: everybody has their own time; `is_manager` adds the team
+pages; staff add the settings; a superuser adds single sign-on. Hiding a
+section is presentation: every page behind it checks access for itself.
+
+A partial filters itself by `topic` or `section` when a page asks for one; here
+none is given except where a group is split by role (the people partial's
+history section is for everybody, its other two for managers).{% endcomment %}
+{% block content %}
+  <nav class="help-toc" aria-label="{% translate 'Topics' %}">
+    <ul class="plain-list">
+      <li><a href="#timesheet">{% translate "Timesheet" %}</a></li>
+      <li><a href="#time-off">{% translate "Time off" %}</a></li>
+      <li><a href="#history">{% translate "My history" %}</a></li>
+      {% if is_manager %}
+        <li><a href="#roster">{% translate "Roster" %}</a></li>
+        <li><a href="#manager-timesheets">{% translate "Team" %}</a></li>
+        <li><a href="#people">{% translate "Employees" %}</a></li>
+      {% endif %}
+      {% if user.is_staff %}<li><a href="#settings-rules">{% translate "Settings" %}</a></li>{% endif %}
+      <li><a href="#general">{% translate "Getting around" %}</a></li>
+    </ul>
+  </nav>
+  <div class="help-page">
+    <h2>{% translate "Timesheet" %}</h2>
+    {% include "help/_timesheet.html" %}
+    <h2>{% translate "Time off" %}</h2>
+    {% include "help/_timeoff.html" %}
+    <h2>{% translate "My history" %}</h2>
+    {% include "help/_people.html" with topic="history" %}
+    {% if is_manager %}
+      <h2>{% translate "Roster" %}</h2>
+      {% include "help/_roster.html" %}
+      <h2>{% translate "Team" %}</h2>
+      {% include "help/_manager.html" %}
+      <h2>{% translate "Employees" %}</h2>
+      {% include "help/_people.html" with topic="people" %}
+      {% include "help/_people.html" with topic="export" %}
+    {% endif %}
+    {% if user.is_staff %}
+      <h2>{% translate "Settings" %}</h2>
+      {% include "help/_settings.html" with topic="rules" %}
+      {% include "help/_settings.html" with topic="accounts" %}
+      {% include "help/_settings.html" with topic="retention" %}
+    {% endif %}
+    {% if user.is_superuser %}
+      {% include "help/_settings.html" with topic="sso" %}
+    {% endif %}
+    <h2>{% translate "Getting around" %}</h2>
+    {% include "help/_general.html" %}
+  </div>
+{% endblock %}
+{% block help_anchor %}#general{% endblock %}

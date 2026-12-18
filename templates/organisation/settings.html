@@ -1,155 +1,180 @@
 {% extends "base.html" %}
-{% load static i18n %}
-{% block title %}{% translate "Working time" %} – {% translate "Time Tracking" %}{% endblock %}
+{% load static i18n fieldui %}
+{% block title %}{% translate "Working time" %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% translate "Working time" %}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="rules-form">{% translate "Save" %}</button>
-{% endblock %}
+{% block page_subtitle %}{% translate "Rules" %}{% endblock %}
+{% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}
+{% block help_anchor %}#settings-rules{% endblock %}
 
 {% block content %}
-  <p class="page-lead">
-    {% translate "The rules everything else in the app computes against. Changing one of these moves every employee’s figures at once, which is why this page is separate from the roster and why managing the roster does not open it." %}
-  </p>
+  {% include "organisation/_subnav.html" with current="rules" %}
 
-  <nav class="subnav">
-    <a class="subnav-item is-current" href="{% url 'organisation:settings' %}">{% translate "Rules" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:leave-types' %}">{% translate "Special leave" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:holidays' %}">{% translate "Public holidays" %}</a>
-    <a class="subnav-item" href="{% url 'organisation:closures' %}">{% translate "Closures" %}</a>
-  </nav>
+  {% if form.errors or formset.total_error_count %}
+    <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{% translate "Nothing was saved. The fields marked below need another look." %}</span></div>
+  {% endif %}
 
-  <form method="post" id="rules-form" data-unsaved-guard>
+  {% comment %}Leave, carry-over, place, breaks: four decisions, four headings.
+  Everything here moves every employee's figures at once, which is why it is a
+  page of its own and why saving it is one deliberate press at the bottom.{% endcomment %}
+  <form method="post" id="rules-form" class="settings-form" data-unsaved-guard novalidate>
     {% csrf_token %}
 
-    <h2 class="form-section">{% translate "What a full week is" %}</h2>
-    <p class="help">
-      {% translate "Everybody’s leave is this many days scaled by how much of a full week they work — by days, never by hours, so somebody on three ten-hour days gets exactly as many days off as somebody on three six-hour days." %}
-    </p>
-    <p class="help">
-      {% comment %}The two halves of the entitlement expire on different terms
-      and an app that treated them as one number would get it wrong in whichever
-      direction its single rule pointed. apps/absences/carryover.py has the long
-      version.{% endcomment %}
-      {% translate "The statutory part is protected: it carries over only until the deadline below, and under German case law it does not lapse at all unless the employee was told beforehand what was left. Whatever the employer grants on top follows the employer’s own deadline, which most contracts set at the end of the year it was earned in." %}
-    </p>
-    <div class="field-grid">
-      {% for field in form %}
-        <div class="field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
-          {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-        </div>
+    <section class="settings-section" aria-labelledby="leave-heading">
+      <h2 class="section-title" id="leave-heading">{% translate "Leave" %}{% include "_tip.html" with label=_("Leave") text=_("Everybody’s leave is these days scaled by the share of a full week they work. Somebody on three ten-hour days gets as many days as somebody on three six-hour days.") %}</h2>
+      <div class="settings-grid">
+        {% include "settings/_field.html" with field=form.full_time_days_per_week css="input--short" %}
+        {% include "settings/_field.html" with field=form.full_time_leave_days css="input--short" %}
+        {% include "settings/_field.html" with field=form.statutory_leave_days css="input--short" %}
+        {% include "settings/_field.html" with field=form.leave_rounding %}
+      </div>
+    </section>
+
+    <section class="settings-section" aria-labelledby="carry-heading">
+      <h2 class="section-title" id="carry-heading">{% translate "Leave left at the end of the year" %}{% include "_tip.html" with label=_("Leave left at the end of the year") text=_("The statutory part carries over only until its deadline, 31 March by default (§7 BUrlG). The employer’s extra follows the employer’s own deadline.") %}</h2>
+      <div class="expiry-grid">
+        <fieldset class="expiry">
+          <legend>{% translate "Statutory leave" %}</legend>
+          {% include "settings/_field.html" with field=form.statutory_expires check=1 %}
+          <div class="expiry-date" role="group" aria-label="{% translate 'Deadline' %}">
+            <span class="expiry-date-label">{% translate "Deadline" %}</span>
+            <div class="expiry-date-fields">
+              {% include "settings/_field.html" with field=form.statutory_deadline_day css="input--short" %}
+              {% include "settings/_field.html" with field=form.statutory_deadline_month css="input--short" %}
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="expiry">
+          <legend>{% translate "The employer’s extra leave" %}</legend>
+          {% include "settings/_field.html" with field=form.employer_expires check=1 %}
+          <div class="expiry-date" role="group" aria-label="{% translate 'Deadline' %}">
+            <span class="expiry-date-label">{% translate "Deadline" %}</span>
+            <div class="expiry-date-fields">
+              {% include "settings/_field.html" with field=form.employer_deadline_day css="input--short" %}
+              {% include "settings/_field.html" with field=form.employer_deadline_month css="input--short" %}
+            </div>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <section class="settings-section" aria-labelledby="place-heading">
+      <h2 class="section-title" id="place-heading">{% translate "Where you are" %}</h2>
+      <div class="settings-grid">
+        {% include "settings/_field.html" with field=form.land %}
+        {% include "settings/_field.html" with field=form.time_zone %}
+      </div>
+    </section>
+
+    <section class="settings-section" aria-labelledby="breaks-heading">
+      <h2 class="section-title" id="breaks-heading">{% translate "Breaks" %}{% include "_tip.html" with label=_("Breaks") text=_("Once a day’s working time goes over the first figure, that break is required. The app takes the row that asks for the most.") %}</h2>
+
+      {{ formset.management_form }}
+      {% for error in formset.non_form_errors %}
+        <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{{ error }}</span></div>
       {% endfor %}
-    </div>
 
-    <h2 class="form-section">{% translate "Breaks" %}</h2>
-    <p class="help">
-      {% translate "Each row says: once the day’s working time would go over this long, a break of this many minutes is required. The app takes whichever row asks for the most." %}
-    </p>
+      {% if offer_defaults %}
+        {% comment %}Said before the table, with the first step in it. The
+        button belongs to the form below the page (form="defaults-form"): a form
+        cannot sit inside this one.{% endcomment %}
+        <div class="empty-state">
+          <h3>{% translate "No break rules yet" %}</h3>
+          <p>{% translate "Until you add some, the app uses the statute (§4 ArbZG):" %}
+            {% for over, minutes in default_rules %}{% blocktranslate %}{{ minutes }} minutes over {{ over }} hours{% endblocktranslate %}{% if not forloop.last %}; {% else %}.{% endif %}{% endfor %}
+            {% translate "Adding them changes nothing, except that you can see and edit them." %}</p>
+          <button type="submit" class="button button--secondary" form="defaults-form">{% translate "Add these rules" %}</button>
+        </div>
+      {% endif %}
 
-    {{ formset.management_form }}
-    {% if formset.non_form_errors %}
-      {% for error in formset.non_form_errors %}<p class="notice notice--error">{{ error }}</p>{% endfor %}
-    {% endif %}
+      <div class="data-table-wrap break-wrap">
+        <table class="data-table compact break-table" data-rows="breaks">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Working time over (hours)" %}</th>
+              <th scope="col">{% translate "Break (minutes)" %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Remove" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rule_form in formset.forms %}
+              <tr data-row>
+                <td>{{ rule_form.id }}
+                  <label class="sr-only" for="{{ rule_form.over_hours.id_for_label }}">{% translate "Working time over (hours)" %}</label>
+                  {{ rule_form.over_hours|control }}
+                  {% if rule_form.over_hours.errors %}<div class="field-error" id="{{ rule_form.over_hours.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ rule_form.over_hours.errors|join:" " }}</span></div>{% endif %}
+                </td>
+                <td>
+                  <label class="sr-only" for="{{ rule_form.break_minutes.id_for_label }}">{% translate "Break (minutes)" %}</label>
+                  {{ rule_form.break_minutes|control }}
+                  {% if rule_form.break_minutes.errors %}<div class="field-error" id="{{ rule_form.break_minutes.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ rule_form.break_minutes.errors|join:" " }}</span></div>{% endif %}
+                </td>
+                <td class="row-end">
+                  <label class="row-delete">{{ rule_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
+                  <button type="button" class="icon-button icon-button--quiet" data-row-remove aria-label="{% translate 'Remove this rule' %}">{% icon "trash-2" %}</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
 
-    <table class="data-table compact" data-rows="breaks">
-      <thead>
-        <tr>
-          <th scope="col">{% translate "Working time over (hours)" %}</th>
-          <th scope="col">{% translate "Break (minutes)" %}</th>
-          <th scope="col"></th>
+      <template data-rows-template="breaks">
+        <tr data-row>
+          <td>{{ formset.empty_form.id }}
+            <label class="sr-only" for="{{ formset.empty_form.over_hours.id_for_label }}">{% translate "Working time over (hours)" %}</label>
+            {{ formset.empty_form.over_hours }}</td>
+          <td>
+            <label class="sr-only" for="{{ formset.empty_form.break_minutes.id_for_label }}">{% translate "Break (minutes)" %}</label>
+            {{ formset.empty_form.break_minutes }}</td>
+          <td class="row-end">
+            <label class="row-delete">{{ formset.empty_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
+            <button type="button" class="icon-button icon-button--quiet" data-row-remove aria-label="{% translate 'Remove this rule' %}">{% icon "trash-2" %}</button>
+          </td>
         </tr>
-      </thead>
-      <tbody>
-        {% for rule_form in formset.forms %}
-          <tr data-row>
-            {{ rule_form.id }}
-            <td>{{ rule_form.over_hours }}
-              {% for error in rule_form.over_hours.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>{{ rule_form.break_minutes }}
-              {% for error in rule_form.break_minutes.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>
-              <label class="row-delete">{{ rule_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-              <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+      </template>
 
-    <template data-rows-template="breaks">
-      <tr data-row>
-        {{ formset.empty_form.id }}
-        <td>{{ formset.empty_form.over_hours }}</td>
-        <td>{{ formset.empty_form.break_minutes }}</td>
-        <td>
-          <label class="row-delete">{{ formset.empty_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-          <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
-        </td>
-      </tr>
-    </template>
-
-    <button type="button" class="button button--secondary button--small" data-rows-add="breaks">
-      + {% translate "Another tier" %}
-    </button>
+      <button type="button" class="button button--quiet button--small" data-rows-add="breaks">{% icon "plus" %}{% translate "Add a rule" %}</button>
+    </section>
 
     <div class="form-actions">
-      <button type="submit" class="button">{% translate "Save the rules" %}</button>
+      <button type="submit" class="button">{% translate "Save" %}</button>
     </div>
   </form>
 
   {% if offer_defaults %}
-    <div class="card card--attention">
-      <h2>{% translate "There are no break rules yet" %}</h2>
-      <p>
-        {% translate "Until there are, the app computes against the usual German ones anyway — so adding them here changes nothing except that you can then see and edit them." %}
-      </p>
-      <ul class="plain-list">
-        {% for over, minutes in default_rules %}
-          <li>{% blocktranslate %}Over {{ over }} hours of work: {{ minutes }} minutes{% endblocktranslate %}</li>
-        {% endfor %}
-      </ul>
-      <form method="post" action="{% url 'organisation:break-rules' %}">
-        {% csrf_token %}
-        <button type="submit" class="button button--secondary">{% translate "Add these" %}</button>
-      </form>
-    </div>
+    <form method="post" id="defaults-form" action="{% url 'organisation:break-rules' %}">{% csrf_token %}</form>
   {% endif %}
 
   {% comment %}Worked examples from the live rules. The resolution is not the
-  obvious "over six hours, so thirty minutes" — see OrgSettings.required_break —
-  and a table of six days is the only way to show that it is doing what somebody
-  expects rather than asking them to trust it.{% endcomment %}
-  <h2 class="form-section">{% translate "What that comes to" %}</h2>
-  <table class="data-table compact">
-    <thead>
-      <tr>
-        <th scope="col">{% translate "The day" %}</th>
-        <th scope="col" class="numeric">{% translate "Time at work" %}</th>
-        <th scope="col" class="numeric">{% translate "Already taken" %}</th>
-        <th scope="col" class="numeric">{% translate "Deducted" %}</th>
-        <th scope="col" class="numeric">{% translate "Counted as worked" %}</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for shape, gross, taken, break_minutes, net in examples %}
-        <tr>
-          <td>{{ shape }}</td>
-          <td class="numeric">{{ gross }}</td>
-          <td class="numeric">{% if taken %}{{ taken }}&nbsp;{% translate "min" %}{% else %}<span class="hint">—</span>{% endif %}</td>
-          <td class="numeric">{{ break_minutes }}&nbsp;{% translate "min" %}</td>
-          <td class="numeric">{{ net }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <p class="help">
-    {% translate "Three things this table is here to show. A day only a little over a tier gets only as much break as it takes to bring it back under, not the whole tier — reading the rules the other way costs somebody break they were entitled to. A break somebody already took counts: clocking out for half an hour and back in is half an hour off the day already. But it only counts if it broke the work up — the last row is six and a half hours worked straight through with the hour off afterwards, which is still six and a half hours without a break, and a pause under fifteen minutes is not a break at all." %}
-  </p>
+  obvious "over six hours, so thirty minutes" (OrgSettings.required_break), and
+  six real days are the only way to show it does what somebody expects.{% endcomment %}
+  <section class="settings-section" aria-labelledby="examples-heading">
+    <h2 class="section-title" id="examples-heading">{% translate "What that comes to" %}{% include "_tip.html" with label=_("What that comes to") text=_("A day a little over a limit gets only the break that brings it back under. A break counts only if it split the work, and a pause under 15 minutes is no break.") %}</h2>
+    <div class="data-table-wrap">
+      <table class="data-table compact">
+        <thead>
+          <tr>
+            <th scope="col">{% translate "Day" %}</th>
+            <th scope="col" class="numeric">{% translate "Time at work" %}</th>
+            <th scope="col" class="numeric">{% translate "Break taken" %}</th>
+            <th scope="col" class="numeric">{% translate "Break deducted" %}</th>
+            <th scope="col" class="numeric">{% translate "Worked" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for shape, gross, taken, break_minutes, net in examples %}
+            <tr>
+              <th scope="row">{{ shape }}</th>
+              <td class="numeric">{{ gross }}</td>
+              <td class="numeric">{% if taken %}{{ taken }}&nbsp;{% translate "min" %}{% endif %}</td>
+              <td class="numeric">{{ break_minutes }}&nbsp;{% translate "min" %}</td>
+              <td class="numeric">{{ net }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 {% endblock %}
 
 {% block scripts %}

@@ -1,0 +1,61 @@
+{% load i18n %}{% comment %}Help for the roster. Each statement here is checked against the code named
+beside it; change both together.
+
+- rows are time ranges, columns Monday to Friday, editing a range applies to
+  the whole week: roster.models.TimeSlot (week), GRID_DAYS, forms.SlotForm
+- areas split a range, icon on the grid, made and changed from the menu and
+  saved at once: _slot.html, views.area_save, roster_plan.js openArea/saveArea
+- an area used in any week cannot be deleted, only switched off:
+  views.area_delete, Area.is_used; switched off stays on ranges that have it:
+  roster_plan.js decorateAreaChoices
+- removing an area moves its people to the range's first cell that day:
+  roster_plan.js render (firstCell fallback)
+- drag from the list, between cells, back to the list; Ctrl copies:
+  roster_plan.js pointerup (place / move / remove, copy on ctrl/meta/alt)
+- typing a name in a cell, suggestions, Enter picks, the rest stays text:
+  roster_plan.js showSuggest / pick; Enter never saves the page
+- Delete takes a name out; Enter, right click or a long press opens own times:
+  roster_plan.js keydown / contextmenu / LONG_PRESS_MS
+- own times kept within the same range, dropped when moved to another range:
+  roster_plan.js move
+- the list below: works that day, no hours (lighter), away (red, hourglass
+  while only asked for): views._people_data, _is_pending
+- nothing is saved until Save; a draft is copied from the last planned week,
+  away / not employed / public holiday placements left out:
+  views.plan, forms.draft_from, views._unavailable
+- in two places at once is refused on save; marked while planning:
+  forms.WeekGrid._resolve_placements, roster_plan.js refresh
+- not employed that day is refused: forms.WeekGrid._resolve_placements
+- leaving with unsaved changes asks first: shell.js unsaved guard
+- shifts on a weekend still count on the timesheet: views.plan (outside),
+  roster.models.planned_spans{% endcomment %}
+<section class="help-section" id="roster">
+  <h3>{% translate "Setting up the week" %}</h3>
+  <ul>
+    <li>{% translate "Each row is a time range and each column a weekday. Type over a range's times to change it for the whole week." %}</li>
+    <li>{% translate "Areas splits a range into rooms or groups, each with its own cells and shown by its icon. The same menu makes a new area or, with the pencil, changes one. Areas are saved at once and shared by every week." %}</li>
+    <li>{% translate "An area that has been used cannot be deleted. Switch it off instead: it is no longer offered, and every week that used it keeps it." %}</li>
+    <li>{% translate "Taking an area off a range moves the people in it to the first remaining cell of that range." %}</li>
+  </ul>
+
+  <h3>{% translate "Placing people" %}</h3>
+  <ul>
+    <li>{% translate "Drag a name from the list below the grid into a cell. Drag it to another cell to move it, or back to the list to take it out. Hold Ctrl while dropping to copy instead of move." %}</li>
+    <li>{% translate "Or type in a cell: choose a name from the suggestions with the arrow keys and Enter. Text that is not a name, such as Break, stays in the cell." %}</li>
+    <li>{% translate "On a name: Delete takes it out. Enter, a right click or a long press on a touch screen opens its own times." %}</li>
+    <li>{% translate "Own times are for somebody who starts or leaves at another time than the range. The name then shows only what differs, for example Anna from 07:30 or Anna until 11:45. Moved to another range, the own times are dropped." %}</li>
+  </ul>
+
+  <h3>{% translate "The list below the grid" %}</h3>
+  <ul>
+    <li>{% translate "It shows who is not placed yet on each day. Lighter means the contract has no hours that day. Red means away; with an hourglass the absence is only asked for. Both can still be placed." %}</li>
+  </ul>
+
+  <h3>{% translate "Saving" %}</h3>
+  <ul>
+    <li>{% translate "Nothing is saved until you press Save. The bar at the top says whether the week is saved, has unsaved changes, or is a draft." %}</li>
+    <li>{% translate "A week nobody has planned yet starts as a draft copied from the last planned week. People who are away, not employed or on a public holiday are left out of the copy." %}</li>
+    <li>{% translate "Somebody in two places at the same time is marked while you plan and refused when you save. A refused save keeps everything on the page and says why at the cell it is about." %}</li>
+    <li>{% translate "Shifts on a weekend are not on the grid. They still count on the timesheet." %}</li>
+  </ul>
+</section>

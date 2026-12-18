@@ -1,80 +1,96 @@
 {% extends "base.html" %}
-{% load static i18n %}
-{% block title %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New leave type" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New leave type" %}{% endif %}{% endblock %}
-
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="type-form">{% translate "Save" %}</button>
-{% endblock %}
+{% load static i18n fieldui %}
+{% block title %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New leave type" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
+{% block page_title %}{% translate "Special leave" %}{% endblock %}
+{% block page_subtitle %}{% if leave_type %}{{ leave_type.name }}{% else %}{% translate "New type" %}{% endif %}{% endblock %}
+{% block help %}{% include "help/_settings.html" with topic="rules" %}{% endblock %}
+{% block help_anchor %}#settings-rules{% endblock %}
 
 {% block content %}
+  <a class="back-link" href="{% url 'organisation:leave-types' %}">{% icon "chevron-left" %}{% translate "All special leave" %}</a>
 
-  <form method="post" id="type-form" data-unsaved-guard>
+  {% if form.errors or formset.total_error_count or formset.non_form_errors %}
+    <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{% translate "Nothing was saved. The fields marked below need another look." %}</span></div>
+  {% endif %}
+
+  <form method="post" id="type-form" class="settings-form" data-unsaved-guard novalidate>
     {% csrf_token %}
 
-    {% for field in form %}
-      <div class="field">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
-        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    <section class="settings-section">
+      <div class="settings-grid settings-grid--narrow">
+        {% include "settings/_field.html" with field=form.name flags=1 %}
+        {% include "settings/_field.html" with field=form.mode %}
+        {% include "settings/_field.html" with field=form.days css="input--short" %}
+        {% include "settings/_field.html" with field=form.note wide=1 flags=1 %}
       </div>
-    {% endfor %}
+      {% include "settings/_field.html" with field=form.is_active check=1 %}
+    </section>
 
-    <h2 class="form-section">{% translate "The table" %}</h2>
-    <p class="help">
-      {% translate "Only read when the mode above is “from a table of working days per week”. Each row says: work at least this many days a week and get this many. It is a step, not a proportion — “three days or more gets one, five days gets two” means somebody on two days gets none, which is exactly what a table is for." %}
-    </p>
+    {% comment %}Always rendered, and always bound: somebody switching a type to
+    the table mode in this very save has to be able to fill it in at the same
+    time. Said as one sentence rather than hidden.{% endcomment %}
+    <section class="settings-section" aria-labelledby="table-heading">
+      <h2 class="section-title" id="table-heading">{% translate "Table of working days" %}{% include "_tip.html" with label=_("Table of working days") text=_("A step, not a proportion. At least 3 days a week gets 1 and 5 days gets 2 means somebody on 2 days gets none.") %}</h2>
+      <p class="help">{% translate "Used only when the type is worked out from a table. Work at least this many days a week and get this many days." %}</p>
 
-    {{ formset.management_form }}
-    {% for error in formset.non_form_errors %}<p class="notice notice--error">{{ error }}</p>{% endfor %}
+      {{ formset.management_form }}
+      {% for error in formset.non_form_errors %}
+        <div class="notice notice--error" role="alert">{% icon "circle-alert" %}<span class="notice-text">{{ error }}</span></div>
+      {% endfor %}
 
-    <table class="data-table compact" data-rows="thresholds">
-      <thead>
-        <tr>
-          <th scope="col">{% translate "Working days a week, at least" %}</th>
-          <th scope="col">{% translate "Days of this leave" %}</th>
-          <th scope="col"></th>
+      <div class="data-table-wrap break-wrap">
+        <table class="data-table compact break-table" data-rows="thresholds">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Working days a week, at least" %}</th>
+              <th scope="col">{% translate "Days of this leave" %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Remove" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row_form in formset.forms %}
+              <tr data-row>
+                <td>{{ row_form.id }}
+                  <label class="sr-only" for="{{ row_form.min_days_per_week.id_for_label }}">{% translate "Working days a week, at least" %}</label>
+                  {{ row_form.min_days_per_week|control:"input--short" }}
+                  {% if row_form.min_days_per_week.errors %}<div class="field-error" id="{{ row_form.min_days_per_week.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ row_form.min_days_per_week.errors|join:" " }}</span></div>{% endif %}
+                </td>
+                <td>
+                  <label class="sr-only" for="{{ row_form.days.id_for_label }}">{% translate "Days of this leave" %}</label>
+                  {{ row_form.days|control:"input--short" }}
+                  {% if row_form.days.errors %}<div class="field-error" id="{{ row_form.days.auto_id }}_error" role="alert">{% icon "circle-alert" %}<span>{{ row_form.days.errors|join:" " }}</span></div>{% endif %}
+                </td>
+                <td class="row-end">
+                  <label class="row-delete">{{ row_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
+                  <button type="button" class="icon-button icon-button--quiet" data-row-remove aria-label="{% translate 'Remove this row' %}">{% icon "trash-2" %}</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <template data-rows-template="thresholds">
+        <tr data-row>
+          <td>{{ formset.empty_form.id }}
+            <label class="sr-only" for="{{ formset.empty_form.min_days_per_week.id_for_label }}">{% translate "Working days a week, at least" %}</label>
+            {{ formset.empty_form.min_days_per_week }}</td>
+          <td>
+            <label class="sr-only" for="{{ formset.empty_form.days.id_for_label }}">{% translate "Days of this leave" %}</label>
+            {{ formset.empty_form.days }}</td>
+          <td class="row-end">
+            <label class="row-delete">{{ formset.empty_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
+            <button type="button" class="icon-button icon-button--quiet" data-row-remove aria-label="{% translate 'Remove this row' %}">{% icon "trash-2" %}</button>
+          </td>
         </tr>
-      </thead>
-      <tbody>
-        {% for row_form in formset.forms %}
-          <tr data-row>
-            {{ row_form.id }}
-            <td>{{ row_form.min_days_per_week }}
-              {% for error in row_form.min_days_per_week.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>{{ row_form.days }}
-              {% for error in row_form.days.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>
-              <label class="row-delete">{{ row_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-              <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+      </template>
 
-    <template data-rows-template="thresholds">
-      <tr data-row>
-        {{ formset.empty_form.id }}
-        <td>{{ formset.empty_form.min_days_per_week }}</td>
-        <td>{{ formset.empty_form.days }}</td>
-        <td>
-          <label class="row-delete">{{ formset.empty_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-          <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
-        </td>
-      </tr>
-    </template>
-
-    <button type="button" class="button button--secondary button--small" data-rows-add="thresholds">
-      + {% translate "Another row" %}
-    </button>
+      <button type="button" class="button button--quiet button--small" data-rows-add="thresholds">{% icon "plus" %}{% translate "Add a row" %}</button>
+    </section>
 
     <div class="form-actions">
       <button type="submit" class="button">{% translate "Save" %}</button>
-      <a class="link-button" href="{% url 'organisation:leave-types' %}">{% translate "Back" %}</a>
+      <a class="button button--quiet" href="{% url 'organisation:leave-types' %}">{% translate "Cancel" %}</a>
     </div>
   </form>
 {% endblock %}

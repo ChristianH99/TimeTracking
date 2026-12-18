@@ -32,6 +32,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dates import MONTHS, WEEKDAYS_ABBR
 from django.utils.formats import date_format
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -76,8 +77,42 @@ def mine(request):
     )
     special = balance.special()
 
+    # What is still open with the manager, first on the page: these are the
+    # rows somebody can act on (withdraw, or wait), and on a long year they were
+    # at the bottom of a table among the history.
+    #
+    # **Every year's, not only the one shown.** In December the requests that
+    # matter are January's, and they were on a page nobody had opened, so a
+    # request looked lost. This list is what is waiting, wherever it falls.
+    open_requests = list(
+        employee.absences.filter(status__in=UNDECIDED)
+        .select_related("special_type", "closure")
+        .order_by("start_date")
+    )
+    today = dt.date.today()
+    # In the current year the months already gone fold away (mine.html).
+    fold_before = today.month if year == today.year else 0
     return render(request, "absences/mine.html", {
+        "fold_before": fold_before,
+        "last_folded": MONTHS[fold_before - 1] if fold_before > 1 else "",
         "employee": employee,
+        "open_requests": open_requests,
+        # The "?" beside the holiday figures: how the entitlement was arrived
+        # at, which is the commonest question a part-timer has about leave.
+        "balance_tip": _(
+            "You work %(days)s days a week. A full week here is %(full)s days with "
+            "%(entitlement)s days of holiday a year, and you get your share of it. "
+            "This year is worth %(this_year)s days, counted from every contract in "
+            "force this year. Days carried over are included. Weekends, public "
+            "holidays and days you do not work never cost holiday."
+        ) % {
+            "days": employee.working_days_per_week,
+            "full": balance.settings.full_time_days_per_week,
+            "entitlement": balance.settings.full_time_leave_days,
+            "this_year": balance.this_year,
+        },
+        "leave_bar": _leave_bar(balance),
+        "special_types": [row[0].leave_type for row in special],
         "year": year,
         "previous_year": year - 1,
         "next_year": year + 1,
@@ -100,6 +135,29 @@ def mine(request):
         # is a refusal — the type list would be empty and the form requires one.
         "can_ask_special": bool(special),
     })
+
+
+def _leave_bar(balance):
+    """The holiday year as three lengths out of 100: approved, waiting, left.
+
+    Drawn as an SVG's rect attributes rather than CSS widths, because a style
+    attribute is refused by the page's Content-Security-Policy and an SVG
+    attribute is not. Presentation of figures `Balance` already decided; the
+    figures themselves are printed beside it, so the bar is never the only way
+    to read them.
+    """
+    total = balance.entitlement
+    if not total or total <= 0:
+        return None
+    approved = min(balance.taken, total)
+    waiting = min(balance.pending, max(Decimal("0"), total - approved))
+    scale = lambda value: float(value / total * 100)  # noqa: E731
+    return {
+        "approved": round(scale(approved), 2),
+        "waiting": round(scale(waiting), 2),
+        "waiting_x": round(scale(approved), 2),
+        "over": balance.taken > total,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -137,6 +195,11 @@ def _year_calendar(employee, year, absences):
         {
             "number": month,
             "name": MONTHS[month],
+            # The month's public holidays by name, under its block: a square
+            # cannot hold a name, and a tooltip cannot be read on a tablet.
+            "holidays": sorted(
+                (day, name) for day, name in holidays.items() if day.month == month
+            ),
             "weeks": [
                 _join_runs([
                     _day_cell(employee, day, holidays, locked, booked, today)
@@ -267,7 +330,10 @@ def _day_cell(employee, day, holidays, locked, booked, today):
         cell["when"] = (
             absence.start_date.strftime("%d.%m.%Y")
             if absence.start_date == absence.end_date
-            else f"{absence.start_date:%d.%m.%Y} – {absence.end_date:%d.%m.%Y}"
+            else _("%(start)s to %(end)s") % {
+                "start": absence.start_date.strftime("%d.%m.%Y"),
+                "end": absence.end_date.strftime("%d.%m.%Y"),
+            }
         )
         cell["state"] = absence.get_status_display()
         if absence.closure_id is None:
@@ -295,8 +361,12 @@ def _day_cell(employee, day, holidays, locked, booked, today):
     # The tooltip, and the only thing a square that is not a button can say for
     # itself. Punctuation is the only glue: a sentence assembled out of three
     # translated fragments is a sentence no translator can see the shape of.
+    # The square's full name for a screen reader and the title for a mouse:
+    # date, then what is on it. Punctuation is the only glue between the
+    # translated parts.
+    date_text = date_format(day, "l, j. F")
     if absence is not None:
-        cell["title"] = f"{cell['what']} · {cell['when']} · {cell['state']}"
+        cell["title"] = f"{cell['what']}, {cell['when']}: {cell['state']}"
     elif holiday:
         cell["title"] = holiday
     elif is_locked:
@@ -305,6 +375,7 @@ def _day_cell(employee, day, holidays, locked, booked, today):
         cell["title"] = _("You are not due to work on this day.")
     else:
         cell["title"] = ""
+    cell["aria"] = f"{date_text}: {cell['title']}" if cell["title"] else date_text
     return cell
 
 
@@ -373,11 +444,11 @@ def book(request):
         form = AbsenceRequestForm(data, employee=employee)
 
     if not form.is_valid():
-        messages.error(request, _("That could not be saved: %(why)s") % {
+        messages.error(request, with_clash_link(request, form, _("Not sent: %(why)s") % {
             "why": " ".join(
                 message for errors in form.errors.values() for message in errors
             ),
-        })
+        }))
         return redirect(back)
 
     absence = form.save(commit=False)
@@ -387,16 +458,47 @@ def book(request):
 
     if absence.kind == AbsenceKind.SICK:
         messages.success(request, _(
-            "Recorded, and your manager has been shown it. It shows as waiting until "
-            "they decide — it does not come out of your leave either way, and the days "
-            "you were not due to work are not counted."
+            "Your sickness was sent to your manager. Until it is approved, no hours "
+            "are credited for it. Sickness never costs holiday."
         ))
     else:
         messages.success(request, _(
-            "Your request was sent for approval. It shows as waiting until your manager "
-            "decides, and the days are not taken off your balance before then."
+            "Your request was sent to your manager. The days only count once it is "
+            "approved."
         ))
+    warn_about_times(request, absence)
     return redirect(back)
+
+
+def with_clash_link(request, form, text):
+    """The refusal, plus a link to the absence it clashed with.
+
+    Only to somebody's own Time off: that is the page that shows the booking
+    and lets it be withdrawn. The link opens the year the booking starts in,
+    because a clash in January seen from December is on the next year's page.
+    The text is escaped; only the link is markup.
+    """
+    clash = getattr(form, "clash", None)
+    if clash is None or clash.employee.user_id is None or clash.employee.user_id != request.user.id:
+        return text
+    url = f"{reverse('absences:mine')}?year={clash.start_date.year}"
+    return format_html('{} <a href="{}">{}</a>', text, url, _("Show it on Time off"))
+
+
+def warn_about_times(request, absence):
+    """Say so when a whole-day absence lands on days with worked times.
+
+    A warning, never a refusal (``Absence.dates_with_times``). Used by this
+    app's booking dialog and by the timesheet's absence cell, so both say the
+    same sentence about the same days.
+    """
+    dates = absence.dates_with_times()
+    if not dates:
+        return
+    messages.warning(request, _(
+        "There are worked times on %(dates)s. If you were not at work, remove "
+        "them on the timesheet."
+    ) % {"dates": ", ".join(day.strftime("%d.%m.%Y") for day in dates)})
 
 
 @login_required
@@ -434,8 +536,8 @@ def request_cancel(request, pk):
         absence.status = RequestStatus.CANCELLING
         absence.save(update_fields=["status"])
         messages.success(request, _(
-            "Your manager has been asked to cancel it. It stays booked until they "
-            "answer — the days are still spent and the hours still credited."
+            "Your manager has been asked to cancel it. Until they decide, it stays "
+            "approved: the days stay booked and the hours stay credited."
         ))
         return redirect(back)
 
@@ -593,6 +695,11 @@ def _coverage_cell(employee, day, holidays, booked, today):
         "absence": absence,
         "kind": absence.kind if absence else "",
         "is_pending": bool(absence and absence.status in UNDECIDED),
+        # A cancellation is undecided *and* still in force, so it is drawn the
+        # way the employee's own calendar draws it: filled and striped, not
+        # dashed. `is_pending` stays true for it, because the count of what is
+        # still waiting for an answer has to include it.
+        "is_cancelling": bool(absence and absence.status == RequestStatus.CANCELLING),
         "is_half": bool(absence and absence.is_half_day),
         # Filled in by `_join_runs` once the row around this square exists.
         "joins_left": False,
@@ -690,6 +797,10 @@ def requests(request):
         tile["since"] = min(tile["since"], absence.start_date)
         if absence.is_cancelling:
             tile["cancelling"] += 1
+    # Requests and cancellations are different questions and are counted apart,
+    # so the list can say "2 requests, 1 cancellation" rather than "3".
+    for tile in tiles:
+        tile["requests"] = tile["count"] - tile["cancelling"]
 
     context = {
         "tiles": tiles,
@@ -700,15 +811,32 @@ def requests(request):
 
     if chosen is not None:
         theirs = [a for a in waiting if a.employee_id == chosen.pk]
-        context["rows"] = [
-            {
+        balance = balance_for(chosen)
+        rows = []
+        for absence in theirs:
+            days = absence.working_days()
+            # What deciding this one would leave of their holiday, said in the
+            # dialog before the press. Only for holiday in the year the balance
+            # is about: anything else costs no holiday, or costs another year's.
+            left_after = None
+            if absence.kind == AbsenceKind.HOLIDAY and absence.start_date.year == year:
+                left_after = (
+                    balance.remaining + days if absence.is_cancelling
+                    else balance.remaining - days
+                )
+            rows.append({
                 "absence": absence,
-                "days": absence.working_days(),
-                "balance": balance_for(chosen),
+                "days": days,
+                "balance": balance,
+                "left_after": left_after,
                 "form": DecisionForm(),
-            }
-            for absence in theirs
-        ]
+            })
+        context["rows"] = rows
+        # The next person in the pile, so a manager working through it does not
+        # have to go back to the list between people. The same order as the list.
+        where = next(i for i, t in enumerate(tiles) if t["employee"].pk == chosen.pk)
+        rest = tiles[where + 1:] + tiles[:where]
+        context["next_tile"] = rest[0] if rest else None
         context["balance"] = balance_for(chosen)
         # The year the waiting days are in, not necessarily this one: a request
         # made in December for January is the ordinary case, and a calendar
@@ -920,6 +1048,45 @@ def year_end(request):
         "today": dt.date.today(),
         "carried_total": sum(row["balance"].carried_days for row in rows),
         "lost_total": sum(row["balance"].carried_lost for row in rows),
+        # Said before the buttons rather than after them. Whether anything was
+        # carried into this year at all (there is nothing to let lapse
+        # otherwise), how many of those rows nobody recorded a reminder for, and
+        # whether the deadline has passed (`expire_year` refuses before it).
+        "carried_rows": sum(1 for row in rows if row["carried"]),
+        # A row counts while either pot can still lapse: the statutory days
+        # going in March leaves the extra days to go on their own deadline.
+        "unexpired_rows": sum(
+            1 for row in rows if row["carried"] and row["carried"].has_open_part
+        ),
+        "notice_missing_total": sum(1 for row in rows if row["notice_missing"]),
+        "deadline_passed": dt.date.today() > settings.statutory_deadline(year),
+        # Whether pressing the button would take anything now, and if not, the
+        # next deadline at which it would. Between the statutory deadline and
+        # the extra days' own one the button would only say "nothing to lapse".
+        "due_rows": sum(
+            1 for row in rows if row["carried"] and row["carried"].lapse_due(dt.date.today())
+        ),
+        "next_lapse_on": min(
+            (
+                deadline
+                for row in rows if row["carried"]
+                for deadline, lapsed in (
+                    (row["carried"].statutory_deadline if row["carried"].expires_statutory else None,
+                     row["carried"].statutory_lapsed),
+                    (row["carried"].employer_deadline, row["carried"].employer_lapsed),
+                )
+                if deadline and not lapsed and deadline >= dt.date.today()
+            ),
+            default=settings.statutory_deadline(year),
+        ),
+        # Whether this year has been closed already. Closing again recomputes
+        # the rows for the next year and writes the reminder date given in the
+        # form over the one each row holds, so the page says so first.
+        "closed_rows": LeaveCarryOver.objects.filter(year=year + 1).count(),
+        "closed_notices": LeaveCarryOver.objects.filter(
+            year=year + 1, notice_given_on__isnull=False,
+        ).count(),
+        "next_statutory_deadline": settings.statutory_deadline(year + 1),
     })
 
 

@@ -167,7 +167,10 @@ def _audit_lock(employee, dates, locked):
     first, last = ordered[0], ordered[-1]
     span = (
         first.strftime("%d.%m.%Y") if first == last
-        else f"{first:%d.%m.%Y} – {last:%d.%m.%Y}"
+        # A range in words, not with a dash (docs/design.md, Text).
+        else str(_("%(start)s to %(end)s") % {
+            "start": first.strftime("%d.%m.%Y"), "end": last.strftime("%d.%m.%Y"),
+        })
     )
     record(
         AuditAction.LOCKED if locked else AuditAction.UNLOCKED,
@@ -177,6 +180,58 @@ def _audit_lock(employee, dates, locked):
         note=f"{span} ({len(ordered)})",
     )
 
+
+
+class LimitAcceptance(models.Model):
+    """Somebody has read a working time warning on a day and accepted it.
+
+    **Per reader**: an employee accepting a warning on their own month hides it
+    from their own list and not from their manager's, who has not read it yet.
+    **Per sentence**: the warning's text is kept, and a warning is only hidden
+    while the day still says exactly that, so a day whose figure changes after
+    a save says something new and comes back.
+
+    Accepting changes nothing about the day. The mark on the row stays, the
+    flag is not a refusal before or after, and nothing here is read by any
+    figure; it only decides what the list above the month shows. It is kept,
+    and audited, because "this was seen, by whom and when" is the half of
+    §3/§5 the app is otherwise unable to show.
+    """
+
+    employee = models.ForeignKey(
+        Employee, on_delete=models.CASCADE, related_name="limit_acceptances",
+        verbose_name=_("employee"),
+    )
+    date = models.DateField(_("date"))
+    note = models.TextField(_("warning"))
+    accepted_by = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="+", editable=False,
+        verbose_name=_("accepted by"),
+    )
+    accepted_at = models.DateTimeField(_("accepted on"), auto_now=True)
+
+    class Meta:
+        ordering = ["date"]
+        verbose_name = _("accepted warning")
+        verbose_name_plural = _("accepted warnings")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "date", "accepted_by"], name="one_acceptance_per_reader",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.employee} {self.date:%d.%m.%Y}"
+
+    @classmethod
+    def for_reader(cls, employee, user, first, last):
+        """``{date: note}`` this reader has accepted in a range. One query."""
+        return dict(
+            cls.objects
+            .filter(employee=employee, accepted_by=user, date__range=(first, last))
+            .values_list("date", "note")
+        )
 
 class LockedDay(ValidationError):
     """Raised by anything that would change a day somebody has closed.
@@ -198,8 +253,8 @@ def assert_unlocked(employee, date):
     """
     if DayLock.is_locked(employee, date):
         raise LockedDay(_(
-            "%(date)s is locked and cannot be changed. Ask a manager to unlock that "
-            "day — locking a month is how the hours in it are signed off."
+            "%(date)s is locked, so it cannot be changed. Ask your manager to "
+            "unlock the day."
         ) % {"date": date.strftime("%d.%m.%Y")})
 
 
@@ -236,9 +291,8 @@ def assert_not_future(date, today=None):
     today = today or dt.date.today()
     if date > today:
         raise FutureDay(_(
-            "%(date)s has not happened yet, so there are no hours to record for it. "
-            "A status — time off, sickness — can be set for a future day; hours "
-            "cannot."
+            "%(date)s is still to come. You can enter times from that day on. An "
+            "absence can be entered in advance."
         ) % {"date": date.strftime("%d.%m.%Y")})
 
 
@@ -296,7 +350,7 @@ class DayRecord(models.Model):
     # defend it is usually not the person who typed it.
     correction_minutes = models.SmallIntegerField(
         _("correction"), default=0,
-        help_text=_("Minutes added to — or taken off — this day by hand."),
+        help_text=_("Minutes added to or taken off this day by hand."),
     )
     correction_reason = models.CharField(
         _("why"), max_length=200, blank=True,
@@ -611,7 +665,7 @@ class DayRecord(models.Model):
         """
         if self.is_running:
             raise ValidationError(_(
-                "That day is still running — stop the shift first, and then confirm it."
+                "That day is still running. Clock out first, then confirm it."
             ))
         self.confirmed_at = timezone.now()
         self.confirmed_by = by
@@ -780,8 +834,8 @@ class WorkSegment(models.Model):
 
     def __str__(self):
         if self.end is None:
-            return f"{self.start:%H:%M}–…"
-        return f"{self.start:%H:%M}–{self.end:%H:%M}"
+            return f"{self.start:%H:%M}, still running"
+        return f"{self.start:%H:%M} to {self.end:%H:%M}"
 
     def save(self, *args, **kwargs):
         """Saves, then stamps the day as having been recorded.

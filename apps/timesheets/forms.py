@@ -53,8 +53,8 @@ def _span_label(start, end):
     on the page it is being described from.
     """
     if end is None:
-        return _("%(from)s – still running") % {"from": clock(start)}
-    return f"{clock(start)}–{clock(end)}"
+        return _("%(from)s, still running") % {"from": clock(start)}
+    return _("%(start)s to %(end)s") % {"start": clock(start), "end": clock(end)}
 
 
 class _SegmentFormSet(forms.BaseInlineFormSet):
@@ -96,7 +96,7 @@ class _SegmentFormSet(forms.BaseInlineFormSet):
         if len(running) > 1:
             raise forms.ValidationError(_(
                 "Only one stretch can be left open at a time. Fill in the end of the "
-                "earlier one — a day with two unfinished stretches cannot be added up."
+                "earlier one: a day with two unfinished stretches cannot be added up."
             ))
 
     def _check_clock_change(self, live):
@@ -170,7 +170,7 @@ class _SegmentFormSet(forms.BaseInlineFormSet):
                 if first_end is not None and second_start >= first_end:
                     break
                 raise forms.ValidationError(_(
-                    "Two of those stretches overlap — %(first)s and %(second)s. The "
+                    "Two of those stretches overlap: %(first)s and %(second)s. The "
                     "overlapping time would be counted twice."
                 ) % {
                     "first": _span_label(first_start, first_end),

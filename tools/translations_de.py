@@ -39,8 +39,9 @@ SINGULAR = {
     "—": "—",
     "The end is before the start.": "Das Ende liegt vor dem Anfang.",
     "Say which special leave this is.": "Bitte angeben, um welchen Sonderurlaub es sich handelt.",
-    "You already have time off recorded that overlaps these dates.":
-        "Für diesen Zeitraum ist bei Ihnen bereits eine Abwesenheit eingetragen.",
+    "These dates overlap an absence you already have: %(what)s, %(when)s, %(state)s.":
+        "Diese Tage überschneiden sich mit einer Abwesenheit, die du schon hast: %(what)s, %(when)s, %(state)s.",
+    "Show it on Time off": "Unter Abwesenheit ansehen",
     "reply": "Antwort",
     "Say why. Somebody whose time off is declined without a reason has to come and ask for one.":
         "Bitte begründen. Wer eine Absage ohne Grund bekommt, muss nachfragen kommen.",
@@ -71,18 +72,18 @@ SINGULAR = {
     "closure": "Schließzeit",
     "closures": "Schließzeiten",
     "employee": "Mitarbeiter/in",
-    "reason": "Anmerkung",
+    "reason": "Grund",
     "which": "welcher",
     "status": "Status",
-    "note": "Anmerkung",
+    "note": "Notiz",
     "absence": "Abwesenheit",
     "absences": "Abwesenheiten",
     "Say which special leave this is, or it cannot be counted.":
-        "Bitte angeben, um welchen Sonderurlaub es sich handelt — sonst kann er nicht angerechnet werden.",
+        "Bitte angeben, um welchen Sonderurlaub es sich handelt, sonst kann er nicht angerechnet werden.",
     "Only special leave names a leave type.": "Nur Sonderurlaub nennt eine Urlaubsart.",
     "Your request was sent for approval. It shows as waiting until your manager decides, and the days are not taken off your balance before then.":
-        "Ihr Antrag wurde zur Genehmigung weitergeleitet. Er steht auf „wartet“, bis Ihre Leitung entscheidet; bis dahin werden die Tage nicht von Ihrem Guthaben abgezogen.",
-    "That is not something you can withdraw.": "Das können Sie nicht zurückziehen.",
+        "Dein Antrag wurde zur Genehmigung weitergeleitet. Er steht auf „wartet“, bis dein Vorgesetzter entscheidet. Bis dahin werden die Tage nicht von deinem Guthaben abgezogen.",
+    "That is not something you can withdraw.": "Das kannst du nicht zurückziehen.",
     "The request was withdrawn.": "Der Antrag wurde zurückgezogen.",
     "That could not be saved: %(why)s": "Das konnte nicht gespeichert werden: %(why)s",
     "That request has already been decided.": "Über diesen Antrag wurde bereits entschieden.",
@@ -95,7 +96,7 @@ SINGULAR = {
     # happens.
     "This day has been locked and nothing can be booked on it.":
         "Dieser Tag ist gesperrt; darauf lässt sich nichts buchen.",
-    "You are not due to work on this day.": "An diesem Tag sind Sie nicht eingeteilt.",
+    "You are not due to work on this day.": "An diesem Tag bist du nicht eingeteilt.",
     "That could not be saved.": "Das konnte nicht gespeichert werden.",
     "%(who)s’s time off was approved.": "Die Abwesenheit von %(who)s wurde genehmigt.",
     "%(who)s’s request was declined and they were told why.":
@@ -108,15 +109,15 @@ SINGULAR = {
     # day the roster was built around, so taking it back is asked for and waits
     # on the same list.
     "Your manager has been asked to cancel it. It stays booked until they answer — the days are still spent and the hours still credited.":
-        "Ihre Leitung wurde um die Rücknahme gebeten. Bis zur Antwort bleibt der Eintrag bestehen — die Tage sind weiterhin verbraucht und die Stunden weiterhin angerechnet.",
+        "Dein Vorgesetzter wurde um die Rücknahme gebeten. Bis zur Antwort bleibt der Eintrag bestehen. Die Tage sind weiterhin verbraucht und die Stunden weiterhin angerechnet.",
     "You have already asked for that to be cancelled.":
-        "Sie haben die Rücknahme bereits beantragt.",
+        "Du hast die Rücknahme bereits beantragt.",
     "That has already been decided.": "Darüber wurde bereits entschieden.",
     "%(who)s’s absence was cancelled.": "Die Abwesenheit von %(who)s wurde zurückgenommen.",
     "%(who)s’s absence stays booked, and they were told why.":
         "Die Abwesenheit von %(who)s bleibt bestehen, mit Begründung.",
     "Recorded, and your manager has been shown it. It shows as waiting until they decide — it does not come out of your leave either way, and the days you were not due to work are not counted.":
-        "Eingetragen, und Ihrer Leitung angezeigt. Der Eintrag steht auf „wartet“, bis sie entscheidet — vom Urlaub geht er so oder so nicht ab, und Tage, an denen Sie ohnehin nicht eingeteilt waren, zählen nicht mit.",
+        "Eingetragen und deinem Vorgesetzten angezeigt. Der Eintrag steht auf „wartet“, bis er entscheidet. Vom Urlaub geht er so oder so nicht ab, und Tage, an denen du ohnehin nicht eingeteilt warst, zählen nicht mit.",
 
     # -- accounts: forms -----------------------------------------------
     "Password": "Passwort",
@@ -125,11 +126,11 @@ SINGULAR = {
     "What they type to sign in. Letters, digits and . @ + - _":
         "Was zum Anmelden eingegeben wird. Buchstaben, Ziffern und . @ + - _",
     "Managed by the identity provider.": "Wird vom Identitätsanbieter verwaltet.",
-    "You cannot switch off your own account.": "Sie können Ihr eigenes Konto nicht abschalten.",
+    "You cannot switch off your own account.": "Du kannst dein eigenes Konto nicht abschalten.",
     "You cannot take the administrator right off your own account.":
-        "Sie können sich das Administratorrecht nicht selbst entziehen.",
+        "Du kannst dir das Administratorrecht nicht selbst entziehen.",
     "This is the last active administrator. Give somebody else the right first.":
-        "Das ist der letzte aktive Administrator. Geben Sie das Recht zuerst jemand anderem.",
+        "Das ist der letzte aktive Administrator. Gib das Recht zuerst jemand anderem.",
     "Client secret": "Client-Secret",
     "Leave empty to keep the one already stored.": "Leer lassen, um das gespeicherte zu behalten.",
     "Remove the stored secret": "Gespeichertes Secret entfernen",
@@ -138,19 +139,19 @@ SINGULAR = {
     "A client ID is needed before Synology sign-in can be switched on.":
         "Ohne Client-ID lässt sich die Synology-Anmeldung nicht einschalten.",
     "Give the SSO server’s address, or fill the authorisation and token endpoints in by hand.":
-        "Geben Sie die Adresse des SSO-Servers an, oder tragen Sie Autorisierungs- und Token-Endpunkt von Hand ein.",
+        "Gib die Adresse des SSO-Servers an oder trage Autorisierungs- und Token-Endpunkt von Hand ein.",
     "RS256 verifies the token against the provider’s key, so the JWKS address is needed and could not be read from this server. Check the address, fill the endpoints in by hand below, or choose HS256, which signs with the client secret instead.":
-        "RS256 prüft das Token gegen den Schlüssel des Anbieters, dafür wird die JWKS-Adresse gebraucht — sie konnte von diesem Server nicht gelesen werden. Prüfen Sie die Adresse, tragen Sie die Endpunkte unten von Hand ein, oder wählen Sie HS256, das stattdessen mit dem Client-Secret signiert.",
-    "RS256 — signed with the provider’s key (needs the JWKS endpoint)":
-        "RS256 — signiert mit dem Schlüssel des Anbieters (braucht den JWKS-Endpunkt)",
-    "HS256 — signed with the client secret (no key fetch)":
-        "HS256 — signiert mit dem Client-Secret (kein Schlüsselabruf)",
+        "RS256 prüft das Token gegen den Schlüssel des Anbieters. Dafür wird die JWKS-Adresse gebraucht, sie konnte von diesem Server nicht gelesen werden. Prüfe die Adresse, trage die Endpunkte unten von Hand ein oder wähle HS256, das stattdessen mit dem Client-Secret signiert.",
+    "RS256: signed with the provider’s key (needs the JWKS endpoint)":
+        "RS256, signiert mit dem Schlüssel des Anbieters (braucht den JWKS-Endpunkt)",
+    "HS256: signed with the client secret (no key fetch)":
+        "HS256, signiert mit dem Client-Secret (kein Schlüsselabruf)",
     "offer single sign-on": "Single Sign-on anbieten",
     "With this off, the local password form is the only way in.":
         "Ist das aus, ist das lokale Passwortformular der einzige Weg hinein.",
     "SSO server": "SSO-Server",
-    "The issuer, e.g. https://sso.example.org — or paste the full …/.well-known/openid-configuration address if that is what your provider gives you.":
-        "Der Issuer, z. B. https://sso.example.org — oder fügen Sie die vollständige Adresse …/.well-known/openid-configuration ein, wenn Ihr Anbieter Ihnen diese nennt.",
+    "The issuer, e.g. https://sso.example.org, or paste the full …/.well-known/openid-configuration address if that is what your provider gives you.":
+        "Der Issuer, z. B. https://sso.example.org. Oder füge die vollständige Adresse …/.well-known/openid-configuration ein, wenn dein Anbieter dir diese nennt.",
     "authorisation endpoint": "Autorisierungs-Endpunkt",
     "token endpoint": "Token-Endpunkt",
     "user info endpoint": "Benutzerinfo-Endpunkt",
@@ -185,7 +186,7 @@ SINGULAR = {
 
     # -- accounts: sso views -------------------------------------------
     "Saved, but the endpoints could not be read from %(url)s: %(error)s. Fill them in by hand under “Enter the endpoints by hand”.":
-        "Gespeichert, aber die Endpunkte konnten von %(url)s nicht gelesen werden: %(error)s. Tragen Sie sie unter „Endpunkte von Hand eintragen“ ein.",
+        "Gespeichert, aber die Endpunkte konnten von %(url)s nicht gelesen werden: %(error)s. Trage sie unter „Endpunkte von Hand eintragen“ ein.",
     "Saved, and the endpoints were read from %(url)s.":
         "Gespeichert, und die Endpunkte wurden von %(url)s gelesen.",
     "The SSO settings were saved.": "Die SSO-Einstellungen wurden gespeichert.",
@@ -200,18 +201,18 @@ SINGULAR = {
         "es kam eine Antwort, aber nichts, was wie ein Discovery-Dokument aussieht",
     "Could not read the discovery document from %(url)s: %(error)s":
         "Das Discovery-Dokument konnte von %(url)s nicht gelesen werden: %(error)s",
-    "(nowhere — no address is set)": "(nirgends — es ist keine Adresse gesetzt)",
+    "(nowhere — no address is set)": "(nirgends, es ist keine Adresse gesetzt)",
     "Read from %(url)s. Check the addresses below, then save.":
-        "Von %(url)s gelesen. Prüfen Sie die Adressen unten und speichern Sie dann.",
+        "Von %(url)s gelesen. Prüfe die Adressen unten und speichere dann.",
     "There is nothing configured to check yet.": "Es ist noch nichts konfiguriert, das geprüft werden könnte.",
     "the certificate was refused — wrong hostname, or an internal CA":
-        "das Zertifikat wurde abgelehnt — falscher Hostname oder eine interne CA",
+        "das Zertifikat wurde abgelehnt: falscher Hostname oder eine interne CA",
     "the response was not JSON": "die Antwort war kein JSON",
     "timed out": "Zeitüberschreitung",
     "the name could not be resolved from inside the container":
         "der Name konnte aus dem Container heraus nicht aufgelöst werden",
     "the connection was refused — nothing is listening on that port":
-        "die Verbindung wurde abgelehnt — auf diesem Port lauscht nichts",
+        "die Verbindung wurde abgelehnt: auf diesem Port lauscht nichts",
     "no connection could be made": "es kam keine Verbindung zustande",
     "answered, HTTP %(code)s": "geantwortet, HTTP %(code)s",
     "the request failed": "die Anfrage schlug fehl",
@@ -221,12 +222,12 @@ SINGULAR = {
     "“%(name)s” was saved.": "„%(name)s“ wurde gespeichert.",
     "The password for “%(name)s” was changed.": "Das Passwort für „%(name)s“ wurde geändert.",
     "“%(name)s” has no password of their own, so single sign-on is the only way in. Delete the account instead.":
-        "„%(name)s“ hat kein eigenes Passwort, Single Sign-on ist also der einzige Weg hinein. Löschen Sie das Konto stattdessen.",
+        "„%(name)s“ hat kein eigenes Passwort, Single Sign-on ist also der einzige Weg hinein. Lösche das Konto stattdessen.",
     "“%(name)s” is not linked to the identity provider.":
         "„%(name)s“ ist nicht mit dem Identitätsanbieter verknüpft.",
     "“%(name)s” is no longer linked to the identity provider and signs in with their password.":
         "„%(name)s“ ist nicht mehr mit dem Identitätsanbieter verknüpft und meldet sich mit Passwort an.",
-    "You cannot delete your own account.": "Sie können Ihr eigenes Konto nicht löschen.",
+    "You cannot delete your own account.": "Du kannst dein eigenes Konto nicht löschen.",
     "“%(name)s” was deleted.": "„%(name)s“ wurde gelöscht.",
     "“%(name)s” can sign in again.": "„%(name)s“ kann sich wieder anmelden.",
     "“%(name)s” can no longer sign in.": "„%(name)s“ kann sich nicht mehr anmelden.",
@@ -234,7 +235,7 @@ SINGULAR = {
     # -- employees ------------------------------------------------------
     "They cannot leave before they started.": "Das Austrittsdatum liegt vor dem Eintritt.",
     "This contract has no working hours in it. Give at least one day some hours, or switch the employee off if they have left.":
-        "In diesem Vertrag stehen keine Arbeitsstunden. Tragen Sie mindestens an einem Tag Stunden ein, oder schalten Sie die Person ab, wenn sie ausgeschieden ist.",
+        "In diesem Vertrag stehen keine Arbeitsstunden. Trage mindestens an einem Tag Stunden ein oder schalte die Person ab, wenn sie ausgeschieden ist.",
     "Monday": "Montag",
     "Tuesday": "Dienstag",
     "Wednesday": "Mittwoch",
@@ -268,7 +269,7 @@ SINGULAR = {
     "That account is already attached to somebody else, so it was not linked.":
         "Dieses Konto ist bereits jemand anderem zugeordnet und wurde deshalb nicht verknüpft.",
     "%(name)s has hours, shifts or absences recorded and cannot be deleted — those are the record of work that was actually done. Switch them off instead: that takes them off the roster and keeps everything.":
-        "Für %(name)s sind Stunden, Schichten oder Abwesenheiten erfasst; ein Löschen ist nicht möglich — das ist der Nachweis tatsächlich geleisteter Arbeit. Schalten Sie die Person stattdessen ab: das nimmt sie aus dem Dienstplan und behält alles.",
+        "Für %(name)s sind Stunden, Schichten oder Abwesenheiten erfasst. Löschen ist nicht möglich, denn das ist der Nachweis tatsächlich geleisteter Arbeit. Schalte die Person stattdessen ab: Das nimmt sie aus dem Dienstplan und behält alles.",
     "%(name)s was deleted.": "%(name)s wurde gelöscht.",
 
     # -- organisation ---------------------------------------------------
@@ -295,10 +296,10 @@ SINGULAR = {
     "Saxony-Anhalt": "Sachsen-Anhalt",
     "Schleswig-Holstein": "Schleswig-Holstein",
     "Thuringia": "Thüringen",
-    "always up — 16.8 days becomes 17": "immer auf — aus 16,8 Tagen werden 17",
-    "to the nearest half day — 16.8 becomes 17, 16.6 becomes 16.5":
-        "auf den halben Tag — aus 16,8 werden 17, aus 16,6 werden 16,5",
-    "leave the fraction — 16.8 stays 16.8": "Bruchteil behalten — 16,8 bleibt 16,8",
+    "always up: 16.8 days becomes 17": "immer auf: aus 16,8 Tagen werden 17",
+    "to the nearest half day: 16.8 becomes 17, 16.6 becomes 16.5":
+        "auf den halben Tag: aus 16,8 werden 17, aus 16,6 werden 16,5",
+    "leave the fraction: 16.8 stays 16.8": "Bruchteil behalten: 16,8 bleibt 16,8",
     "full-time working days per week": "Arbeitstage pro Woche bei Vollzeit",
     "The divisor for everybody’s leave. Five for a Monday-to-Friday business.":
         "Der Teiler für den Urlaub aller. Fünf für einen Betrieb von Montag bis Freitag.",
@@ -342,7 +343,7 @@ SINGULAR = {
         "Es gibt bereits Pausenregeln; es wurde nichts geändert.",
     "The usual break rules were added.": "Die üblichen Pausenregeln wurden hinzugefügt.",
     "“%(name)s” cannot be deleted: leave has been taken against it and the record of it would lose its name. Switch it off instead — nobody new gets it and the days already taken keep their meaning.":
-        "„%(name)s“ kann nicht gelöscht werden: es wurde bereits Urlaub darauf genommen, und dessen Nachweis verlöre seinen Namen. Schalten Sie die Art stattdessen ab — niemand bekommt sie neu, und die bereits genommenen Tage behalten ihre Bedeutung.",
+        "„%(name)s“ kann nicht gelöscht werden: Es wurde bereits Urlaub darauf genommen, und dessen Nachweis verlöre seinen Namen. Schalte die Art stattdessen ab. Niemand bekommt sie neu, und die bereits genommenen Tage behalten ihre Bedeutung.",
     "%(added)s public holidays for %(year)s in %(land)s. %(removed)s previously generated ones were replaced; anything added by hand was left alone.":
         "%(added)s Feiertage für %(year)s in %(land)s. %(removed)s zuvor berechnete wurden ersetzt; von Hand hinzugefügte blieben unangetastet.",
     "“%(name)s” was saved and applied to everybody currently employed.":
@@ -353,8 +354,8 @@ SINGULAR = {
     # -- roster ----------------------------------------------------------
     "That day is not in the week being planned.": "Dieser Tag liegt nicht in der geplanten Woche.",
     "A shift needs a length.": "Eine Schicht braucht eine Dauer.",
-    "Shown on the card — “group 2”, “outing”, anything the shift needs saying about.":
-        "Erscheint auf der Karte — „Gruppe 2“, „Ausflug“, was zur Schicht zu sagen ist.",
+    "Shown on the card, for example “group 2”, “outing”, anything the shift needs saying about.":
+        "Erscheint auf der Karte: „Gruppe 2“, „Ausflug“, was zur Schicht zu sagen ist.",
     "shift": "Schicht",
     "shifts": "Schichten",
     "The roster was saved.": "Der Dienstplan wurde gespeichert.",
@@ -362,12 +363,12 @@ SINGULAR = {
     # -- timesheets ------------------------------------------------------
     "This stretch has no length.": "Dieser Abschnitt hat keine Dauer.",
     "A day needs at least one stretch of work. If you did not work at all, delete the day instead.":
-        "Ein Tag braucht mindestens einen Arbeitsabschnitt. Wenn Sie gar nicht gearbeitet haben, löschen Sie den Tag.",
+        "Ein Tag braucht mindestens einen Arbeitsabschnitt. Wenn du gar nicht gearbeitet hast, lösche den Tag.",
     "work the break out from the rules": "Pause aus den Regeln berechnen",
     "Uncheck to enter a different break. A break entered by hand is shown in amber.":
         "Haken entfernen, um eine andere Pause einzutragen. Eine von Hand eingetragene Pause wird bernsteinfarben angezeigt.",
     "Enter the break, or tick the box to have it worked out.":
-        "Tragen Sie die Pause ein, oder setzen Sie den Haken, damit sie berechnet wird.",
+        "Trage die Pause ein oder setze den Haken, damit sie berechnet wird.",
     "confirmed as rostered": "wie geplant bestätigt",
     "entered by hand": "von Hand eingetragen",
     "break entered by hand": "Pause von Hand eingetragen",
@@ -376,7 +377,7 @@ SINGULAR = {
     "work segments": "Arbeitsabschnitte",
     "The day was saved.": "Der Tag wurde gespeichert.",
     "There is nothing rostered on that day, so there is nothing to confirm. Enter the hours instead.":
-        "An diesem Tag ist nichts eingeteilt, es gibt also nichts zu bestätigen. Tragen Sie die Stunden ein.",
+        "An diesem Tag ist nichts eingeteilt, es gibt also nichts zu bestätigen. Trage die Stunden ein.",
     "%(date)s was confirmed: %(hours)s worked.": "%(date)s wurde bestätigt: %(hours)s gearbeitet.",
 
     # -- languages and the shell ----------------------------------------
@@ -400,7 +401,7 @@ SINGULAR = {
     "Toggle navigation": "Navigation ein-/ausblenden",
     "Unsaved changes": "Ungespeicherte Änderungen",
     "You have unsaved changes on this page. Do you want to save them before leaving?":
-        "Auf dieser Seite gibt es ungespeicherte Änderungen. Möchten Sie sie vor dem Verlassen speichern?",
+        "Auf dieser Seite gibt es ungespeicherte Änderungen. Möchtest du sie vor dem Verlassen speichern?",
     "Discard": "Verwerfen",
     "Cancel": "Abbrechen",
     "Close": "Schließen",
@@ -422,9 +423,9 @@ SINGULAR = {
     "From": "Von",
     "To": "Bis",
     "Type": "Art",
-    "Reason": "Anmerkung",
+    "Reason": "Grund",
     "State": "Status",
-    "Note": "Anmerkung",
+    "Note": "Notiz",
     "Employee": "Mitarbeiter/in",
     "Leave": "Urlaub",
     "Contract": "Vertrag",
@@ -434,7 +435,7 @@ SINGULAR = {
     "h": "Std.",
     "never": "nie",
     "left": "ausgeschieden",
-    "manager": "Leitung",
+    "manager": "Vorgesetzter",
     "differs": "abweichend",
     "not yet": "noch nicht",
     "no contract": "kein Vertrag",
@@ -447,7 +448,7 @@ SINGULAR = {
     "This week": "Diese Woche",
     "Next": "Weiter",
 
-    "Worked": "Gearbeitet",
+    "Worked": "Ist",
 
     "Approve": "Genehmigen",
     "Decline": "Ablehnen",
@@ -459,7 +460,7 @@ SINGULAR = {
     "By": "Von",
     "Entitled": "Anspruch",
     "Taken": "Genommen",
-    "Left": "Rest",
+    "Left": "Übrig",
     "Waiting": "Wartet",
     "Actions": "Aktionen",
     "Rights": "Rechte",
@@ -471,17 +472,17 @@ SINGULAR = {
     # which is why static/js/timesheet_month.js takes its keyboard shortcut from
     # the first letter of each of these two rather than hard-coding C and G.
     "Every booking has to say whether it is a coming or a going.":
-        "Bei jeder Buchung muss angegeben sein, ob sie ein Kommen oder ein Gehen ist.",
+        "Jede Zeit braucht die Angabe, ob sie ein Kommen oder ein Gehen ist.",
     "There are two comings in a row — %(first)s and %(second)s — with no going between them. Add the going, or remove one of them.":
-        "Es stehen zwei Kommen hintereinander — %(first)s und %(second)s — ohne ein Gehen dazwischen. Bitte das Gehen ergänzen oder eine der beiden Buchungen entfernen.",
+        "Es stehen zwei Kommen hintereinander (%(first)s und %(second)s) ohne ein Gehen dazwischen. Bitte das Gehen ergänzen oder eine der beiden Zeiten entfernen.",
     "The going at %(time)s has no coming before it. A day starts with a coming.":
         "Vor dem Gehen um %(time)s steht kein Kommen. Ein Tag beginnt mit einem Kommen.",
     "The coming and the going at %(time)s are the same moment, so that stretch has no length.":
         "Kommen und Gehen um %(time)s sind derselbe Zeitpunkt, dieser Abschnitt hat also keine Länge.",
     "Two of those stretches overlap. The overlapping time would be counted twice, so the day cannot be added up.":
         "Zwei dieser Abschnitte überschneiden sich. Die überschneidende Zeit würde doppelt zählen, der Tag lässt sich so nicht summieren.",
-    "There is more than one day with a coming and no going — %(dates)s. Only one stretch can be left open at a time, or Stop has no way of knowing which one it ended.":
-        "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen — %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet.",
+    "There is more than one day with an In and no Out: %(dates)s. Only one stretch can be left open at a time, or Clock out has no way of knowing which one it ended.":
+        "Es gibt mehr als einen Tag mit einem Kommen ohne Gehen: %(dates)s. Es darf immer nur ein Abschnitt offen sein, sonst weiß „Ende“ nicht, welchen es beendet.",
 
     "A correction cannot be longer than a day.": "Eine Korrektur kann nicht länger als ein Tag sein.",
     "Correction": "Korrektur",
@@ -489,8 +490,8 @@ SINGULAR = {
     "why": "Grund",
     "Minutes, or 0:30. A minus takes time off the day.":
         "Minuten oder 0:30. Ein Minus zieht Zeit vom Tag ab.",
-    "Minutes added to — or taken off — this day by hand.":
-        "Minuten, die diesem Tag von Hand hinzugefügt — oder abgezogen — werden.",
+    "Minutes added to or taken off this day by hand.":
+        "Minuten, die diesem Tag von Hand hinzugefügt (oder abgezogen) werden.",
     "Required whenever there is a correction.": "Erforderlich, sobald eine Korrektur eingetragen ist.",
     "Say why the day was corrected.": "Bitte angeben, warum der Tag korrigiert wurde.",
     "Say why the day was corrected. A correction nobody can account for is the one entry on a timesheet that cannot be defended.":
@@ -501,8 +502,8 @@ SINGULAR = {
     # -- a status, set from the timesheet's own cell ----------------------
     "That day is a workplace closure, which is the employer's to declare and not something one timesheet can take back.":
         "Dieser Tag ist eine Betriebsschließung. Die erklärt der Betrieb, und ein einzelner Stundenzettel kann sie nicht zurücknehmen.",
-    "That absence runs from %(from)s to %(to)s. Change it where it was booked — taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click.":
-        "Diese Abwesenheit läuft vom %(from)s bis zum %(to)s. Bitte dort ändern, wo sie eingetragen wurde — einen einzelnen Tag von hier aus herauszunehmen würde sie teilen, und eine Teilung, die niemand wollte, ist schlimmer als ein Klick mehr.",
+    "That absence runs from %(from)s to %(to)s. Change it where it was booked: taking one day out of a range from here would have to split it, and a split nobody asked for is worse than an extra click.":
+        "Diese Abwesenheit läuft vom %(from)s bis zum %(to)s. Bitte dort ändern, wo sie eingetragen wurde. Einen einzelnen Tag von hier aus herauszunehmen würde sie teilen, und eine Teilung, die niemand wollte, ist schlimmer als ein Klick mehr.",
     "%(date)s has no status any more.": "%(date)s hat keinen Status mehr.",
     "%(date)s was recorded as %(status)s.": "%(date)s wurde als %(status)s eingetragen.",
     "%(date)s could not be saved: %(why)s": "%(date)s konnte nicht gespeichert werden: %(why)s",
@@ -511,18 +512,18 @@ SINGULAR = {
     "locked day": "gesperrter Tag",
     "locked days": "gesperrte Tage",
     "%(date)s is locked and cannot be changed. Ask a manager to unlock that day — locking a month is how the hours in it are signed off.":
-        "%(date)s ist gesperrt und kann nicht geändert werden. Bitten Sie Ihre Leitung, den Tag zu entsperren — mit dem Sperren eines Monats werden die Stunden darin abgezeichnet.",
+        "%(date)s ist gesperrt und kann nicht geändert werden. Bitte deinen Vorgesetzten, den Tag zu entsperren. Mit dem Sperren eines Monats werden die Stunden darin abgezeichnet.",
     "%(dates)s is locked, so nothing can be booked across it. Ask a manager to unlock it.":
-        "%(dates)s ist gesperrt, dort kann nichts eingetragen werden. Bitten Sie Ihre Leitung, den Tag zu entsperren.",
+        "%(dates)s ist gesperrt, dort kann nichts eingetragen werden. Bitte deinen Vorgesetzten, den Tag zu entsperren.",
     "Nobody was ticked, so nothing was changed.":
         "Es war niemand angehakt, es wurde also nichts geändert.",
-    "%(names)s still have time off waiting for a decision in that month. Decide it first — approving it afterwards would change hours the month had already been signed off on.":
-        "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden — eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde.",
+    "%(names)s still have time off waiting for a decision in that month. Decide it first: approving it afterwards would change hours the month had already been signed off on.":
+        "Bei %(names)s wartet in diesem Monat noch eine Abwesenheit auf eine Entscheidung. Bitte zuerst entscheiden. Eine spätere Genehmigung würde Stunden ändern, für die der Monat bereits abgezeichnet wurde.",
     "%(date)s was unlocked and can be changed again.":
         "%(date)s wurde entsperrt und kann wieder geändert werden.",
     "%(date)s was locked.": "%(date)s wurde gesperrt.",
 
     # -- a day that has not happened --------------------------------------
     "%(date)s has not happened yet, so there are no hours to record for it. A status — time off, sickness — can be set for a future day; hours cannot.":
-        "%(date)s war noch nicht, es gibt dafür also keine Stunden zu erfassen. Ein Status — Abwesenheit, Krankheit — kann für einen künftigen Tag gesetzt werden, Stunden nicht.",
+        "%(date)s war noch nicht, es gibt dafür also keine Stunden zu erfassen. Ein Status (Abwesenheit, Krankheit) kann für einen künftigen Tag gesetzt werden, Stunden nicht.",
 }

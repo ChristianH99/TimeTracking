@@ -192,3 +192,51 @@ class TestThroughTheView:
         response = client.post(f"/timesheet/{cem.pk}/clock/")
         assert response.status_code == 404
         assert clocking.open_stretch(cem) is None
+
+
+class TestAClockInByMistake:
+    """Clock in pressed by accident and Clock out straight after: a stretch of
+    no length cannot be saved, so the bar offers to delete the clock in, and
+    sending somebody to the day editor to do that was a detour."""
+
+    def test_discard_deletes_only_the_running_stretch(self, org, anna, today):
+        record = DayRecord.objects.create(employee=anna, date=today)
+        WorkSegment.objects.create(day=record, start=dt.time(7), end=dt.time(8))
+        clocking.start(anna, by=anna.user, now=_at(today, 9))
+        clocking.discard(anna, by=anna.user, now=_at(today, 9))
+        assert clocking.open_stretch(anna) is None
+        assert list(record.segments.values_list("start", "end")) == [(dt.time(7), dt.time(8))]
+
+    def test_discard_with_nothing_running_is_refused(self, org, anna):
+        with pytest.raises(ValidationError):
+            clocking.discard(anna, by=anna.user)
+
+    def test_the_route_deletes_when_asked(self, org, anna, client):
+        url = f"/timesheet/{anna.pk}/clock/"
+        client.post(url)
+        assert clocking.open_stretch(anna) is not None
+        client.post(url, {"discard": "1"})
+        assert clocking.open_stretch(anna) is None
+        assert not WorkSegment.objects.filter(day__employee=anna).exists()
+
+    def test_the_bar_carries_the_question_only_while_running(self, org, anna, client):
+        assert b"data-discard-body" not in client.get("/timesheet/").content
+        client.post(f"/timesheet/{anna.pk}/clock/")
+        assert b"data-discard-body" in client.get("/timesheet/").content
+
+
+class TestTheBarFollowsTheTimesheet:
+    """The bar was drawn at page load, so deleting the running stretch in the
+    day editor left it ticking a shift that no longer existed. A save answers
+    with the clock as it now stands."""
+
+    def test_clearing_the_running_day_answers_with_clock_in(self, org, anna, client, today):
+        client.post(f"/timesheet/{anna.pk}/clock/")
+        response = client.post(f"/timesheet/save/{today.isoformat()}/", {
+            "month": today.strftime("%Y-%m"),
+        })
+        clock = response.json()["clock"]
+        assert clocking.open_stretch(anna) is None
+        assert "is-running" not in clock and "data-clock-now" in clock
+        # Back to the month, not to the save route, which answers only a POST.
+        assert f'value="/timesheet/?month={today:%Y-%m}"' in clock

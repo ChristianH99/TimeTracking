@@ -1,0 +1,64 @@
+{% load i18n %}{% comment %}Help for the timesheet. Each statement here is checked against the
+code named beside it; change both together.
+
+- saving per day, month recomputed: views.save_day / _month_payload
+- pairs, open line = running, counts 0: bookings.py, WorkSegment.minutes
+- overlaps and two Ins refused: bookings.check_overlaps / _pair
+- break from rules, typed break needs reason and is kept: _wanted_break,
+  apply_break_rules, break_is_override
+- correction signed, reason, after the break: _wanted_correction, worked_minutes
+- no hours in the future, absences yes: _refuse_future / save_day, set_status
+- limits warn only: limits.py
+- absences credit only when approved or being cancelled: Absence.credits_hours
+- withdraw vs ask to cancel: set_status, absences.request_cancel
+{% endcomment %}
+<section class="help-section" id="timesheet">
+  <h3>{% translate "Entering a day" %}</h3>
+  <ul>
+    <li>{% translate "If you worked as rostered, press Confirm on that day. The times from the roster are saved for you." %}</li>
+    <li>{% translate "If you worked other times, press Change, or Enter times on a day with no roster. Enter when you came (In) and when you went (Out). For a split day, add another line." %}</li>
+    <li>{% translate "Save and next day saves and opens the next day straight away, so several days are quick to enter." %}</li>
+    <li>{% translate "Times can only be entered for today and past days. An absence can also be entered in advance." %}</li>
+  </ul>
+
+  <h3>{% translate "Saving" %}</h3>
+  <ul>
+    <li>{% translate "There is no Save button for the whole page. Each day is saved on its own: when you press Confirm, when you save the day, or when you leave the note box." %}</li>
+    <li>{% translate "After every save the totals and the balance below that day are worked out again." %}</li>
+    <li>{% translate "If something cannot be saved, a red message says why and the day stays as it was. Nothing is saved halfway." %}</li>
+  </ul>
+
+  <h3>{% translate "Times, break and correction" %}</h3>
+  <ul>
+    <li>{% translate "Leave Out empty while you are still at work. That time counts as nothing until it has an Out time. Only the last line can be left open." %}</li>
+    <li>{% translate "Times that overlap cannot be saved, because the overlap would count twice." %}</li>
+    <li>{% translate "The break is worked out from the break rules. If you took a different break, enter it yourself with a reason. It is then marked with a pencil and is not worked out again." %}</li>
+    <li>{% translate "A correction is time that belongs to the day but was not recorded as a time. A minus takes time off. It needs a reason and is added after the break." %}</li>
+  </ul>
+
+  <h3>{% translate "Absences" %}</h3>
+  <ul>
+    <li>{% translate "Choose holiday, sickness, time off in lieu or special leave in the Absence column. Every absence, sickness too, waits for your manager to approve it. Until then it is marked with an hourglass and no hours are credited." %}</li>
+    <li>{% translate "Once approved, an absence lowers the target by your contract hours for that day. Time off in lieu is the exception: it lowers nothing, because the hours come out of your overtime." %}</li>
+    <li>{% translate "To remove an absence that is still waiting, choose No absence. An approved absence cannot simply be removed: you ask for it to be cancelled, and it stays in place until your manager decides." %}</li>
+    <li>{% translate "Absences of several days are changed on the Time off page." %}</li>
+  </ul>
+
+  <h3>{% translate "Reading the figures" %}</h3>
+  <ul>
+    <li>{% translate "Worked is the time you were at work, minus the break, plus or minus a correction." %}</li>
+    <li>{% translate "Target is what your contract asks for that day. Difference is worked minus target." %}</li>
+    <li>{% translate "Balance is your hours balance at the end of each day: everything you worked minus everything your contract asked for, since you started." %}</li>
+  </ul>
+
+  <h3>{% translate "Working time limits" %}</h3>
+  <ul>
+    <li>{% translate "A warning sign appears on days over 8 or 10 hours, or with less than 11 hours rest before them. It is only a note and blocks nothing. Always enter the times you really worked." %}</li>
+  </ul>
+
+  <h3>{% translate "Locked days and your history" %}</h3>
+  <ul>
+    <li>{% translate "When a month is finished, your manager locks it. A locked day shows a lock and cannot be changed. Ask your manager if something has to be corrected." %}</li>
+    <li>{% translate "My history shows every change to your records and who made it, and when a manager looked at your hours." %}</li>
+  </ul>
+</section>

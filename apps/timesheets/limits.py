@@ -161,8 +161,8 @@ def for_day(record, previous, tz, worked_minutes=None):
                 "code": "over-maximum",
                 "level": BREACH,
                 "text": _(
-                    "%(worked)s worked. §3 ArbZG allows ten hours at the very most, "
-                    "and no average makes an eleventh hour lawful."
+                    "%(worked)s worked. That is more than the 10 hours a day the "
+                    "Working Hours Act allows (§3 ArbZG)."
                 ) % {"worked": hhmm(worked_minutes)},
             })
         elif worked_minutes > ORDINARY_DAY_MINUTES:
@@ -170,9 +170,7 @@ def for_day(record, previous, tz, worked_minutes=None):
                 "code": "over-ordinary",
                 "level": CAUTION,
                 "text": _(
-                    "%(worked)s worked. §3 ArbZG sets the day at eight hours and "
-                    "allows ten only if the average across 24 weeks comes back to "
-                    "eight — so this day needs a shorter one behind it."
+                    "%(worked)s worked. That is more than 8 hours (§3 ArbZG)."
                 ) % {"worked": hhmm(worked_minutes)},
             })
 
@@ -182,8 +180,8 @@ def for_day(record, previous, tz, worked_minutes=None):
             "code": "short-rest",
             "level": BREACH,
             "text": _(
-                "Only %(rest)s off since the previous day’s work ended. §5 ArbZG "
-                "requires eleven hours of uninterrupted rest."
+                "Only %(rest)s rest since work ended the day before. The Working "
+                "Hours Act requires 11 hours (§5 ArbZG)."
             ) % {"rest": hhmm(max(0, rest))},
         })
 

@@ -1,250 +1,312 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% translate "Requests" %} – {% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% if chosen %}{{ chosen.full_name }}{% else %}{% translate "Time off waiting for a decision" %}{% endif %}{% endblock %}
-{% block page_subtitle %}{% if chosen %}{% translate "waiting for a decision" %}{% endif %}{% endblock %}
+{% load static i18n %}
+{% block title %}{% translate "Requests" %}{% if chosen %}: {{ chosen.full_name }}{% endif %}{% endblock %}
+{% block page_title %}{% translate "Requests" %}{% endblock %}
+{% block page_subtitle %}{% if chosen %}{{ chosen.full_name }}{% endif %}{% endblock %}
+{% block content_class %} content--wide{% endblock %}
+{% block help %}{% include "help/_manager.html" with section="requests" %}{% endblock %}
+{% block help_anchor %}#manager-requests{% endblock %}
 
 {% comment %}**The unit of this page is a person, not a request.**
 
-It used to be one pile: every undecided absence in the house as a card, oldest
-first, whoever it belonged to. A manager does not decide requests, they decide
-about people — Anna's three requests are one conversation and one balance, and
-answering the second of them without having seen the other two is exactly the
-decision this page exists to prevent. In a single list those three sat wherever
-their start dates put them, with other people's cards in between.
+A manager does not decide requests, they decide about people: Anna's three
+requests are one conversation and one balance. So the page arrives as a list
+with a row per person who is waiting, oldest first, and opening one gives the
+whole of that person's case: their holiday figures, what is waiting with the
+buttons that answer it, and their calendar around it. A row a person rather
+than a tile a person, so a long list stays one column that is read down.
 
-So it arrives as a tile a person. Opening one gives the whole of that person's
-case: their calendar with the waiting days lit up on it, and the cards
-underneath. The calendar is the half a list cannot do — "14.–18. September,
-five working days" is something somebody has to convert in their head before
-they can answer the question they actually have, which is whether that week is
-already thin.
-{% endcomment %}
+**Every decision is confirmed in a dialog that says what will happen and to
+whom** (requests.js). The texts are rendered here per request and only copied
+into the dialog, so every sentence is in the catalogue whole. Declining, and
+refusing a cancellation, need a reply: the dialog asks for it, and
+`DecisionForm` refuses it without one as well.
+
+States are the employee's own: `_absence_label`, `_absence_when`,
+`_absence_state`, and the Time off page's calendar classes.{% endcomment %}
 
 {% block content %}
-
   {% if chosen %}
-    {% comment %}Back to the pile. A link and not a browser button, because a
-    decision has been posted and redirected in between — the back button would
-    land on a page that has already changed.{% endcomment %}
-    <div class="list-toolbar">
-      <a class="button button--secondary button--small" href="{% url 'absences:requests' %}">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-        {% translate "Everybody waiting" %}
-      </a>
+    <div class="toolbar">
+      <a class="button button--quiet" href="{% url 'absences:requests' %}">{% icon "chevron-left" %}{% translate "All requests" %}</a>
+      <span class="toolbar-spacer"></span>
+      {% if next_tile %}
+        <a class="button button--secondary" href="?person={{ next_tile.employee.pk }}">{% blocktranslate with name=next_tile.employee.full_name %}Next: {{ name }}{% endblocktranslate %}{% icon "chevron-right" %}</a>
+      {% endif %}
     </div>
 
-    {% comment %}The balance once, at the top, rather than repeated on every
-    card. It is a fact about the person and the page is now about one person —
-    printing it three times was the old page's answer to a list that mixed
-    people together, and it is what made each card twice as tall as its own
-    content.{% endcomment %}
-    <dl class="request-balance request-balance--wide">
-      <div><dt>{% translate "Entitled to" %}</dt><dd>{{ balance.entitlement|floatformat:"-1" }}</dd></div>
-      <div><dt>{% translate "Already taken" %}</dt><dd>{{ balance.taken|floatformat:"-1" }}</dd></div>
-      <div><dt>{% translate "Left now" %}</dt><dd>{{ balance.remaining|floatformat:"-1" }}</dd></div>
-      <div class="is-quiet">
-        <dt>{% translate "Left if everything waiting is approved" %}</dt>
-        <dd>{{ balance.remaining_if_all_approved|floatformat:"-1" }}</dd>
-      </div>
-    </dl>
+    {% comment %}The balance once, at the top: it is a fact about the person,
+    and the page is about one person. The same four figures, keys and words as
+    their own Time off page.{% endcomment %}
+    <section class="leave-summary" aria-labelledby="leave-heading">
+      <h2 class="leave-heading" id="leave-heading">{% blocktranslate %}Holiday {{ year }}{% endblocktranslate %}</h2>
+      <dl class="facts">
+        <div class="fact"><dt class="fact-label">{% translate "Entitlement" %}</dt><dd class="fact-value">{{ balance.entitlement|floatformat:"-1" }}</dd></div>
+        <div class="fact"><dt class="fact-label"><span class="key key--approved" aria-hidden="true"></span>{% translate "Approved" %}</dt><dd class="fact-value">{{ balance.taken|floatformat:"-1" }}</dd></div>
+        <div class="fact"><dt class="fact-label"><span class="key key--waiting" aria-hidden="true"></span>{% translate "Waiting" %}</dt><dd class="fact-value">{{ balance.pending|floatformat:"-1" }}</dd></div>
+        <div class="fact fact--main"><dt class="fact-label"><span class="key key--left" aria-hidden="true"></span>{% translate "Left" %}</dt><dd class="fact-value">{{ balance.remaining|floatformat:"-1" }}</dd></div>
+      </dl>
+      {% if balance.pending %}
+        <p class="help">{% blocktranslate with left=balance.remaining_if_all_approved|floatformat:"-1" %}If everything waiting is approved, {{ left }} days are left.{% endblocktranslate %}</p>
+      {% endif %}
+    </section>
 
     {% if balance.remaining_if_all_approved < 0 %}
-      <p class="notice notice--warning">
-        {% translate "Approving everything this person has asked for would take them past their entitlement." %}
-      </p>
+      <div class="notice notice--warning">
+        {% icon "triangle-alert" %}
+        <span class="notice-text">{% translate "Approving everything waiting would take them past their holiday entitlement." %}</span>
+      </div>
     {% endif %}
 
-    {% comment %}**The calendar, and the reason this page has one.** The waiting
-    days are drawn dotted exactly as they are on the person's own Time off page
-    — same squares, same colours, same joins — so a manager and the employee are
-    looking at one picture. What it shows that no card can is the fortnight
-    *around* the request: what else is already booked either side of it, which
-    is the question "can we spare them" actually turns on.
-
-    Only the months the waiting days fall in, and the one either side. Ten empty
-    blocks around three lit days are ten blocks somebody has to look past.
-
-    Nothing here is a control. A manager does not book time off from somebody
-    else's calendar — the buttons underneath are how this is answered — so every
-    square is a static span and says what it is in its title.{% endcomment %}
-    <div class="year-calendar year-calendar--excerpt">
-      {% for month in months %}
-        <table class="cal-month">
-          <caption class="cal-month-name">{{ month.name }} {{ calendar_year }}</caption>
-          <thead>
-            <tr>
-              {% for label in weekday_labels %}
-                <th scope="col" class="cal-head">{{ label }}</th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            {% for week in month.weeks %}
-              <tr>
-                {% for cell in week %}
-                  {% if cell %}
-                    <td class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
-                      <span class="cal-day cal-day--{{ cell.kind|default:'free' }} is-static{% if cell.is_pending %} is-pending{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"
-                            title="{{ cell.title }}">{{ cell.day }}</span>
-                    </td>
+    <section aria-labelledby="waiting-heading">
+      <h2 class="section-title" id="waiting-heading">{% translate "Waiting for a decision" %}</h2>
+      <ul class="request-list">
+        {% for row in rows %}
+          {% with absence=row.absence %}
+            <li class="request-item" id="request-{{ absence.pk }}">
+              <span class="request-what">
+                {% include "absences/_absence_label.html" %}
+                {% if absence.reason %}<span class="request-note">{{ absence.reason }}</span>{% endif %}
+              </span>
+              <span class="request-when">{% include "absences/_absence_when.html" %}</span>
+              <span class="request-days"><span class="num">{{ row.days|floatformat:"-1" }}</span> {% if row.days == 1 %}{% translate "day" %}{% else %}{% translate "days" %}{% endif %}</span>
+              <span class="request-state">{% include "absences/_absence_state.html" %}</span>
+              <span class="request-action">
+                <form method="post" action="{% url 'absences:decide' absence.pk %}" class="inline-form decide-form" data-decide>
+                  {% csrf_token %}
+                  <input type="hidden" name="note" value="" data-decide-note>
+                  {% if absence.is_cancelling %}
+                    {% comment %}Named for what they do. On a cancellation "yes"
+                    takes the absence away, so the button says so.{% endcomment %}
+                    <button type="submit" name="approve" value="1" class="button button--small" data-decision="yes">{% translate "Cancel absence" %}</button>
+                    <button type="submit" class="button button--secondary button--small" data-decision="no">{% translate "Keep booked" %}</button>
                   {% else %}
-                    <td class="cal-cell cal-cell--blank"></td>
+                    <button type="submit" name="approve" value="1" class="button button--small" data-decision="yes">{% icon "check" %}{% translate "Approve" %}</button>
+                    <button type="submit" class="button button--secondary button--small" data-decision="no">{% translate "Decline" %}</button>
                   {% endif %}
+                </form>
+                {% comment %}What the dialog says for each answer: rendered here,
+                copied by the script, never composed by it.{% endcomment %}
+                <span hidden>
+                  <span data-decision-text="yes"
+                        data-title="{% if absence.is_cancelling %}{% blocktranslate with name=chosen.full_name %}Cancel {{ name }}’s absence?{% endblocktranslate %}{% else %}{% blocktranslate with name=chosen.full_name %}Approve {{ name }}’s request?{% endblocktranslate %}{% endif %}"
+                        data-accept="{% if absence.is_cancelling %}{% translate 'Cancel absence' %}{% else %}{% translate 'Approve' %}{% endif %}">
+                    {% include "absences/_decide_facts.html" %}
+                    <span class="decide-says">
+                      {% if absence.is_cancelling %}
+                        {% if row.left_after is not None %}
+                          {% blocktranslate with days=row.days|floatformat:"-1" left=row.left_after|floatformat:"-1" %}It is taken off, and {{ days }} days go back to their holiday: {{ left }} left afterwards.{% endblocktranslate %}
+                        {% else %}
+                          {% translate "It is taken off, and these days count as ordinary working days again." %}
+                        {% endif %}
+                        {% translate "To book it again they have to ask again." %}
+                      {% elif absence.kind == 'holiday' %}
+                        {% if row.left_after is not None %}
+                          {% blocktranslate with days=row.days|floatformat:"-1" left=row.left_after|floatformat:"-1" %}{{ days }} days come off their holiday: {{ left }} left afterwards.{% endblocktranslate %}
+                        {% else %}
+                          {% translate "The days come off their holiday." %}
+                        {% endif %}
+                        {% translate "Their target hours for these days are credited." %}
+                      {% elif absence.kind == 'overtime' %}
+                        {% translate "Costs no holiday and credits no hours: it comes off their overtime." %}
+                      {% elif absence.kind == 'special' %}
+                        {% translate "Comes off their special leave, not their holiday. Their target hours for these days are credited." %}
+                      {% else %}
+                        {% translate "Costs no holiday. Their target hours for these days are credited." %}
+                      {% endif %}
+                    </span>
+                  </span>
+                  <span data-decision-text="no" data-needs-reply
+                        data-title="{% if absence.is_cancelling %}{% blocktranslate with name=chosen.full_name %}Keep {{ name }}’s absence booked?{% endblocktranslate %}{% else %}{% blocktranslate with name=chosen.full_name %}Decline {{ name }}’s request?{% endblocktranslate %}{% endif %}"
+                        data-accept="{% if absence.is_cancelling %}{% translate 'Keep booked' %}{% else %}{% translate 'Decline request' %}{% endif %}">
+                    {% include "absences/_decide_facts.html" %}
+                    <span class="decide-says">
+                      {% if absence.is_cancelling %}
+                        {% translate "It stays booked as approved. They see your reply on their Time off page." %}
+                      {% else %}
+                        {% translate "They see your reply on their Time off page. To change your mind, they have to ask again." %}
+                      {% endif %}
+                    </span>
+                  </span>
+                </span>
+              </span>
+            </li>
+          {% endwith %}
+        {% endfor %}
+      </ul>
+    </section>
+
+    {% comment %}**The calendar, and the reason this page has one.** The waiting
+    days drawn exactly as on the person's own Time off page, with what else is
+    booked either side of them: the question "can we spare them" turns on the
+    fortnight, not on the request. Only the months the requests fall in and the
+    one either side. Nothing here is a control; the buttons above are how this
+    is answered.{% endcomment %}
+    <section class="section" aria-labelledby="calendar-heading">
+      <div class="section-heading">
+        <h2 class="section-title" id="calendar-heading">{% translate "Calendar" %}</h2>
+        {% with first=rows.0.absence.start_date %}
+          <a class="button button--quiet" href="{% url 'absences:calendar' %}?month={{ first|date:'Y-m' }}">{% icon "calendar-check" %}{% translate "Who else is off" %}</a>
+        {% endwith %}
+      </div>
+      <ul class="cal-legend" aria-label="{% translate 'Key' %}">
+        <li><span class="cal-swatch cal-day--holiday"></span>{% translate "Holiday" %}</li>
+        <li><span class="cal-swatch cal-day--sick"></span>{% translate "Sick" %}</li>
+        <li><span class="cal-swatch cal-day--overtime"></span>{% translate "Time off in lieu" %}</li>
+        <li><span class="cal-swatch cal-day--closure"></span>{% translate "Workplace closed" %}</li>
+        <li><span class="cal-swatch cal-day--holiday is-pending"></span>{% translate "Waiting for approval" %}</li>
+        <li><span class="cal-swatch cal-day--holiday is-cancelling"></span>{% translate "Cancellation requested" %}</li>
+        <li><span class="cal-swatch cal-day--holiday is-half"></span>{% translate "Half day" %}</li>
+      </ul>
+      <div class="year-calendar">
+        {% for month in months %}
+          <div class="cal-block">
+            <table class="cal-month">
+              <caption class="cal-month-name">{{ month.name }} {{ calendar_year }}</caption>
+              <thead><tr>{% for label in weekday_labels %}<th scope="col" class="cal-head">{{ label }}</th>{% endfor %}</tr></thead>
+              <tbody>
+                {% for week in month.weeks %}
+                  <tr>
+                    {% for cell in week %}
+                      {% if cell %}
+                        <td class="cal-cell{% if cell.is_weekend %} is-weekend{% endif %}{% if cell.holiday %} is-bankholiday{% endif %}{% if not cell.is_working %} is-nonworking{% endif %}{% if cell.is_today %} is-today{% endif %}">
+                          <span class="cal-day cal-day--{{ cell.kind|default:'free' }} is-static{% if cell.is_pending %} is-pending{% endif %}{% if cell.absence.status == 'cancelling' %} is-cancelling{% endif %}{% if cell.is_half %} is-half{% endif %}{% if cell.joins_left %} is-joined-left{% endif %}{% if cell.joins_right %} is-joined-right{% endif %}"><span aria-hidden="true">{{ cell.day }}</span><span class="sr-only">{% if cell.absence or cell.holiday %}{{ cell.aria }}{% else %}{{ cell.date|date:"l, j. F" }}{% endif %}</span></span>
+                        </td>
+                      {% else %}
+                        <td class="cal-cell cal-cell--blank"></td>
+                      {% endif %}
+                    {% endfor %}
+                  </tr>
                 {% endfor %}
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% endfor %}
-    </div>
+              </tbody>
+            </table>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
 
-    <ul class="cal-legend">
-      <li><span class="cal-cell"><span class="cal-day cal-day--holiday is-pending cal-swatch"></span></span>{% translate "Waiting for a decision" %}</li>
-      <li><span class="cal-cell"><span class="cal-day cal-day--holiday cal-swatch"></span></span>{% translate "Already approved" %}</li>
-      <li><span class="cal-cell"><span class="cal-day cal-day--sick cal-swatch"></span></span>{% translate "Sick" %}</li>
-      <li><span class="cal-cell"><span class="cal-day cal-day--closure cal-swatch"></span></span>{% translate "Workplace closed" %}</li>
-    </ul>
-
-    <h2 class="form-section">{% translate "What is waiting" %}</h2>
-    <div class="request-list">
-      {% for row in rows %}
-        <article class="card request" id="request-{{ row.absence.pk }}">
-          <header class="request-head">
-            <h3>
-              {{ row.absence.start_date|date:"D d.m.Y" }} – {{ row.absence.end_date|date:"D d.m.Y" }}
-            </h3>
-            <span class="pill pill--{{ row.absence.kind }}">
-              {% if row.absence.kind == 'special' and row.absence.special_type %}{{ row.absence.special_type.name }}
-              {% else %}{{ row.absence.get_kind_display }}{% endif %}
-            </span>
-            {% comment %}Beside the kind, not inside it — a pill nested in a pill
-            renders as one unreadable lozenge, and this has to be legible before
-            somebody presses Approve on half a day they read as a whole one.
-            {% endcomment %}
-            {% if row.absence.is_half_day %}
-              <span class="pill pill--muted">{% translate "half day" %}</span>
-            {% endif %}
-            {% comment %}**Which question this card is asking.** A cancellation
-            reaches the same buttons and they mean the opposite thing on it —
-            Approve removes the absence rather than granting it — so the card has
-            to say which it is before anybody reads the buttons.{% endcomment %}
-            {% if row.absence.is_cancelling %}
-              <span class="pill pill--attention">{% translate "asked to cancel" %}</span>
-            {% endif %}
-          </header>
-
-          <p class="request-dates">
-            <strong>{% blocktranslate count counter=row.days %}{{ counter }} working day{% plural %}{{ counter }} working days{% endblocktranslate %}</strong>
-          </p>
-          {% if row.absence.reason %}<p class="request-reason">{{ row.absence.reason }}</p>{% endif %}
-
-          <form method="post" action="{% url 'absences:decide' row.absence.pk %}" class="request-decision">
-            {% csrf_token %}
-            <label class="sr-only" for="note-{{ row.absence.pk }}">{% translate "Reply" %}</label>
-            <input type="text" id="note-{{ row.absence.pk }}" name="note" maxlength="200"
-                   placeholder="{% translate 'A sentence back to them — required when declining' %}">
-            <div class="request-buttons">
-              {% if row.absence.is_cancelling %}
-                {% comment %}Named for what they do, not for the field they post.
-                "Approve" over a cancellation is a button whose word says the
-                opposite of its effect, and this is the one press on the page
-                that cannot be taken back.{% endcomment %}
-                <button type="submit" name="approve" value="1" class="button">{% translate "Cancel it" %}</button>
-                <button type="submit" class="button button--secondary">{% translate "Keep it booked" %}</button>
-              {% else %}
-                <button type="submit" name="approve" value="1" class="button">{% translate "Approve" %}</button>
-                <button type="submit" class="button button--secondary">{% translate "Decline" %}</button>
-              {% endif %}
+    {% comment %}The one dialog every decision goes through. The script fills
+    the title, what it is about, what will happen and the button from the
+    request's own texts above, and points the form at the request.{% endcomment %}
+    <div class="modal-overlay" id="decide-dialog" hidden data-decide-dialog>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="decide-title">
+        <form method="post" class="modal-form" data-decide-dialog-form novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="approve" value="" data-decide-approve>
+          <div class="modal-head">
+            <h2 class="modal-title" id="decide-title" data-decide-title></h2>
+            <button type="button" class="icon-button icon-button--quiet modal-x" data-decide-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+          </div>
+          <div class="modal-scroll">
+            <div class="decide-body" data-decide-body></div>
+            <div class="field">
+              <label for="decide-note">{% blocktranslate with name=chosen.full_name %}Reply to {{ name }}{% endblocktranslate %}
+                <span class="field-required" data-reply-required>{% translate "(required)" %}</span><span class="field-optional" data-reply-optional>{% translate "(optional)" %}</span></label>
+              <textarea id="decide-note" name="note" rows="2" maxlength="200" data-decide-reply aria-describedby="decide-error"></textarea>
+              <p class="field-error" id="decide-error" role="alert" data-decide-error></p>
+              <span hidden data-reply-missing>{% translate "Write a sentence back. They will want to know why." %}</span>
             </div>
-          </form>
-        </article>
-      {% endfor %}
+          </div>
+          <div class="modal-actions">
+            <button type="submit" class="button" data-decide-accept></button>
+            <button type="button" class="button button--secondary" data-decide-close>{% translate "Back" %}</button>
+          </div>
+        </form>
+      </div>
     </div>
 
   {% else %}
 
     {% if tiles %}
-      <p class="page-lead">
-        {% blocktranslate count counter=waiting_total %}{{ counter }} request is waiting. Open somebody to see their calendar and answer it.{% plural %}{{ counter }} requests are waiting. Open somebody to see their calendar and answer them.{% endblocktranslate %}
-      </p>
-
-      {% comment %}One tile a person, ordered by who has been waiting longest
-      rather than alphabetically: this is a pile worked from the top, and the top
-      should be whoever has been kept waiting.{% endcomment %}
-      <div class="request-tiles">
-        {% for tile in tiles %}
-          <a class="request-tile" href="?person={{ tile.employee.pk }}">
-            <span class="request-tile-name">{{ tile.employee.full_name }}</span>
-            <span class="request-tile-count">
-              {% blocktranslate count counter=tile.count %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}
-            </span>
-            <dl class="request-tile-figures">
-              <div>
-                <dt>{% translate "Days asked for" %}</dt>
-                <dd>{{ tile.days|floatformat:"-1" }}</dd>
-              </div>
-              <div>
-                <dt>{% translate "Left now" %}</dt>
-                <dd>{{ tile.balance.remaining|floatformat:"-1" }}</dd>
-              </div>
-              <div{% if tile.balance.remaining_if_all_approved < 0 %} class="is-short"{% endif %}>
-                <dt>{% translate "Left after" %}</dt>
-                <dd>{{ tile.balance.remaining_if_all_approved|floatformat:"-1" }}</dd>
-              </div>
-            </dl>
-            <span class="request-tile-foot">
-              {% blocktranslate with date=tile.since|date:"d.m.Y" %}Earliest day asked for: {{ date }}{% endblocktranslate %}
-              {% if tile.cancelling %}
-                <span class="pill pill--attention pill--small">
-                  {% blocktranslate count counter=tile.cancelling %}{{ counter }} cancellation{% plural %}{{ counter }} cancellations{% endblocktranslate %}
-                </span>
-              {% endif %}
-            </span>
-          </a>
-        {% endfor %}
-      </div>
+      <section aria-labelledby="pile-heading">
+        <h2 class="section-title" id="pile-heading">{% translate "Waiting for a decision" %}</h2>
+        {% comment %}A row per person, whoever has been waiting longest first:
+        this is a pile worked from the top.{% endcomment %}
+        <div class="mgr-table-wrap">
+          <table class="data-table mgr-table pile-table">
+            <thead>
+              <tr>
+                <th scope="col" class="mgr-name">{% translate "Employee" %}</th>
+                <th scope="col">{% translate "Waiting" %}</th>
+                <th scope="col" class="numeric">{% translate "Days asked for" %}</th>
+                <th scope="col" class="numeric">{% translate "Holiday left" %}</th>
+                <th scope="col" class="numeric">{% translate "Left if approved" %}</th>
+                <th scope="col">{% translate "From" %}</th>
+                <th scope="col"><span class="sr-only">{% translate "Action" %}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tile in tiles %}
+                <tr>
+                  <th scope="row" class="mgr-name"><a class="mgr-name-link" href="?person={{ tile.employee.pk }}" title="{{ tile.employee.full_name }}">{{ tile.employee.full_name }}</a></th>
+                  <td>
+                    <span class="mgr-states">
+                      {% if tile.requests %}<span class="state state--wait">{% icon "hourglass" %}{% blocktranslate count counter=tile.requests %}{{ counter }} request{% plural %}{{ counter }} requests{% endblocktranslate %}</span>{% endif %}
+                      {% if tile.cancelling %}<span class="state state--wait">{% icon "undo-2" %}{% blocktranslate count counter=tile.cancelling %}{{ counter }} cancellation{% plural %}{{ counter }} cancellations{% endblocktranslate %}</span>{% endif %}
+                    </span>
+                  </td>
+                  <td class="numeric">{{ tile.days|floatformat:"-1" }}</td>
+                  <td class="numeric">{{ tile.balance.remaining|floatformat:"-1" }}</td>
+                  <td class="numeric">
+                    {% if tile.balance.remaining_if_all_approved < 0 %}
+                      <span class="saldo saldo--short">{% icon "triangle-alert" label=_("More than their entitlement") %}{{ tile.balance.remaining_if_all_approved|floatformat:"-1" }}</span>
+                    {% else %}
+                      {{ tile.balance.remaining_if_all_approved|floatformat:"-1" }}
+                    {% endif %}
+                  </td>
+                  <td class="num">{{ tile.since|date:"d.m.Y" }}</td>
+                  <td class="mgr-row-action"><a class="button button--secondary button--small" href="?person={{ tile.employee.pk }}">{% translate "Decide" %}</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
     {% else %}
-      <div class="card card--quiet">
-        <p>{% translate "Nothing is waiting for a decision." %}</p>
+      <div class="empty-state">
+        <h3>{% translate "Nothing is waiting" %}</h3>
+        <p>{% translate "When somebody asks for time off or to cancel it, they appear here." %}</p>
+        <a class="button button--secondary" href="{% url 'absences:calendar' %}">{% icon "calendar-check" %}{% translate "Who is off" %}</a>
       </div>
     {% endif %}
 
-    <h2 class="form-section">{% translate "Recently decided" %}</h2>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th scope="col">{% translate "Employee" %}</th>
-          <th scope="col">{% translate "Dates" %}</th>
-          <th scope="col">{% translate "Reason" %}</th>
-          <th scope="col">{% translate "Decision" %}</th>
-          <th scope="col">{% translate "By" %}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for absence in recent %}
-          <tr>
-            <th scope="row">{{ absence.employee.full_name }}</th>
-            <td>{{ absence.start_date|date:"d.m.Y" }} – {{ absence.end_date|date:"d.m.Y" }}</td>
-            <td>
-              {% if absence.kind == 'special' and absence.special_type %}{{ absence.special_type.name }}
-              {% else %}{{ absence.get_kind_display }}{% endif %}
-              {% if absence.decision_note %}<span class="hint">{{ absence.decision_note }}</span>{% endif %}
-            </td>
-            <td>
-              <span class="pill pill--{% if absence.status == 'approved' %}ok{% else %}off{% endif %}">
-                {{ absence.get_status_display }}
-              </span>
-            </td>
-            <td>
-              {% if absence.decided_by %}{% firstof absence.decided_by.get_full_name absence.decided_by.get_username %}
-              {% else %}<span class="hint">—</span>{% endif %}
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="5" class="hint">{% translate "Nothing has been decided yet." %}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <section class="section" aria-labelledby="recent-heading">
+      <h2 class="section-title" id="recent-heading">{% translate "Recently decided" %}</h2>
+      {% if recent %}
+        <div class="data-table-wrap">
+          <table class="data-table request-table">
+            <thead>
+              <tr>
+                <th scope="col" class="mgr-name">{% translate "Employee" %}</th>
+                <th scope="col">{% translate "When" %}</th>
+                <th scope="col">{% translate "What" %}</th>
+                <th scope="col">{% translate "State" %}</th>
+                <th scope="col">{% translate "Decided by" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for absence in recent %}
+                <tr>
+                  <th scope="row" class="mgr-name"><span class="mgr-name-text" title="{{ absence.employee.full_name }}">{{ absence.employee.full_name }}</span></th>
+                  <td class="num">{% include "absences/_absence_when.html" %}</td>
+                  <td>
+                    {% include "absences/_absence_label.html" %}
+                    {% if absence.decision_note %}<span class="request-note">{% translate "Reply:" %} {{ absence.decision_note }}</span>{% endif %}
+                  </td>
+                  <td>{% include "absences/_absence_state.html" %}</td>
+                  <td>{% if absence.decided_by %}{% firstof absence.decided_by.get_full_name absence.decided_by.get_username %}{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="help">{% translate "Decisions appear here once you have made some." %}</p>
+      {% endif %}
+    </section>
   {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if chosen %}<script src="{% static 'js/requests.js' %}"></script>{% endif %}
 {% endblock %}

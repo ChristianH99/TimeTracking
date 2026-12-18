@@ -51,6 +51,11 @@ from tools.translations_de import SINGULAR  # noqa: E402
 from tools.translations_de_pages import CONTEXTUAL, JAVASCRIPT, PAGES, PLURALS  # noqa: E402
 from tools.translations_de_year import JAVASCRIPT_YEAR, YEAR_END  # noqa: E402
 from tools.translations_de_team import TEAM, TEAM_PLURALS  # noqa: E402
+from tools.translations_de_ui import UI, UI_JAVASCRIPT  # noqa: E402
+from tools.translations_de_export import EXPORT  # noqa: E402
+from tools.translations_de_p2_settings import P2_SETTINGS, P2_SETTINGS_PLURALS  # noqa: E402
+from tools.translations_de_p2_people import P2_PEOPLE, P2_PEOPLE_PLURALS  # noqa: E402
+from tools.translations_de_p2_team import P2_TEAM, P2_TEAM_JAVASCRIPT, P2_TEAM_PLURALS  # noqa: E402
 
 CATALOG = BASE_DIR / "locale" / "de" / "LC_MESSAGES" / "django.po"
 JS_CATALOG = BASE_DIR / "locale" / "de" / "LC_MESSAGES" / "djangojs.po"
@@ -67,6 +72,11 @@ def _merge():
               "translations_de_pages.PAGES": PAGES,
               "translations_de_year.YEAR_END": YEAR_END,
               "translations_de_team.TEAM": TEAM,
+              "translations_de_ui.UI": UI,
+              "translations_de_export.EXPORT": EXPORT,
+              "translations_de_p2_settings.P2_SETTINGS": P2_SETTINGS,
+              "translations_de_p2_people.P2_PEOPLE": P2_PEOPLE,
+              "translations_de_p2_team.P2_TEAM": P2_TEAM,
               "translations_de_pages.CONTEXTUAL": CONTEXTUAL}
     merged = {}
     seen = {}
@@ -81,6 +91,17 @@ def _merge():
             )
         for key in table:
             seen[key] = name
+        merged.update(table)
+    return merged
+
+
+def _merge_js():
+    """The browser's catalogue, refusing a msgid in more than one table."""
+    merged = {}
+    for table in (JAVASCRIPT, JAVASCRIPT_YEAR, UI_JAVASCRIPT, P2_TEAM_JAVASCRIPT):
+        clash = set(table) & set(merged)
+        if clash:
+            raise SystemExit(f"JavaScript msgids translated twice: {sorted(clash)}")
         merged.update(table)
     return merged
 
@@ -122,9 +143,10 @@ def main():
     exactly the messages somebody sees most often, because they are the ones a
     typo produces.
     """
-    failures = _apply(CATALOG, _merge(), {**PLURALS, **TEAM_PLURALS})
+    plurals = {**PLURALS, **TEAM_PLURALS, **P2_SETTINGS_PLURALS, **P2_PEOPLE_PLURALS, **P2_TEAM_PLURALS}
+    failures = _apply(CATALOG, _merge(), plurals)
     if JS_CATALOG.exists():
-        failures += _apply(JS_CATALOG, {**JAVASCRIPT, **JAVASCRIPT_YEAR}, {})
+        failures += _apply(JS_CATALOG, _merge_js(), P2_TEAM_PLURALS)
     return 1 if failures else 0
 
 

@@ -11,7 +11,7 @@ import datetime as dt
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.timesheets.fields import IsoDateInput
@@ -91,15 +91,19 @@ def _break_examples(settings):
 
     rules = list(settings.break_rules.all()) if settings.is_stored else None
     days = (
-        ("08:00–13:00", [300], []),
-        ("08:00–14:05", [365], []),
-        ("08:00–18:00", [600], []),
-        ("09:30–15:30, 16:00–18:00", [360, 120], [30]),
-        ("08:00–12:00, 12:05–14:35", [240, 150], [5]),
-        ("08:30–15:00, 16:00–17:00", [390, 60], [60]),
+        ([("08:00", "13:00")], [300], []),
+        ([("08:00", "14:05")], [365], []),
+        ([("08:00", "18:00")], [600], []),
+        ([("09:30", "15:30"), ("16:00", "18:00")], [360, 120], [30]),
+        ([("08:00", "12:00"), ("12:05", "14:35")], [240, 150], [5]),
+        ([("08:30", "15:00"), ("16:00", "17:00")], [390, 60], [60]),
     )
+    range_text = _("%(start)s to %(end)s")
     rows = []
-    for label, blocks, gaps in days:
+    for spans, blocks, gaps in days:
+        # No dash between the times: the guide bans one as punctuation, in
+        # either language, so a range is said with the word.
+        label = ", ".join(range_text % {"start": a, "end": b} for a, b in spans)
         gross = sum(blocks)
         taken = sum(gaps)
         length = settings.required_break(blocks, gaps, rules=rules)
@@ -276,7 +280,7 @@ def leave_type_delete(request, pk):
     if leave_type.absences.exists():
         messages.error(request, _(
             "“%(name)s” cannot be deleted: leave has been taken against it and the "
-            "record of it would lose its name. Switch it off instead — nobody new "
+            "record of it would lose its name. Switch it off instead: nobody new "
             "gets it and the days already taken keep their meaning."
         ) % {"name": leave_type.name})
         return redirect("organisation:leave-types")
@@ -348,6 +352,15 @@ class ClosureForm(django_forms.ModelForm):
         widgets = {
             "start_date": IsoDateInput(),
             "end_date": IsoDateInput(),
+        }
+        labels = {
+            "name": gettext_lazy("Name"),
+            "start_date": gettext_lazy("From"),
+            "end_date": gettext_lazy("To"),
+            "deducts_leave": gettext_lazy("Comes out of everybody’s leave"),
+        }
+        help_texts = {
+            "deducts_leave": gettext_lazy("Usual for Betriebsferien. Switched off, the days are paid and not deducted."),
         }
 
 
@@ -422,6 +435,12 @@ def retention_view(request):
         form = RetentionForm(instance=current)
 
     rows = retention.survey(current)
+    # Each period is typed in the row of the record it governs, so the figure
+    # sits beside the statute and the count of what is out of period. The
+    # "people who have left" row has no period of its own and no box.
+    for row in rows:
+        entry = row.get("entry")
+        row["field"] = form[entry.setting] if entry is not None else None
     return render(request, "organisation/retention.html", {
         "form": form,
         "rows": rows,

@@ -9,6 +9,14 @@
  * Content-Security-Policy, so nothing on a page may be inline.
  */
 (function () {
+  // After a refused sign-in the password is what has to be typed again, and the
+  // username is already there, so the cursor goes to it rather than to the top.
+  const failed = document.querySelector("[data-login-failed]");
+  if (failed) {
+    const password = failed.querySelector("input[type='password']");
+    if (password) password.focus();
+  }
+
   const button = document.querySelector("[data-pw-reveal]");
   if (!button) return;
   const field = button.closest(".pw-wrap").querySelector("input");

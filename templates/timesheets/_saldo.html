@@ -1,0 +1,1 @@
+{% load hours %}{% if value is not None %}<span class="saldo{% if value < 0 %} saldo--short{% elif value > 0 %} saldo--over{% endif %}">{{ value|hhmm_signed }}</span>{% endif %}

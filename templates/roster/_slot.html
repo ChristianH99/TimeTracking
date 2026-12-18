@@ -1,44 +1,45 @@
-{% load i18n static %}{% comment %}One time range: the row header of the grid. roster_plan.js moves it into the
+{% load i18n %}{% comment %}One time range: the row header of the grid. roster_plan.js moves it into the
 first cell of its row and rebuilds the row around it whenever its times or
 areas change.
 
 The areas menu is also where areas are made and changed: each line has an edit
 button and the foot of the list adds a new one. Both open the area dialog in
-plan.html, which saves the area on its own — see views.area_save. A line's
-markup is the same as the `area-line` template in plan.html, which is what
-roster_plan.js clones when an area is added while the page is open.{% endcomment %}
+plan.html, which saves the area on its own (views.area_save). A line's markup
+is the same as the `area-line` template in plan.html, which is what
+roster_plan.js clones when an area is added while the page is open.
+
+A refused range says why right here, under its times, rather than only in the
+list at the top of the page.{% endcomment %}
 <div class="rslot{% if form.errors %} has-error{% endif %}" data-slot>
   {{ form.id }}{{ form.key }}
   <div class="rslot-times">
     <label class="sr-only" for="{{ form.start.id_for_label }}">{% translate "From" %}</label>
     {{ form.start }}
-    <span class="roster-dash" aria-hidden="true">–</span>
+    {% icon "arrow-right" cls="rslot-arrow" %}
     <label class="sr-only" for="{{ form.end.id_for_label }}">{% translate "To" %}</label>
     {{ form.end }}
   </div>
   <div class="rslot-tools">
     <details class="rslot-areas" data-slot-areas>
-      <summary>{% translate "Areas" %}</summary>
+      <summary class="rslot-areas-toggle">{% translate "Areas" %}{% icon "chevron-down" %}</summary>
       <div class="rslot-areas-list">
         <div class="rslot-area-lines" data-area-lines>
           {% for box in form.areas %}
             <div class="rslot-area-line" data-area-line="{{ box.data.value }}">
               <label class="rslot-area" data-area-choice="{{ box.data.value }}">{{ box.tag }} <span data-area-name>{{ box.choice_label }}</span></label>
-              <button type="button" class="rslot-area-edit" data-area-edit="{{ box.data.value }}"
-                      aria-label="{% translate 'Edit this area' %}" title="{% translate 'Edit this area' %}">
-                <svg class="ricon" aria-hidden="true" focusable="false"><use href="{% static 'icons/areas.svg' %}#ui-edit"></use></svg>
-              </button>
+              <button type="button" class="icon-button icon-button--quiet rslot-area-edit" data-area-edit="{{ box.data.value }}"
+                      aria-label="{% translate 'Edit this area' %}">{% icon "pencil" %}</button>
             </div>
           {% endfor %}
         </div>
         <p class="help" data-area-none{% if form.areas.field.queryset.exists %} hidden{% endif %}>{% translate "No areas yet." %}</p>
-        <button type="button" class="link-button rslot-area-new" data-area-new>+ {% translate "New area" %}</button>
+        <button type="button" class="button button--quiet button--small rslot-area-new" data-area-new>{% icon "plus" %}{% translate "New area" %}</button>
       </div>
     </details>
     <label class="sr-only">{{ form.DELETE }} {% translate "Remove this time range" %}</label>
-    <button type="button" class="icon-button rslot-remove" data-slot-remove
-            aria-label="{% translate 'Remove this time range' %}" title="{% translate 'Remove this time range' %}">×</button>
+    <button type="button" class="icon-button icon-button--quiet rslot-remove" data-slot-remove
+            aria-label="{% translate 'Remove this time range' %}">{% icon "trash-2" %}</button>
   </div>
-  {% for field in form %}{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}{% endfor %}
-  {% for error in form.non_field_errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+  {% for field in form %}{% for error in field.errors %}<span class="field-error">{% icon "circle-alert" %}<span>{{ error }}</span></span>{% endfor %}{% endfor %}
+  {% for error in form.non_field_errors %}<span class="field-error">{% icon "circle-alert" %}<span>{{ error }}</span></span>{% endfor %}
 </div>

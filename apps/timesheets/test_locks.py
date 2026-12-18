@@ -17,7 +17,9 @@ import datetime as dt
 import pytest
 from django.core.exceptions import ValidationError
 
+from apps.absences.bankholidays import holidays
 from apps.absences.models import Absence, AbsenceKind, RequestStatus
+from apps.organisation.models import Land
 from apps.roster.models import Shift
 from apps.timesheets.models import DayLock, DayRecord, LockedDay, WorkSegment
 
@@ -388,9 +390,20 @@ class TestOnlyAManagerCloses:
 
 class TestThePageDrawsItShut:
     def test_a_locked_row_offers_nothing(self, org, anna, client, locked):
+        """A locked day draws no control that would change it: no Confirm, no
+        editor, and the note is read-only. (It used to draw them disabled; since
+        the UI overhaul it draws none, which is the stronger form of the same
+        promise.)"""
+        import re
         page = client.get(f"/timesheet/?month=2025-09").content.decode()
         assert "is-locked" in page
-        assert "disabled" in page
+        rows = re.findall(r'<tr class="day-row[^"]*is-locked[^"]*".*?</tr>', page, re.S)
+        assert rows
+        for row in rows:
+            assert "data-edit-day" not in row
+            assert "data-confirm-roster" not in row
+            assert "data-status-select" not in row
+            assert "readonly" in row
 
     def test_the_month_knows_how_much_of_it_is_closed(
         self, org, anna, client, manager_client, september,
@@ -412,9 +425,24 @@ class TestThePageDrawsItShut:
 # A day that has not happened
 # --------------------------------------------------------------------------
 
+def working_day_from(day):
+    """``day``, or the first weekday after it that is a public holiday in no Land.
+
+    The future is relative to today, and a date relative to today is a weekend
+    two days in seven: holiday on a Saturday is refused for being no working day
+    at all, so these tests failed every Friday and Saturday for a reason that has
+    nothing to do with what they test."""
+    while day.weekday() >= 5 or any(
+        day == date for land in Land for date, _ in holidays(day.year, land)
+    ):
+        day += dt.timedelta(days=1)
+    return day
+
+
 @pytest.fixture
 def tomorrow():
-    return dt.date.today() + dt.timedelta(days=1)
+    """The first working day after today: still the future, never a weekend."""
+    return working_day_from(dt.date.today() + dt.timedelta(days=1))
 
 
 class TestHoursCannotBeEnteredInAdvance:
@@ -516,7 +544,7 @@ class TestAStatusCanBeSetInAdvance:
         assert Absence.objects.filter(employee=anna, start_date=tomorrow).exists()
 
     def test_and_a_long_way_ahead(self, org, anna, client):
-        far = dt.date.today() + dt.timedelta(days=120)
+        far = working_day_from(dt.date.today() + dt.timedelta(days=120))
         client.post(f"/timesheet/status/{far.isoformat()}/", {
             "kind": AbsenceKind.HOLIDAY,
         })

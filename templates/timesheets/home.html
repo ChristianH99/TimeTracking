@@ -1,61 +1,57 @@
 {% extends "base.html" %}
 {% load i18n hours %}
-{% block title %}{% translate "Time Tracking" %}{% endblock %}
-{% block page_title %}{% blocktranslate with name=user.first_name|default:user.get_username %}Hello {{ name }}{% endblocktranslate %}{% endblock %}
+{% block title %}{% translate "Start" %} · {% translate "Time Tracking" %}{% endblock %}
+{% block page_title %}{% translate "Start" %}{% endblock %}
+{% block page_subtitle %}{% firstof user.get_full_name user.get_username %}{% endblock %}
 
 {% block content %}
-
+  {% comment %}This page is only for an account with no timesheet: everybody
+  else is sent straight to their month. So the first thing is the one fact
+  that explains why they are here, as a real state and not an error.{% endcomment %}
   {% if no_contract %}
-    {% comment %}A real state, not an error: an administrator with an account
-    and no shifts. Saying so beats a page of empty tables, and beats a crash on
-    a missing relation even more.{% endcomment %}
-    <div class="card">
-      <h2>{% translate "You have no contract in this app yet" %}</h2>
-      <p>{% translate "That is normal for an account that administers the app rather than working shifts. If you should have a timesheet, ask whoever manages the roster to add you as an employee — they can link this account to you on the Employees page." %}</p>
+    <div class="notice notice--info">
+      {% icon "info" %}
+      <div class="notice-text">
+        <p><strong>{% translate "This account has no timesheet." %}</strong></p>
+        <p>{% translate "That is normal for an account that only administers the app. If you should have one, ask whoever manages employees to add you on the Employees page. They can link this account to you." %}</p>
+      </div>
     </div>
   {% endif %}
 
   {% if is_manager %}
-    <div class="section-heading">
-      <h2>{% translate "For you to deal with" %}</h2>
-      <a class="link-button" href="{% url 'roster:plan' %}">{% translate "Open the roster" %}</a>
-    </div>
+    <section class="home-section" aria-labelledby="waiting-heading">
+      <h2 class="section-title" id="waiting-heading">{% translate "Time off waiting for a decision" %}</h2>
+      {% if waiting_requests %}
+        <ul class="home-list">
+          {% for absence in waiting_requests %}
+            <li>
+              <strong>{{ absence.employee.full_name }}</strong>
+              <span>{% include "absences/_absence_when.html" %}</span>
+              <span class="hint">{{ absence.get_kind_display }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="button button--secondary" href="{% url 'absences:requests' %}">{% icon "list-checks" %}{% translate "Decide requests" %}</a>
+      {% else %}
+        <p class="hint">{% translate "Nothing is waiting." %}</p>
+      {% endif %}
+    </section>
 
-    <div class="manager-panels">
-      <div class="card">
-        <h3>{% translate "Time off waiting for a decision" %}</h3>
-        {% if waiting_requests %}
-          <ul class="plain-list">
-            {% for absence in waiting_requests %}
-              <li>
-                <strong>{{ absence.employee.full_name }}</strong>
-                {{ absence.start_date|date:"d.m." }}–{{ absence.end_date|date:"d.m.Y" }}
-                <span class="hint">{{ absence.get_kind_display }}</span>
-              </li>
-            {% endfor %}
-          </ul>
-          <a class="button button--secondary button--small" href="{% url 'absences:requests' %}">{% translate "Decide them" %}</a>
-        {% else %}
-          <p class="hint">{% translate "Nothing is waiting." %}</p>
-        {% endif %}
-      </div>
-
-      <div class="card">
-        <h3>{% translate "Hours nobody has confirmed" %}</h3>
-        {% if unconfirmed_people %}
-          <ul class="plain-list">
-            {% for person, records in unconfirmed_people %}
-              <li>
-                <a href="{% url 'timesheets:employee' person.pk %}">{{ person.full_name }}</a>
-                <span class="hint">{% blocktranslate count counter=records|length %}{{ counter }} day{% plural %}{{ counter }} days{% endblocktranslate %}</span>
-              </li>
-            {% endfor %}
-          </ul>
-          <a class="button button--secondary button--small" href="{% url 'timesheets:team' %}">{% translate "See the team" %}</a>
-        {% else %}
-          <p class="hint">{% translate "Everything from the last fortnight is confirmed." %}</p>
-        {% endif %}
-      </div>
-    </div>
+    <section class="home-section" aria-labelledby="unconfirmed-heading">
+      <h2 class="section-title" id="unconfirmed-heading">{% translate "Hours nobody has confirmed" %}</h2>
+      {% if unconfirmed_people %}
+        <ul class="home-list">
+          {% for person, records in unconfirmed_people %}
+            <li>
+              <a href="{% url 'timesheets:employee' person.pk %}">{{ person.full_name }}</a>
+              <span class="hint">{% blocktranslate count counter=records|length %}{{ counter }} day{% plural %}{{ counter }} days{% endblocktranslate %}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="button button--secondary" href="{% url 'timesheets:team' %}">{% icon "users" %}{% translate "See the team" %}</a>
+      {% else %}
+        <p class="hint">{% translate "Everything from the last fortnight is confirmed." %}</p>
+      {% endif %}
+    </section>
   {% endif %}
 {% endblock %}

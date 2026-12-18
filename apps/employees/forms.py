@@ -30,6 +30,33 @@ from apps.timesheets.fields import IsoDateInput, ContractHoursField, SignedDurat
 from apps.timesheets.zones import DEFAULT_ZONE, all_zone_names
 
 
+class FieldStateMixin:
+    """Tells assistive technology which field is wrong and where its words are.
+
+    The template (``employees/_field.html``) prints each field's help and error
+    under it with ids built from the field's own ``auto_id``; this points the
+    control at them and marks it invalid once the form has been checked. Done on
+    the widget so every page that renders these forms gets it by default, rather
+    than each template remembering to.
+    """
+
+    def full_clean(self):
+        super().full_clean()
+        for name in self.errors:
+            if name in self.fields:
+                widget = self.fields[name].widget
+                widget.attrs["aria-invalid"] = "true"
+
+    def _describe_fields(self):
+        for name, field in self.fields.items():
+            bound = self[name]
+            ids = []
+            if field.help_text:
+                ids.append(f"{bound.auto_id}-help")
+            ids.append(f"{bound.auto_id}-error")
+            field.widget.attrs["aria-describedby"] = " ".join(ids)
+
+
 def _hour_fields():
     """The seven boxes, in weekday order.
 
@@ -61,7 +88,7 @@ def _zone_choices(current=""):
     return [("", _("the same as the workplace"))] + [(name, name) for name in names]
 
 
-class EmployeeForm(forms.ModelForm):
+class EmployeeForm(FieldStateMixin, forms.ModelForm):
     """Who somebody is, plus the hours they start on."""
 
     class Meta:
@@ -84,6 +111,13 @@ class EmployeeForm(forms.ModelForm):
                 "data-username-target": "1", "placeholder": "anna.berger",
             }),
         }
+        error_messages = {
+            "first_name": {"required": _("Enter a first name.")},
+            "username": {
+                "required": _("Enter the sign-in name."),
+                "unique": _("Another employee already has this sign-in name."),
+            },
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -97,12 +131,9 @@ class EmployeeForm(forms.ModelForm):
         # which is the one thing a box whose validation message quotes the value
         # back cannot afford.
         self.fields["opening_balance_minutes"] = SignedDurationField(
-            label=_("hours brought with them"), required=False,
+            label=_("hours"), required=False,
             max_minutes=520 * 60,
-            help_text=_(
-                "Hours already owed to them, or by them, on the date below. "
-                "Write a minus in front if they start in debit — “-14” or “-14:00”."
-            ),
+            help_text=_("Hours in hand. A minus means they owe hours, e.g. -14 or -14:00."),
         )
         self.fields["opening_leave_days"].required = False
         self.fields["opening_balance_on"].required = False
@@ -114,8 +145,28 @@ class EmployeeForm(forms.ModelForm):
         self.fields["time_zone"] = forms.ChoiceField(
             label=_("time zone"), required=False,
             choices=_zone_choices(getattr(self.instance, "time_zone", "")),
-            help_text=_("Only for somebody who works in a different one from the workplace."),
+            help_text=_("Only if they work in a different one from the workplace."),
         )
+
+        self._describe_fields()
+
+        # Short labels and one-sentence help. The model's own wording stays for
+        # the admin; the page says less. Wording only: no field, rule or
+        # validation changes here.
+        self.fields["username"].help_text = _(
+            "Their name in the directory. Their account is linked by it at the first sign-in."
+        )
+        self.fields["division"].help_text = _("The roster they are planned on.")
+        self.fields["is_manager"].label = _("manager")
+        self.fields["is_active"].label = _("Currently employed")
+        self.fields["leave_days_override"].label = _("leave days a year")
+        self.fields["leave_days_override"].help_text = _(
+            "Only if the contract says another number than the one worked out from the working days."
+        )
+        self.fields["opening_leave_days"].label = _("leave days")
+        self.fields["opening_leave_days"].help_text = _("Days of leave not yet taken.")
+        self.fields["opening_balance_on"].label = _("as of")
+        self.fields["opening_balance_on"].help_text = _("The date these figures were true. Usually the start date.")
 
         # The hours the boxes start with are **the contract in force today**,
         # not the newest row. Those differ for a change a manager has already
@@ -217,7 +268,7 @@ class EmployeeForm(forms.ModelForm):
         return employee
 
 
-class ContractChangeForm(forms.ModelForm):
+class ContractChangeForm(FieldStateMixin, forms.ModelForm):
     """New hours from a date. The one way a contract changes after day one.
 
     Separate from ``EmployeeForm`` on purpose. A manager who opens the contract
@@ -237,7 +288,12 @@ class ContractChangeForm(forms.ModelForm):
         fields = ["valid_from", "note"]
         widgets = {
             "valid_from": IsoDateInput(),
-            "note": forms.TextInput(attrs={"maxlength": 200}),
+            "note": forms.TextInput(attrs={"maxlength": 200, "placeholder": _("e.g. went to three days")}),
+        }
+        labels = {"valid_from": _("Valid from"), "note": _("Reason")}
+        help_texts = {
+            "valid_from": _("Days before this date keep the hours they have now."),
+            "note": _("Shown in the history."),
         }
 
     # **Back to the previous hours from a date — asked once, when the range is
@@ -252,10 +308,7 @@ class ContractChangeForm(forms.ModelForm):
     revert_on = forms.DateField(
         label=_("back to the previous hours from"), required=False,
         widget=IsoDateInput(),
-        help_text=_(
-            "Optional. For a change that ends: from this date the hours in force "
-            "before it apply again, as a range of their own."
-        ),
+        help_text=_("For a change that ends: from this date the earlier hours apply again."),
     )
 
     def __init__(self, *args, employee=None, **kwargs):
@@ -275,6 +328,7 @@ class ContractChangeForm(forms.ModelForm):
                 contract = employee.current_contract
                 if contract is not None:
                     field.initial = getattr(contract, name)
+        self._describe_fields()
 
     @property
     def is_editing(self):
@@ -312,7 +366,7 @@ class ContractChangeForm(forms.ModelForm):
         if worked <= 0:
             self.add_error(None, _(
                 "This contract has no working hours in it. Give at least one day some "
-                "hours — a contract of nothing is not how somebody stops working here."
+                "hours: a contract of nothing is not how somebody stops working here."
             ))
         start = data.get("valid_from")
         if self.is_editing and start and self._starts_another_range(start):
@@ -395,11 +449,12 @@ class ContractChangeForm(forms.ModelForm):
         return period
 
 
-class DivisionForm(forms.ModelForm):
+class DivisionForm(FieldStateMixin, forms.ModelForm):
     class Meta:
         model = Division
         fields = ["name"]
         widgets = {"name": forms.TextInput(attrs={"maxlength": 80, "autocomplete": "off"})}
+        error_messages = {"name": {"unique": _("There is already a division with this name.")}}
 
 
 DivisionFormSet = forms.modelformset_factory(
@@ -407,7 +462,7 @@ DivisionFormSet = forms.modelformset_factory(
 )
 
 
-class SpecialLeaveGrantForm(forms.ModelForm):
+class SpecialLeaveGrantForm(FieldStateMixin, forms.ModelForm):
     """One granted type, and — only if the days are typed over — why.
 
     The reason is enforced in ``SpecialLeaveGrant.clean`` as well as here, the
@@ -427,9 +482,15 @@ class SpecialLeaveGrantForm(forms.ModelForm):
                 "placeholder": _("e.g. one day already taken at a previous employer"),
             }),
         }
+        labels = {"leave_type": _("type"), "days_override": _("days instead of the rule")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # The grants are a table, so each control's visible label is its column
+        # header; a screen reader needs the same name on the control itself.
+        self.fields["leave_type"].widget.attrs["aria-label"] = _("Type")
+        self.fields["days_override"].widget.attrs["aria-label"] = _("Days instead of the rule")
+        self.fields["override_reason"].widget.attrs["aria-label"] = _("Reason")
         # An inactive type must not be offered to anybody new, but a grant that
         # already names one has to keep it: narrowing the queryset to active
         # types alone would make the existing row invalid, and saving the page

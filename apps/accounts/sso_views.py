@@ -298,7 +298,7 @@ def sso_discover(request):
     if error:
         messages.error(request, _(
             "Could not read the discovery document from %(url)s: %(error)s"
-        ) % {"url": where or _("(nowhere — no address is set)"), "error": error})
+        ) % {"url": where or _("no address is set"), "error": error})
         return redirect("accounts:sso")
 
     # Shown in the form rather than saved. What came back is a claim by whatever
@@ -357,7 +357,7 @@ def _fetch_json(url, verify, timeout=TIMEOUT):
             return None, "not a JSON object"
     except requests.exceptions.SSLError as failure:
         log.info("SSO discovery: TLS failure for %s: %s", url, failure)
-        error = _("the certificate was refused — wrong hostname, or an internal CA")
+        error = _("the certificate was refused: wrong hostname, or an internal CA")
     except requests.exceptions.RequestException as failure:
         # Named, never stringified. The same rule as `_reach` below, and it
         # matters more here: this text now reaches the page on every save that
@@ -389,7 +389,7 @@ def _cause(failure):
     if "getaddrinfo" in text or "NameResolution" in text or "Name or service" in text:
         return _("the name could not be resolved from inside the container")
     if "refused" in text.lower():
-        return _("the connection was refused — nothing is listening on that port")
+        return _("the connection was refused: nothing is listening on that port")
     return _("no connection could be made")
 
 
@@ -415,7 +415,7 @@ def _reach(url, verify, timeout=TIMEOUT):
         return True, _("answered, HTTP %(code)s") % {"code": response.status_code}
     except requests.exceptions.SSLError as failure:
         log.info("SSO check: TLS failure for %s: %s", url, failure)
-        return False, _("the certificate was refused — wrong hostname, or an internal CA")
+        return False, _("the certificate was refused: wrong hostname, or an internal CA")
     except requests.exceptions.ConnectTimeout:
         log.info("SSO check: timeout for %s", url)
         return False, _("timed out")
@@ -425,7 +425,7 @@ def _reach(url, verify, timeout=TIMEOUT):
         if "getaddrinfo" in text or "NameResolution" in text or "Name or service" in text:
             return False, _("the name could not be resolved from inside the container")
         if "refused" in text.lower():
-            return False, _("the connection was refused — nothing is listening on that port")
+            return False, _("the connection was refused: nothing is listening on that port")
         return False, _("no connection could be made")
     except requests.exceptions.RequestException as failure:
         log.info("SSO check: request failure for %s: %s", url, failure)

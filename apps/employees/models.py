@@ -130,7 +130,7 @@ class Employee(models.Model):
     username = models.CharField(
         _("sign-in name"), max_length=150, unique=True,
         help_text=_(
-            "The name from the directory — usually firstname.surname. This is what "
+            "The name from the directory, usually firstname.surname. This is what "
             "recognises them the first time they sign in."
         ),
     )
@@ -687,7 +687,7 @@ class ContractPeriod(models.Model):
 
     note = models.CharField(
         _("why it changed"), max_length=200, blank=True,
-        help_text=_("Shown beside the change on their contract — “went to three days”, “parental leave”."),
+        help_text=_("Shown beside the change on their contract, for example “went to three days”, “parental leave”."),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -763,7 +763,7 @@ class SpecialLeaveGrant(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.employee} — {self.leave_type}"
+        return f"{self.employee}: {self.leave_type}"
 
     def clean(self):
         """A figure typed over a computed one has to say why.
@@ -784,8 +784,8 @@ class SpecialLeaveGrant(models.Model):
         if self.days_override is not None and not (self.override_reason or "").strip():
             raise ValidationError({
                 "override_reason": _(
-                    "Say why this is set by hand — “two days already taken at a "
-                    "previous employer”, for instance. A figure typed over the "
+                    "Say why this is set by hand, for example “two days already taken at a "
+                    "previous employer”. A figure typed over the "
                     "rule with no reason beside it is one nobody can account for "
                     "later."
                 ),

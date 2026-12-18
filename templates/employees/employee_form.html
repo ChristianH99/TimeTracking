@@ -1,243 +1,134 @@
 {% extends "base.html" %}
 {% load static i18n hours %}
-{% block title %}{% if employee %}{{ employee.full_name }}{% else %}{% translate "New employee" %}{% endif %} – {% translate "Time Tracking" %}{% endblock %}
+{% block title %}{% if employee %}{{ employee.full_name }}{% else %}{% translate "New employee" %}{% endif %} · {% translate "Time Tracking" %}{% endblock %}
 {% block page_title %}{% if employee %}{{ employee.full_name }}{% else %}{% translate "New employee" %}{% endif %}{% endblock %}
 {% block page_subtitle %}{% translate "Contract" %}{% endblock %}
+{% block help %}{% include "help/_people.html" with topic="people" %}{% endblock %}
+{% block help_anchor %}#people{% endblock %}
 
-{% block page_actions %}
-  <button type="submit" class="button button--small" form="employee-form">{% translate "Save" %}</button>
-{% endblock %}
+{% comment %}**One long form in sections, in the order somebody fills it in:** who,
+employment, the working week, leave, and then the three things most people never
+touch (what they arrived with, the grants of special leave, the account link).
+The second group sits behind disclosures that open by themselves when they hold
+something or an error, so a refused save never hides the field that refused it.
+Everything is one POST to one view; no field, rule or validation moved.{% endcomment %}
 
 {% block content %}
-
-  <form method="post" id="employee-form" data-unsaved-guard data-employee-form>
+  <form method="post" id="employee-form" class="people-form" data-unsaved-guard data-employee-form>
     {% csrf_token %}
 
-    {% for error in form.non_field_errors %}
-      <p class="notice notice--error">{{ error }}</p>
-    {% endfor %}
-
-    <h2 class="form-section">{% translate "Who they are" %}</h2>
-    <div class="field-grid">
-      {% for field in form %}
-        {% if field.name == 'first_name' or field.name == 'last_name' or field.name == 'username' or field.name == 'time_zone' %}
-          <div class="field">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
-            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-          </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-
-    {% comment %}Only where the house has divisions at all — a select with one
-    entry reading "none" is a question about something that does not exist.
-    Divisions are made on their own page, linked from the Employees list.{% endcomment %}
-    {% if has_divisions %}
-      <div class="field">
-        <label for="{{ form.division.id_for_label }}">{{ form.division.label }}</label>
-        {{ form.division }}
-        <span class="help">{{ form.division.help_text }}</span>
-        {% for error in form.division.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+    {% if form.non_field_errors %}
+      <div class="notice notice--error" role="alert">
+        {% icon "circle-alert" %}
+        <div class="notice-text">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
       </div>
     {% endif %}
 
-    <div class="field-grid">
+    <h2 class="form-section">{% translate "Person" %}</h2>
+    <div class="people-fields">
+      {% include "employees/_field.html" with field=form.first_name %}
+      {% include "employees/_field.html" with field=form.last_name %}
+      {% include "employees/_field.html" with field=form.username %}
+      {% if has_divisions %}{% include "employees/_field.html" with field=form.division %}{% endif %}
+    </div>
+
+    <h2 class="form-section">{% translate "Employment" %}</h2>
+    <div class="people-fields">
+      {% include "employees/_field.html" with field=form.started_on %}
+      {% include "employees/_field.html" with field=form.ended_on %}
+      {% include "employees/_field.html" with field=form.time_zone %}
+    </div>
+    <div class="people-checks">
       <div class="field">
-        <label class="checkbox-row">{{ form.is_manager }}<span>{{ form.is_manager.label }}</span></label>
-        <span class="help">{{ form.is_manager.help_text }}</span>
+        <label class="checkbox-row" for="{{ form.is_active.id_for_label }}">{{ form.is_active }}<span>{{ form.is_active.label|capfirst }}</span></label>
+        <span class="field-help" id="{{ form.is_active.auto_id }}-help">{{ form.is_active.help_text }}</span>
+        <span class="field-error" id="{{ form.is_active.auto_id }}-error" role="alert">{% for error in form.is_active.errors %}{{ error }}{% endfor %}</span>
       </div>
       <div class="field">
-        <label class="checkbox-row">{{ form.is_active }}<span>{{ form.is_active.label }}</span></label>
-        <span class="help">{{ form.is_active.help_text }}</span>
-      </div>
-      <div class="field">
-        <label for="{{ form.started_on.id_for_label }}">{{ form.started_on.label }}</label>
-        {{ form.started_on }}
-      </div>
-      <div class="field">
-        <label for="{{ form.ended_on.id_for_label }}">{{ form.ended_on.label }}</label>
-        {{ form.ended_on }}
-        {% for error in form.ended_on.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+        <label class="checkbox-row" for="{{ form.is_manager.id_for_label }}">{{ form.is_manager }}<span>{{ form.is_manager.label|capfirst }}</span></label>
+        <span class="field-help" id="{{ form.is_manager.auto_id }}-help">{{ form.is_manager.help_text }}</span>
+        <span class="field-error" id="{{ form.is_manager.auto_id }}-error" role="alert">{% for error in form.is_manager.errors %}{{ error }}{% endfor %}</span>
       </div>
     </div>
 
-    <h2 class="form-section">{% translate "The account they sign in with" %}</h2>
-    <p class="help">
-      {% translate "Usually left alone: the link is made by itself the first time they sign in, matched on the sign-in name above. Set it by hand only when somebody signed in before they were added here, or when the directory calls them something other than what is on this contract." %}
-    </p>
-    <div class="field">
-      <label for="employee-user">{% translate "Account" %}</label>
-      <select id="employee-user" name="user">
-        <option value="">{% translate "— none yet —" %}</option>
-        {% for account in linkable %}
-          <option value="{{ account.pk }}"{% if employee and employee.user_id == account.pk %} selected{% endif %}>
-            {% firstof account.get_full_name account.get_username %} ({{ account.get_username|truncatechars:24 }})
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <h2 class="form-section">{% translate "The working week" %}</h2>
-    <p class="help">
-      {% translate "Hours per day. A day with nothing in it is a day they do not work — which is what decides whether being away on it costs them a day of leave. 20 hours can be 8, 8 and 4 on three days, or 4 on each of five; the two are different contracts and this is where the difference lives." %}
-    </p>
-    <div class="week-fields" data-week-fields>
+    <h2 class="form-section">{% translate "Working week" %}{% include "_tip.html" with label=_("Working week") text=_("Hours per day. A day left empty is a day they do not work. That decides whether being away on it costs leave. 20 hours can be 8, 8 and 4 on three days or 4 on each of five days: two different contracts.") %}</h2>
+    <fieldset class="week-fields" data-week-fields>
+      <legend class="sr-only">{% translate "Hours per weekday" %}</legend>
       {% for field in form %}
         {% if field.name|slice:":6" == 'hours_' %}
           <div class="week-field">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
-            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            <span class="field-error" role="alert">{% for error in field.errors %}{{ error }}{% endfor %}</span>
           </div>
         {% endif %}
       {% endfor %}
-    </div>
+    </fieldset>
+    <p class="field-help">{% translate "e.g. 8 or 7:30. Leave a day empty if they do not work it." %}</p>
 
-    {% comment %}The consequence of the seven boxes above, worked out in the
-    browser as they are typed. The relationship between working days and leave
-    days is the one thing on this page that is not obvious, and showing it after
-    the save is showing it too late. The server computes the same thing on
-    Employee.annual_leave_days; this is a preview and never the stored value.{% endcomment %}
-    <dl class="contract-summary" data-contract-summary>
-      <div><dt>{% translate "Hours a week" %}</dt><dd data-summary-hours>—</dd></div>
-      <div><dt>{% translate "Working days a week" %}</dt><dd data-summary-days>—</dd></div>
-      <div><dt>{% translate "Leave days a year" %}</dt><dd data-summary-leave>—</dd></div>
+    {% comment %}The consequence of the seven boxes, worked out in the browser as
+    they are typed (the server computes the same on Employee.annual_leave_days;
+    this is a preview and never the stored value).{% endcomment %}
+    <dl class="facts people-summary" data-contract-summary>
+      <div class="fact"><dt class="fact-label">{% translate "Hours a week" %}</dt><dd class="fact-value" data-summary-hours></dd></div>
+      <div class="fact"><dt class="fact-label">{% translate "Working days a week" %}</dt><dd class="fact-value" data-summary-days></dd></div>
+      <div class="fact"><dt class="fact-label">{% translate "Leave days a year" %}</dt><dd class="fact-value" data-summary-leave></dd></div>
       {% if preview %}
-        <div>
-          <dt>{% blocktranslate with year=preview.year %}Leave in {{ year }}{% endblocktranslate %}</dt>
-          <dd>{{ preview.this_year }}</dd>
-        </div>
+        <div class="fact"><dt class="fact-label">{% blocktranslate with year=preview.year %}Leave in {{ year }}{% endblocktranslate %}</dt><dd class="fact-value">{{ preview.this_year }}</dd></div>
       {% endif %}
     </dl>
 
     {% if employee %}
-      <p class="help">
-        {% comment %}Editing the boxes above moves this person's *first*
-        contract — it is a correction, not a change. Changing hours for real
-        needs a date, and the page that asks for one is a different page. The
-        two doors are deliberately not one: a manager fixing a spelling must not
-        be able to rewrite somebody's working week as a side effect.{% endcomment %}
-        {% translate "Editing the boxes above corrects the contract they started on. To put them on different hours from a date — everything before it staying as it is — use the change page." %}
-        <a href="{% url 'employees:contract-change' employee.pk %}">{% translate "Change the hours from a date" %}</a>
-      </p>
-    {% endif %}
-
-    {% if contract_periods|length > 1 %}
-      <table class="data-table compact">
-        <thead>
-          <tr>
-            <th scope="col">{% translate "In force from" %}</th>
-            <th scope="col" class="numeric">{% translate "Hours" %}</th>
-            <th scope="col" class="numeric">{% translate "Days" %}</th>
-            <th scope="col">{% translate "Why" %}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for period in contract_periods %}
-            <tr>
-              <th scope="row">{{ period.valid_from|date:"d.m.Y" }}</th>
-              <td class="numeric">{{ period.weekly_hours }}</td>
-              <td class="numeric">{{ period.working_days_per_week }}</td>
-              <td>{% if period.note %}{{ period.note }}{% else %}<span class="hint">—</span>{% endif %}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      {% comment %}Editing the boxes above corrects the *first* contract. Changing
+      hours for real needs a date and is another page; the two doors are not one,
+      so fixing a spelling cannot rewrite somebody's working week.{% endcomment %}
+      <div class="section-heading">
+        <h2>{% translate "Hours history" %}{% include "_tip.html" with label=_("Hours history") text=_("The boxes above correct the contract they started on. To put them on other hours from a date, use the button. Everything before that date stays as it is.") %}</h2>
+        <a class="button button--secondary button--small" href="{% url 'employees:contract-change' employee.pk %}">{% icon "calendar-plus" %}{% translate "Change hours from a date" %}</a>
+      </div>
+      {% include "employees/_history.html" with removable=False %}
     {% endif %}
 
     <h2 class="form-section">{% translate "Leave" %}</h2>
-    <div class="field">
-      <label for="{{ form.leave_days_override.id_for_label }}">{{ form.leave_days_override.label }}</label>
-      {{ form.leave_days_override }}
-      <span class="help">{{ form.leave_days_override.help_text }}</span>
-      {% for error in form.leave_days_override.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-    </div>
+    <div class="people-fields">{% include "employees/_field.html" with field=form.leave_days_override %}</div>
 
-    <h2 class="form-section">{% translate "What they arrived with" %}</h2>
-    <p class="help">
-      {% translate "Nobody starts at nought. Somebody moving from another contract arrives with a figure already agreed — hours in hand, days of leave not yet taken — and this is where it goes. Leave it empty for anybody starting fresh." %}
-    </p>
-    <p class="help">
-      {% comment %}Said here rather than left to be discovered: the hours figure
-      is the starting point of a running total that every later week moves, and
-      the leave figure is added to one year and never again. Those are different
-      shapes and somebody filling this in should know which is which.{% endcomment %}
-      {% translate "The hours are added to their running balance from that date onwards. The leave days are added to that one year’s entitlement — whatever is left of them afterwards carries forward like anybody else’s." %}
-    </p>
-    <div class="field-grid">
-      {% for field in form %}
-        {% if field.name == 'opening_balance_minutes' or field.name == 'opening_leave_days' or field.name == 'opening_balance_on' %}
-          <div class="field">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
-            {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-          </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-
-    {% if preview and employee %}
-      <dl class="contract-summary">
-        <div>
-          <dt>{% translate "Balance now" %}</dt>
-          <dd class="{% if running.total < 0 %}is-short{% elif running.total > 0 %}is-over{% endif %}">
-            {{ running.total|hhmm_signed }}
-          </dd>
-        </div>
-        <div>
-          <dt>{% translate "Of which brought with them" %}</dt>
-          <dd>{{ preview.opening_minutes|hhmm_signed }}</dd>
-        </div>
-      </dl>
-    {% endif %}
-
-    <h2 class="form-section">{% translate "Special leave" %}</h2>
-    <p class="help">{% translate "Only what this person has been given. A type that exists in the organisation but is not listed here is not theirs — it is not “zero days of it”." %}</p>
+    <h3 class="people-subsection">{% translate "Special leave" %}{% include "_tip.html" with label=_("Special leave") text=_("Only what this person has been given. A type they do not have listed is not theirs.") %}</h3>
     {{ formset.management_form }}
-    <table class="data-table compact" data-rows="grants">
-      <thead>
-        {% comment %}**A figure typed over the rule has to say why.** The days
-        column is an override — leave it empty and the type's own rule answers —
-        and the two are the same number with entirely different meanings: "one
-        Regenerationstag instead of two" is either a mistake or the fact that
-        they took the other one at their last job, and a year later a bare 1.0
-        cannot say which. The same argument the timesheet's correction makes,
-        and enforced the same way: in the form and again in `clean`.{% endcomment %}
-        <tr>
-          <th scope="col">{% translate "Type" %}</th>
-          <th scope="col">{% translate "Days instead of the rule" %}</th>
-          <th scope="col">{% translate "Why" %}</th>
-          <th scope="col"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for grant_form in formset.forms %}
-          <tr data-row>
-            {{ grant_form.id }}
-            <td>{{ grant_form.leave_type }}
-              {% for error in grant_form.leave_type.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>{{ grant_form.days_override }}
-              {% for error in grant_form.days_override.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>{{ grant_form.override_reason }}
-              {% for error in grant_form.override_reason.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-              {% for error in grant_form.non_field_errors %}<span class="field-error">{{ error }}</span>{% endfor %}
-            </td>
-            <td>
-              <label class="row-delete">
-                {{ grant_form.DELETE }}
-                <span class="sr-only">{% translate "Remove" %}</span>
-              </label>
-              <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="data-table-wrap people-rows">
+      <div class="table-scroll">
+        <table class="data-table compact" data-rows="grants">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Type" %}</th>
+              <th scope="col">{% translate "Days instead of the rule" %}{% include "_tip.html" with label=_("Days instead of the rule") text=_("Leave empty to use the type’s own rule. A number typed here replaces it, and the reason is required.") %}</th>
+              <th scope="col">{% translate "Reason" %}</th>
+              <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for grant_form in formset.forms %}
+              <tr data-row>
+                {{ grant_form.id }}
+                <td>{{ grant_form.leave_type }}
+                  <span class="field-error" role="alert">{% for error in grant_form.leave_type.errors %}{{ error }}{% endfor %}</span>
+                </td>
+                <td>{{ grant_form.days_override }}
+                  <span class="field-error" role="alert">{% for error in grant_form.days_override.errors %}{{ error }}{% endfor %}</span>
+                </td>
+                <td>{{ grant_form.override_reason }}
+                  <span class="field-error" role="alert">{% for error in grant_form.override_reason.errors %}{{ error }} {% endfor %}{% for error in grant_form.non_field_errors %}{{ error }} {% endfor %}</span>
+                </td>
+                <td>
+                  <label class="row-delete">{{ grant_form.DELETE }}<span>{% translate "Remove" %}</span></label>
+                  <button type="button" class="button button--quiet button--small" data-row-remove>{% icon "trash-2" %}{% translate "Remove" %}</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="hint people-rows-empty">{% translate "No special leave granted." %}</p>
 
     <template data-rows-template="grants">
       <tr data-row>
@@ -246,48 +137,94 @@
         <td>{{ formset.empty_form.days_override }}</td>
         <td>{{ formset.empty_form.override_reason }}</td>
         <td>
-          <label class="row-delete">{{ formset.empty_form.DELETE }}<span class="sr-only">{% translate "Remove" %}</span></label>
-          <button type="button" class="link-button" data-row-remove>{% translate "Remove" %}</button>
+          <label class="row-delete">{{ formset.empty_form.DELETE }}<span>{% translate "Remove" %}</span></label>
+          <button type="button" class="button button--quiet button--small" data-row-remove>{% icon "trash-2" %}{% translate "Remove" %}</button>
         </td>
       </tr>
     </template>
 
-    <button type="button" class="button button--secondary button--small" data-rows-add="grants">
-      + {% translate "Grant a special leave type" %}
-    </button>
+    <button type="button" class="button button--secondary button--small" data-rows-add="grants">{% icon "plus" %}{% translate "Grant special leave" %}</button>
 
-    {% comment %}What each type is, under the table it is granted in. The "days
+    {% comment %}What each type is, under the table it is granted in: the "days
     instead of the rule" column is only answerable by somebody who knows what the
-    rule does *not* work out — the Regenerationstage note is three such things,
-    and not one of them is discoverable from a select of names.{% endcomment %}
+    rule does not work out.{% endcomment %}
     {% if leave_type_notes %}
-      <ul class="type-notes">
+      <ul class="people-type-notes">
         {% for leave_type in leave_type_notes %}
           <li><strong>{{ leave_type.name }}</strong> {{ leave_type.note }}</li>
         {% endfor %}
       </ul>
     {% endif %}
 
+    <h2 class="form-section">{% translate "Earlier balances" %}</h2>
+    <details class="disclosure"{% if opening_open %} open{% endif %}>
+      <summary>{% icon "chevron-right" %}{% translate "Brought along from a previous contract" %}</summary>
+      <div>
+        <p class="field-help">{% translate "Only for somebody who arrives with hours in hand or leave not yet taken. The hours add to their running balance from the date. The leave days add to that one year’s entitlement and carry forward like any other." %}</p>
+        <div class="people-fields">
+          {% include "employees/_field.html" with field=form.opening_balance_minutes %}
+          {% include "employees/_field.html" with field=form.opening_leave_days %}
+          {% include "employees/_field.html" with field=form.opening_balance_on %}
+        </div>
+        {% if preview and employee %}
+          <dl class="facts">
+            <div class="fact">
+              <dt class="fact-label">{% translate "Running balance" %}</dt>
+              <dd class="fact-value saldo{% if running.total < 0 %} saldo--short{% elif running.total > 0 %} saldo--over{% endif %}">{{ running.total|hhmm_signed }}</dd>
+            </div>
+            <div class="fact">
+              <dt class="fact-label">{% translate "Of which brought with them" %}</dt>
+              <dd class="fact-value">{{ preview.opening_minutes|hhmm_signed }}</dd>
+            </div>
+          </dl>
+        {% endif %}
+      </div>
+    </details>
+
+    <details class="disclosure">
+      <summary>{% icon "chevron-right" %}{% translate "Sign-in account" %}</summary>
+      <div>
+        <p class="field-help">{% translate "Usually left alone: the account is linked at the first sign-in, by the sign-in name. Choose one only if the person signed in before they were added, or the directory has another name for them." %}</p>
+        <div class="field">
+          <label for="employee-user">{% translate "Account" %} <span class="field-need">{% translate "(optional)" %}</span></label>
+          <select id="employee-user" name="user">
+            <option value="">{% translate "None yet" %}</option>
+            {% for account in linkable %}
+              <option value="{{ account.pk }}"{% if employee and employee.user_id == account.pk %} selected{% endif %}>
+                {% firstof account.get_full_name account.get_username %} ({{ account.get_username|truncatechars:24 }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </details>
+
     <div class="form-actions">
-      <button type="submit" class="button">{% translate "Save the contract" %}</button>
+      <button type="submit" class="button">{% translate "Save" %}</button>
+      <a class="button button--secondary" href="{% url 'employees:list' %}">{% translate "Cancel" %}</a>
       {% if employee %}
-        <a class="link-button" href="{% url 'employees:leave' employee.pk %}">{% translate "Leave balance" %}</a>
+        <a class="button button--quiet" href="{% url 'employees:leave' employee.pk %}">{% icon "calendar-days" %}{% translate "Leave balance" %}</a>
       {% endif %}
     </div>
   </form>
 
   {% if employee %}
-    <div class="danger-zone">
-      <h2>{% translate "Delete" %}</h2>
-      <p>{% translate "Only possible while there is nothing recorded. Once there are hours, shifts or absences, switching the employee off is the operation you want — it takes them off the roster and keeps every hour they worked." %}</p>
-      <form method="post" action="{% url 'employees:delete' employee.pk %}"
-            data-confirm-title="{% translate 'Delete this employee?' %}"
-            data-confirm="{% translate 'This cannot be undone. If anything has been recorded for them, the app will refuse and tell you to switch them off instead.' %}"
-            data-confirm-accept="{% translate 'Delete' %}" data-confirm-danger>
-        {% csrf_token %}
-        <button type="submit" class="button button--danger">{% translate "Delete" %}</button>
-      </form>
-    </div>
+    <section class="danger-zone" aria-labelledby="delete-heading">
+      <h2 id="delete-heading">{% translate "Delete employee" %}</h2>
+      {% if has_records %}
+        <p>{% translate "Not possible: hours, shifts or absences are on record, and they are the record of work done. To take this person off the roster, untick “Currently employed” above and save. Everything stays." %}</p>
+      {% else %}
+        <p>{% translate "Nothing is recorded for this person yet, so the contract can still be deleted." %}</p>
+        {% blocktranslate with name=employee.full_name asvar delete_title %}Delete {{ name }}?{% endblocktranslate %}
+        <form method="post" action="{% url 'employees:delete' employee.pk %}"
+              data-confirm-title="{{ delete_title }}"
+              data-confirm="{% translate 'The contract is removed for good. This cannot be undone.' %}"
+              data-confirm-accept="{% translate 'Delete employee' %}" data-confirm-danger>
+          {% csrf_token %}
+          <button type="submit" class="button button--danger">{% icon "trash-2" %}{% translate "Delete employee" %}</button>
+        </form>
+      {% endif %}
+    </section>
   {% endif %}
 
   {{ leave_rules|json_script:"leave-rules" }}

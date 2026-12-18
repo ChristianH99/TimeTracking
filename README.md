@@ -9,27 +9,34 @@ Self-hosted: one container on a Synology NAS, behind that NAS's reverse proxy,
 signing people in against the Synology SSO Server over OIDC with a local
 password as the way back in. German by default, English from the topbar globe.
 
+The interface follows a written design system: `docs/design.md` holds the
+principles, the decisions and why they were made, the components, the German
+and English glossary and a checklist for new UI. Read it before changing a page.
+
 ---
 
 ## What it does
 
 **For everybody**
 
-- **Start and Stop.** One button, and only ever the one that makes sense: press
-  Start when you arrive and Stop when you leave, and the current time in your own
-  clock goes onto the timesheet. Nothing is rounded. A shift started at 22:00 is
-  still yours to stop at 02:00, and it lands on the day it began.
 - **The month is the timesheet**, and the page the app opens on: a row per
-  day with what was rostered, what was worked and the running balance down the
-  side. Most days are exactly what was rostered, so the ✓ beside the rostered
-  times takes them in one tap; the manual form is for the days that are not.
-- **Enter a day by hand** — as many stretches of work as it takes. A split shift
-  is two rows; the gap between them is not a break you enter, it is simply time
-  you were not there. Two stretches that overlap are refused before the page can
-  be saved, because the overlapping time would otherwise be counted twice.
+  day with what was rostered, what was worked and the running balance (Saldo)
+  down the side. Most days are exactly what was rostered, so **Bestätigen** on
+  the day takes the rostered times in one tap and records that the day was
+  confirmed as rostered, by whom and when. **Ändern** opens the day editor for
+  the days that were different.
+- **Enter a day in the day editor**: one line per stretch of work, Kommen and
+  Gehen. A split shift is two lines; the time between them counts as a break
+  already taken. Lines that overlap are refused, because the overlapping time
+  would otherwise be counted twice. The editor shows the break and the time
+  worked while you type, and "Speichern und nächster Tag" moves straight on.
+- **Kommen and Gehen (clock in and out)** in the top bar, for the few who use
+  it: the current time in your own clock goes onto the timesheet. Nothing is
+  rounded. A shift started at 22:00 is still yours to end at 02:00, and it lands
+  on the day it began.
 - **Leave a stretch open.** A start with no end yet is a shift in progress, drawn
   as one and counted as nothing until it has an end. Only one may be open at a
-  time, and a day that is still running cannot be confirmed — agreeing to a total
+  time, and a day that is still running cannot be confirmed: agreeing to a total
   that is about to change is exactly what a timesheet must not be able to record.
 - **Work across midnight, and across the clock change.** 23:00 to 03:00 is four
   hours. On the last Sunday in March the same shift is three, and in October it
@@ -42,18 +49,18 @@ password as the way back in. German by default, English from the topbar globe.
   leave it, so you can see what it understood. Anything it genuinely cannot read
   is refused with the value quoted back.
 - **Breaks work themselves out** from rules an administrator sets, and can be
-  overridden. An overridden break is drawn in amber everywhere it appears,
-  because a 30 the rules produced and a 30 somebody typed mean different things
-  to whoever signs the timesheet off.
+  entered by hand with a reason. A break entered by hand is marked with a pencil
+  everywhere it appears, because a 30 the rules produced and a 30 somebody typed
+  mean different things to whoever signs the timesheet off.
 - **Ask for holiday**, see the balance before you do, and watch it wait for a
   decision — the days are not taken off until somebody says yes.
 - **Ask for time off in lieu** of overtime. It costs no leave: a day with no
   hours on it already counts as a shortfall against your contract, so the
   request only marks the day as agreed rather than unanswered.
-- **Report sickness.** You are telling the app, not asking it, and it counts from
-  the moment you record it — the hours for those days are credited and it costs
-  no leave. Your manager is shown it and confirms they have seen it; that is a
-  receipt, not a permission, because an employer does not grant illness.
+- **Enter sickness.** It is requested and decided like every other absence:
+  your manager approves it, and only then are the contracted hours for those
+  days credited. Until then the days show as waiting. Sickness never costs
+  leave, and only the dates are recorded, never a reason.
 - **See where you stand overall**, not only this week — a running balance of
   everything worked against everything owed, including whatever was agreed
   before you started here.

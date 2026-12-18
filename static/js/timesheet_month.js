@@ -1,66 +1,45 @@
-/* The monthly timesheet: two pop-ups, a comment box, and no Save button.
+/* The monthly timesheet: Confirm, the day editor, the absence dropdown and the
+ * note boxes. There is no Save button for the page.
  *
- * **Every change is written the moment it is made.** A comment when the box is
- * left; bookings and a correction when the pop-up is accepted. There is nothing
- * unsaved on this page at any point, which is why there is no Save and no
- * unsaved-changes guard — a page that has one teaches people to look for it
- * before they navigate away, and this one no longer rewards that habit.
+ * **Every change is saved for one day, the moment it is made.** Confirm saves
+ * the rostered times; the day editor saves when its Save is pressed; a note
+ * when its box is left; an absence when one is chosen. Nothing on this page is
+ * ever unsaved, and a failure is said where it happened and stays on screen:
+ * a refused editor stays open with the message inside it, a note that did not
+ * save is marked and keeps what was typed, and every failure leaves a toast
+ * that does not fade.
  *
- * **The server does the arithmetic and hands the whole month back.** Editing the
- * third of the month moves the running total on every row below it and all six
- * figures in the footer; a reply carrying only the edited row would leave the
- * rest of the column stale, and repeating the prefix sum, the break rules and
- * the credited-hours branches here is exactly the duplication `build_month`
- * exists to avoid. So `save` posts one day and repaints from what comes back.
+ * **The server does the arithmetic and hands back the month.** A save posts
+ * one day to save_day, which answers with every row: its figures, and its
+ * changed cells *already rendered* by the page's own partials
+ * (templates/timesheets/_*_cell.html). This file puts them in place and never
+ * builds a cell itself, so a cell looks the same after a save as after a
+ * reload by construction.
  *
- * The one calculation that *is* repeated is the break, and only inside the
- * pop-up: it has to answer while somebody types, and asking the server per
- * keystroke is a request per character. apps/timesheets/tests.py holds the two
- * implementations to the same answers.
+ * The one calculation repeated here is the break, and only inside the editor,
+ * so it can answer while somebody types. apps/timesheets/tests.py holds
+ * hours.js to the same answers as OrgSettings.required_break.
  *
- * Reads window.ttHours (static/js/hours.js), which must therefore be loaded
- * first. config/tests.py walks every template to check that it is.
+ * Reads window.ttHours (static/js/hours.js), which must be loaded first.
  */
 (function () {
   const table = document.querySelector("[data-month-table]");
   if (!table || !window.ttHours) return;
 
-  const hours = window.ttHours;
+  const H = window.ttHours;
   const rules = window.pageData ? window.pageData("break-rules") : null;
-  const saveState = document.querySelector("[data-save-state]");
+  const IN = "in";
+  const OUT = "out";
+  const DAY = 24 * 60;
 
-  const COMING = "in";
-  const GOING = "out";
-  /* Four, and never a fifth. The row's height is the whole point of the cell:
-     this is a grid read down a column, and a day that gets taller pushes every
-     figure below it out of the place the eye last found it. The server's
-     `BOOKINGS_SHOWN` is the same four, and the two only ever disagree for as
-     long as it takes a repaint. */
-  const SHOWN = 4;
+  /* ---- reading a row --------------------------------------------------- */
 
-  /* The label a booking wears, and the key that enters it.
-   *
-   * The letters come from the translated words themselves rather than from a
-   * hard-coded "c"/"g", because the whole point of the shortcut is that it is
-   * the first letter of what the button says — and in German the buttons say
-   * Kommen and Gehen. A pair that agreed in English and not in German would be
-   * a shortcut that silently does nothing for everybody who actually uses this
-   * app. */
-  const LABEL = {};
-  LABEL[COMING] = gettext("Coming");
-  LABEL[GOING] = gettext("Going");
-  const KEY = {};
-  KEY[LABEL[COMING].charAt(0).toLowerCase()] = COMING;
-  KEY[LABEL[GOING].charAt(0).toLowerCase()] = GOING;
+  const rows = () => Array.from(table.querySelectorAll("tr[data-day]"));
+  const rowFor = (date) => table.querySelector('tr[data-day="' + date + '"]');
+  const canEnter = (row) => !row.classList.contains("no-hours");
 
-  /* ---- what a row currently says --------------------------------------- */
-
-  /* The day's bookings, off the cell that holds them.
-   *
-   * "in 08:30,out 12:00" — the whole day, whatever the four chips beside it had
-   * room for. There is one representation of a day and this is it; the chips are
-   * drawn from the same string, which is what stops the cell and the day
-   * disagreeing about a punch nobody could see. */
+  /* The day's bookings, "in 08:30,out 12:00", off the Times cell. The one
+     representation of the day that the editor reads. */
   function readBookings(row) {
     const cell = row.querySelector("[data-bookings]");
     return (cell.dataset.bookings || "")
@@ -72,51 +51,59 @@
       });
   }
 
-  function correctionCellOf(row) {
-    return row.querySelector("[data-correction]");
+  /* Bookings as In/Out pairs. A stored day always alternates, so an "in" opens
+     a pair and the next "out" closes it; a trailing "in" is still running. */
+  function toPairs(bookings) {
+    const pairs = [];
+    bookings.forEach((booking) => {
+      if (booking.kind === IN) pairs.push({ start: booking.time, end: "" });
+      else if (pairs.length && !pairs[pairs.length - 1].end) pairs[pairs.length - 1].end = booking.time;
+    });
+    return pairs;
   }
 
-  function suggested(row) {
-    const suggestion = row.querySelector("[data-suggestion]");
-    if (!suggestion) return [];
-    return (suggestion.dataset.times || "")
+  function fromPairs(pairs) {
+    const out = [];
+    pairs.forEach((pair) => {
+      out.push({ kind: IN, time: pair.start });
+      if (pair.end) out.push({ kind: OUT, time: pair.end });
+    });
+    return out;
+  }
+
+  function roster(row) {
+    return (row.dataset.roster || "")
       .split(";")
       .filter((pair) => pair.indexOf(",") > 0)
-      .reduce((all, pair) => {
+      .map((pair) => {
         const parts = pair.split(",");
-        all.push({ kind: COMING, time: parts[0] });
-        all.push({ kind: GOING, time: parts[1] });
-        return all;
-      }, []);
+        return { start: parts[0], end: parts[1] };
+      });
   }
 
-  /* ---- writing one day ------------------------------------------------- */
+  /* ---- saving one day -------------------------------------------------- */
 
-  /* Everything the endpoint needs for one day, taken from the row as it stands.
-   *
-   * The whole day goes every time, not only the part that changed: the endpoint
-   * writes a day, so a correction left out of the payload would read as one
-   * somebody had cleared. Whichever caller has a new value passes it in. */
+  /* Everything save_day needs for one day, from the row as it stands, with the
+     caller's changes laid over it. The whole day goes every time: the endpoint
+     writes a day, so a correction left out would read as one cleared. The
+     break goes only when it is what changed, because an absent break means
+     "leave it" and an empty one means "back to the rules". */
   function payload(row, changes) {
     const date = row.dataset.day;
-    const cell = correctionCellOf(row);
+    const correctionCell = row.querySelector("[data-correction]");
     const bookings = changes.bookings || readBookings(row);
     const fields = {
-      ["correction-" + date]: cell.dataset.correction || "",
-      ["why-" + date]: cell.dataset.reason || "",
+      ["correction-" + date]: correctionCell.dataset.correction || "",
+      ["why-" + date]: correctionCell.dataset.reason || "",
       ["note-" + date]: row.querySelector("[data-note]").value,
+      ["time-" + date]: bookings.map((booking) => booking.time),
+      ["kind-" + date]: bookings.map((booking) => booking.kind),
     };
-    fields["time-" + date] = bookings.map((booking) => booking.time);
-    fields["kind-" + date] = bookings.map((booking) => booking.kind);
     if (changes.correction !== undefined) {
       fields["correction-" + date] = changes.correction;
       fields["why-" + date] = changes.why;
     }
     if (changes.note !== undefined) fields["note-" + date] = changes.note;
-    /* Only when the break pop-up is what is saving. Absent means "leave the
-       break as it is" to the server; an empty value means "back to the rules",
-       and sending it from every other pop-up would undo a typed break whenever
-       somebody wrote a comment. */
     if (changes.breakMinutes !== undefined) {
       fields["break-" + date] = changes.breakMinutes;
       fields["break-why-" + date] = changes.breakWhy;
@@ -124,19 +111,10 @@
     return fields;
   }
 
-  /* Post one day; repaint the month from the answer.
-   *
-   * Resolves to `{error}` when the server refused, and the caller decides where
-   * that goes — a pop-up keeps it inside itself and stays open, because the
-   * times that caused it are still on the screen there; a comment box has
-   * nowhere better than the bar above the table.
-   *
-   * The URL is the page's own with a placeholder date swapped out. Reversed by
-   * the template rather than glued together here, because the two prefixes —
-   * your own timesheet and a manager's view of somebody else's — are different
-   * routes, and a string built in a script cannot know which one it is on. This
-   * file is served as a static asset and is never rendered, so a template tag
-   * in it would be a syntax error on a page that still loads. */
+  /* Post one day and repaint the month from the answer. Resolves to {ok} or
+     {error}; the caller decides where an error is shown. A refusal and a
+     network failure read differently: one is "fix what you entered", the other
+     is "nothing was saved and it was not something you did". */
   function save(row, changes) {
     const date = row.dataset.day;
     const fields = payload(row, changes || {});
@@ -147,8 +125,13 @@
       if (Array.isArray(value)) value.forEach((item) => body.append(name, item));
       else body.set(name, value);
     });
+    return post(table.dataset.saveUrl.replace("0000-00-00", date), body);
+  }
 
-    return fetch(table.dataset.saveUrl.replace("0000-00-00", date), {
+  /* One POST that answers with the month: save_day, and confirm_day when asked
+     with X-Requested-With. Repaints on success. */
+  function post(url, body) {
+    return fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -161,210 +144,100 @@
       .then((response) => response.json().then((data) => ({ response, data })))
       .then((answer) => {
         if (!answer.response.ok || !answer.data.ok) {
-          return { error: answer.data.error || gettext("That could not be saved.") };
+          return { error: answer.data.error || gettext("That could not be saved. Please try again.") };
         }
+        if (answer.data.accepted_limits) acceptedLimits = answer.data.accepted_limits;
         paint(answer.data.month);
+        if (answer.data.clock && window.ttClockReplace) window.ttClockReplace(answer.data.clock);
         return { ok: true };
       })
       .catch(() => ({
-        /* A network failure and a refusal are different things and have to read
-           differently: one is "fix what you typed", the other is "nothing was
-           written and it was not something you did". */
-        error: gettext("The change did not reach the server, so nothing was saved."),
+        error: gettext("The connection failed, so nothing was saved. Check the network and try again."),
       }));
   }
 
-  let announceTimer = null;
+  function savedToast(row) {
+    window.ttToast(interpolate(gettext("Saved: %s"), [row.dataset.short || row.dataset.day]));
+  }
 
-  /* The only thing on the page that says a save happened. With the button gone
-   * there is nothing else, and a page that writes silently is one people press
-   * twice. */
-  function announce(text, isError) {
-    if (!saveState) return;
-    saveState.textContent = text;
-    saveState.classList.toggle("is-error", Boolean(isError));
-    window.clearTimeout(announceTimer);
-    if (!isError && text) {
-      // Long enough to be read, short enough not to sit there claiming a save
-      // that has since been replaced by another one.
-      announceTimer = window.setTimeout(() => { saveState.textContent = ""; }, 4000);
+  function failedToast(row, message) {
+    window.ttToast(interpolate(gettext("%(day)s not saved: %(why)s"),
+      { day: row.dataset.short || row.dataset.day, why: message }, true), { error: true });
+  }
+
+  /* A button while its request is under way: disabled, and saying so. */
+  function busy(button, on) {
+    if (!button) return;
+    if (on) {
+      button.dataset.idle = button.innerHTML;
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.setAttribute("aria-busy", "true");
+    } else {
+      button.disabled = false;
+      button.classList.remove("is-busy");
+      button.removeAttribute("aria-busy");
+      if (button.dataset.idle !== undefined) {
+        button.innerHTML = button.dataset.idle;
+        delete button.dataset.idle;
+      }
     }
   }
 
   /* ---- repainting ------------------------------------------------------ */
 
-  function dash(node) {
-    node.textContent = "";
-    const empty = document.createElement("span");
-    empty.className = "hint";
-    empty.textContent = "—";
-    node.appendChild(empty);
-  }
-
-  function saldoInto(node, text, minutes) {
-    node.textContent = "";
-    const span = document.createElement("span");
-    span.className = "saldo";
-    span.classList.toggle("saldo--short", minutes < 0);
-    span.classList.toggle("saldo--over", minutes > 0);
-    span.textContent = text;
-    node.appendChild(span);
-  }
-
-  function pill(text) {
-    const span = document.createElement("span");
-    span.className = "pill pill--attention pill--small";
-    span.textContent = text;
-    return span;
-  }
-
-  function paintBookings(row, bookings) {
-    const cell = row.querySelector("[data-bookings]");
-    cell.dataset.bookings = bookings
-      .map((booking) => booking.kind + " " + booking.time)
-      .join(",");
-
-    const display = row.querySelector("[data-bookings-display]");
-    display.textContent = "";
-    bookings.slice(0, SHOWN).forEach((booking) => {
-      const chip = document.createElement("span");
-      chip.className = "booking booking--" + booking.kind;
-      chip.textContent = booking.time;
-      display.appendChild(chip);
-    });
-    if (bookings.length > SHOWN) {
-      const more = document.createElement("span");
-      more.className = "booking-more";
-      more.textContent = "+" + (bookings.length - SHOWN);
-      display.appendChild(more);
-    }
-
-    /* An emptied cell has to go back to looking fillable, and a filled one has
-       to stop — this is the whole of what the word "add" used to do, and it is
-       the half that a repaint gets wrong if it is forgotten: clearing a day
-       would leave a blank cell with nothing to say it could be typed in. */
-    const opener = row.querySelector("[data-bookings-open]");
-    if (opener) opener.classList.toggle("is-empty", bookings.length === 0);
-
-    /* The roster's offer goes the moment there is something to compare it
-       against. Leaving it beside real bookings would be the page suggesting
-       times somebody has already answered. */
-    const suggestion = row.querySelector("[data-suggestion]");
-    if (suggestion) suggestion.hidden = bookings.length > 0;
+  function setSaldo(node, text, minutes) {
+    if (!node) return;
+    node.textContent = text;
+    node.classList.toggle("saldo--short", minutes < 0);
+    node.classList.toggle("saldo--over", minutes > 0);
   }
 
   function paintRow(row, data) {
-    paintBookings(row, data.bookings);
+    const cells = data.cells;
+    const timesCell = row.querySelector("[data-bookings]");
+    timesCell.dataset.bookings = data.bookings.map((b) => b.kind + " " + b.time).join(",");
+    row.querySelector("[data-times]").innerHTML = cells.times;
+    row.querySelector("[data-times-extra]").innerHTML = cells.extra;
 
-    const breakOut = row.querySelector("[data-break-display]");
-    if (data.break_display === null) dash(breakOut);
-    else breakOut.textContent = data.break_display;
-    breakOut.classList.toggle("is-override", data.break_is_override);
     const breakCell = row.querySelector("[data-break]");
     breakCell.dataset.break = data.break_is_override ? String(data.break_minutes) : "";
     breakCell.dataset.breakReason = data.break_reason || "";
     breakCell.dataset.required = data.required_break || "";
-    if (data.break_is_override) {
-      breakOut.title = interpolate(
-        gettext("Entered by hand. The rules would give %s."), [data.required_break || ""],
-      ) + (data.break_reason ? " — " + data.break_reason : "");
-    } else {
-      breakOut.removeAttribute("title");
-    }
-    /* A day that has just gained its first booking now has a break to change,
-       and one that has just been cleared no longer does. */
-    const breakOpener = row.querySelector("[data-break-open]");
-    if (breakOpener && !row.classList.contains("no-hours")) {
-      breakOpener.disabled = data.bookings.length === 0;
-    }
+    breakCell.dataset.breakNow = data.break_display || "";
+    breakCell.innerHTML = cells.break;
 
-    const cell = correctionCellOf(row);
-    cell.dataset.correction = data.correction_minutes ? String(data.correction_minutes) : "";
-    cell.dataset.reason = data.correction_reason || "";
-    const correctionOut = row.querySelector("[data-correction-display]");
-    if (data.correction_minutes) {
-      correctionOut.textContent = data.correction;
-      correctionOut.title = data.correction_reason;
-    } else {
-      dash(correctionOut);
-      correctionOut.removeAttribute("title");
-    }
-    /* Same as the bookings cell: a correction that has just been removed has to
-       go back to looking like a cell somebody can type in. */
-    const correctionOpener = row.querySelector("[data-correction-open]");
-    if (correctionOpener) {
-      correctionOpener.classList.toggle("is-empty", !data.correction_minutes);
-    }
+    const correctionCell = row.querySelector("[data-correction]");
+    correctionCell.dataset.correction = data.correction_minutes ? String(data.correction_minutes) : "";
+    correctionCell.dataset.reason = data.correction_reason || "";
+    correctionCell.innerHTML = cells.correction;
 
+    /* §3 and §5 for every row, not only the edited one: a day's hours decide
+       the next day's rest period. */
     const actual = row.querySelector("[data-actual]");
-    if (data.counted === null) {
-      dash(actual);
-    } else {
-      /* What was worked and nothing else. A credited absence is not drawn
-         here any more: it lowers the Supposed column instead, which a save of
-         the bookings never changes, so there is nothing of it to repaint. */
-      actual.textContent = data.counted;
-    }
-    /* §3 and §5 ArbZG, repainted for **every** row and not only the edited one:
-       a day's hours decide the *next* day's rest period, so shortening Tuesday
-       settles a flag on Wednesday. The attributes live on the cell rather than
-       inside it precisely so the two lines above can rewrite its contents
-       without taking the flag with them; the glyph is put back the same way the
-       credited star is. The sentence comes from the server already written —
-       it names a duration, and a duration is formatted in one place. */
     actual.dataset.limit = data.limit_level;
+    // The sentence on the cell itself, so hovering the mark always says what
+    // is wrong; on the <td> because the contents are rewritten just below.
     if (data.limit_note) actual.title = data.limit_note;
     else actual.removeAttribute("title");
-    if (data.limit_level) {
-      const mark = document.createElement("span");
-      mark.className = "limit-mark";
-      mark.setAttribute("data-limit-mark", "");
-      mark.setAttribute("aria-label", gettext("Working time limit"));
-      mark.textContent = "!";
-      actual.appendChild(mark);
-    }
+    actual.innerHTML = cells.worked;
+    row.dataset.limitNote = data.limit_note || "";
 
-    const saldo = row.querySelector("[data-saldo-cell]");
-    if (data.saldo === null) dash(saldo);
-    else saldoInto(saldo, data.saldo, data.saldo_minutes);
+    row.querySelector("[data-saldo-cell]").innerHTML = cells.diff;
+    row.querySelector("[data-running-cell]").innerHTML = cells.balance;
+    row.classList.toggle("is-awaiting", Boolean(data.awaiting));
 
-    const running = row.querySelector("[data-running-cell]");
-    if (data.running === null) dash(running);
-    else saldoInto(running, data.running, data.running_minutes);
-
-    /* Never over what somebody is typing. A repaint set off by a *different*
-       row must not reach into the box the cursor is in and replace it with what
-       the server last stored. */
+    /* Never over what somebody is typing. */
     const note = row.querySelector("[data-note]");
     if (note && document.activeElement !== note) {
       note.value = data.note;
       note.dataset.saved = data.note;
     }
-
-    const live = row.querySelector("[data-status-live]");
-    live.textContent = "";
-    if (data.is_running) live.appendChild(pill(gettext("still running")));
-    if (data.differs_from_roster) {
-      const flag = pill(gettext("differs"));
-      flag.title = gettext("The hours entered are not the hours rostered.");
-      live.appendChild(flag);
-    }
-
-    /* Empty means *nothing at all in the cell*, not "no absence": a day that
-       has just grown a "differs" flag is no longer an empty cell, and leaving
-       the fillable tint behind a pill draws a box round something that is
-       already there. Counted from the pills rather than from the two fields
-       above, so a pill added to this cell next year is counted without anybody
-       having to remember this line. */
-    const status = row.querySelector("[data-status-cell]");
-    if (status) {
-      status.classList.toggle("is-empty", !status.querySelector(".pill"));
-    }
   }
 
   function paint(month) {
     month.rows.forEach((data) => {
-      const row = table.querySelector('[data-day="' + data.date + '"]');
+      const row = rowFor(data.date);
       if (row) paintRow(row, data);
     });
 
@@ -377,652 +250,661 @@
     set("[data-total-correction]", totals.correction);
     set("[data-total-counted]", totals.counted);
     set("[data-total-due]", totals.contracted);
+    ["[data-total-saldo]", "[data-total-saldo-foot]"].forEach((selector) =>
+      setSaldo(document.querySelector(selector), totals.difference, totals.difference_minutes));
+    ["[data-total-running]", "[data-total-running-foot]"].forEach((selector) =>
+      setSaldo(document.querySelector(selector), totals.balance, totals.balance_minutes));
 
-    const saldoTotal = document.querySelector("[data-total-saldo]");
-    saldoTotal.textContent = totals.difference;
-    saldoTotal.classList.toggle("saldo--short", totals.difference_minutes < 0);
-    saldoTotal.classList.toggle("saldo--over", totals.difference_minutes > 0);
+    const waiting = month.rows.filter((data) => data.awaiting).length;
+    set("[data-awaiting-count]", String(waiting));
+    const fact = document.querySelector("[data-awaiting-fact]");
+    if (fact) fact.hidden = waiting === 0;
 
-    const runningTotal = document.querySelector("[data-total-running]");
-    runningTotal.textContent = totals.balance;
-    runningTotal.classList.toggle("saldo--short", totals.balance_minutes < 0);
-    runningTotal.classList.toggle("saldo--over", totals.balance_minutes > 0);
-
-    /* The two working time counts under the table. Numbers only — the sentences
-       beside them are rendered by the template and shown or hidden from here,
-       which is what keeps them out of the JavaScript catalogue and reading as
-       prose rather than as fragments glued to a digit. */
-    const summary = document.querySelector("[data-limit-summary]");
-    if (summary && month.limits) {
-      set("[data-limit-breaches]", String(month.limits.breaches));
-      set("[data-limit-cautions]", String(month.limits.cautions));
-      const breachLine = document.querySelector("[data-limit-breach-line]");
-      const cautionLine = document.querySelector("[data-limit-caution-line]");
-      if (breachLine) breachLine.hidden = month.limits.breaches === 0;
-      if (cautionLine) cautionLine.hidden = month.limits.cautions === 0;
-      summary.hidden = month.limits.breaches === 0 && month.limits.cautions === 0;
-    }
+    paintLimits(month.rows);
   }
 
-  /* ---- the bookings pop-up --------------------------------------------- */
+  /* The list of flagged days above the table. The sentences come from the
+     server already written; this only arranges them, and leaves out the ones
+     already accepted.
 
-  const bookingsModal = document.querySelector("[data-bookings-modal]");
-  const correctionModal = document.querySelector("[data-correction-modal]");
-  if (!bookingsModal || !correctionModal) return;
+     **Accepting is kept on the server, per reader and per sentence**
+     (LimitAcceptance). The mark on the row stays; only the list item goes, so
+     the box stops taking the top of the month once somebody has read it. The
+     sentence is part of the key, so a day whose figure changes after a save
+     says something new and comes back. */
+  const limitSummary = document.querySelector("[data-limit-summary]");
+  let acceptedLimits = window.pageData("accepted-limits") || {};
 
-  const rowsHolder = bookingsModal.querySelector("[data-booking-rows]");
-  const bookingsError = bookingsModal.querySelector("[data-bookings-error]");
-  const bookingsTitle = bookingsModal.querySelector("[data-bookings-title]");
-  const rosterButton = bookingsModal.querySelector("[data-booking-roster]");
-  const grossOut = bookingsModal.querySelector("[data-summary-gross]");
-  const requiredOut = bookingsModal.querySelector("[data-summary-required]");
-  const netOut = bookingsModal.querySelector("[data-summary-net]");
+  function acceptLimits(items) {
+    if (!items.length) return;
+    const body = new URLSearchParams();
+    items.forEach((item) => body.append("date", item.dataset.limitDate));
+    fetch(limitSummary.dataset.acceptUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": window.csrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: body.toString(),
+      credentials: "same-origin",
+    })
+      .then((response) => response.json().then((data) => ({ response, data })))
+      .then((answer) => {
+        if (!answer.response.ok || !answer.data.ok) throw new Error("refused");
+        acceptedLimits = answer.data.accepted_limits || {};
+        showLimits();
+      })
+      .catch(() => {
+        window.ttToast(gettext("That could not be saved. Please try again."), { error: true });
+      });
+  }
 
-  let editing = null;
+  /* Hides what is accepted, the box when nothing is left, and offers Accept
+     all only when there is more than one. */
+  function showLimits() {
+    if (!limitSummary) return;
+    const items = Array.from(limitSummary.querySelectorAll("[data-limit-date]"));
+    items.forEach((item) => {
+      item.hidden = acceptedLimits[item.dataset.limitDate] === item.dataset.limitNote;
+    });
+    const open = items.filter((item) => !item.hidden);
+    limitSummary.hidden = open.length === 0;
+    const all = limitSummary.querySelector("[data-limit-accept-all]");
+    if (all) all.hidden = open.length < 2;
+  }
 
-  const bookingsController = window.modalController(bookingsModal, {
-    onClose: () => { editing = null; },
+  function paintLimits(data) {
+    const list = document.querySelector("[data-limit-list]");
+    if (!limitSummary || !list) return;
+    list.textContent = "";
+    data.filter((day) => day.limit_level).forEach((day) => {
+      const row = rowFor(day.date);
+      const item = document.createElement("li");
+      item.className = "limit-item limit-item--" + day.limit_level;
+      item.dataset.limitDate = day.date;
+      item.dataset.limitNote = day.limit_note;
+      const link = document.createElement("a");
+      link.href = "#day-" + day.date;
+      link.textContent = row ? row.dataset.short : day.date;
+      const text = document.createElement("span");
+      text.className = "limit-text";
+      text.textContent = day.limit_note;
+      const accept = document.createElement("button");
+      accept.type = "button";
+      accept.className = "button button--quiet button--small";
+      accept.dataset.limitAccept = "";
+      accept.textContent = gettext("Accept");
+      item.appendChild(link);
+      item.appendChild(document.createTextNode(" "));
+      item.appendChild(text);
+      item.appendChild(accept);
+      list.appendChild(item);
+    });
+    showLimits();
+  }
+
+  if (limitSummary) {
+    limitSummary.addEventListener("click", (event) => {
+      if (event.target.closest("[data-limit-accept-all]")) {
+        acceptLimits(Array.from(limitSummary.querySelectorAll("[data-limit-date]:not([hidden])")));
+        return;
+      }
+      const one = event.target.closest("[data-limit-accept]");
+      if (one) acceptLimits([one.closest("[data-limit-date]")]);
+    });
+    showLimits();
+  }
+
+  /* After a repaint the button that was pressed may have gone (Confirm becomes
+     the times). Keep the keyboard on the same row. */
+  function refocus(row) {
+    const target = row.querySelector("[data-times] button, [data-times] [tabindex]");
+    if (target) target.focus();
+  }
+
+  /* ---- Bestätigen: the rostered times, confirmed in one press ----------- *
+   *
+   * Posts to confirm_day, which copies the roster in and records that the day
+   * was confirmed as rostered, by whom and when (DayRecord.from_shifts). That
+   * record is evidence and is in the export's "confirmed on" column. */
+
+  table.addEventListener("click", (event) => {
+    const confirm = event.target.closest("[data-confirm-roster]");
+    if (!confirm) return;
+    const row = confirm.closest("tr[data-day]");
+    if (!row || !canEnter(row)) return;
+    busy(confirm, true);
+    post(table.dataset.confirmUrl.replace("0000-00-00", row.dataset.day), new URLSearchParams()).then((result) => {
+      if (result.error) {
+        busy(confirm, false);
+        failedToast(row, result.error);
+        confirm.focus();
+        return;
+      }
+      window.ttToast(interpolate(gettext("Confirmed: %s"), [row.dataset.short || row.dataset.day]));
+      refocus(row);
+    });
   });
 
-  /* One line of the pop-up: a time, and which of the two it is.
-   *
-   * A pair of buttons rather than a select, because the whole gesture is meant
-   * to take one keystroke and a select costs two. They are labelled in words —
-   * "Coming"/"Going" — and not by an arrow: an arrow is a picture whose meaning
-   * has to be learnt, and this is a page somebody uses on their first morning. */
-  function addLine(booking) {
-    const line = document.createElement("div");
-    line.className = "booking-row";
-    line.setAttribute("data-booking-row", "");
+  /* ---- the day editor -------------------------------------------------- */
 
-    const time = document.createElement("input");
-    time.type = "text";
-    time.className = "booking-time";
-    time.autocomplete = "off";
-    time.spellcheck = false;
-    time.placeholder = "08:30";
-    time.setAttribute("data-time-input", "clock");
-    time.setAttribute("data-booking-time", "");
-    time.setAttribute("aria-label", gettext("Time"));
-    time.value = booking ? booking.time : "";
-    line.appendChild(time);
+  const modal = document.querySelector("[data-day-modal]");
+  if (modal) setUpEditor(modal);
 
-    const group = document.createElement("div");
-    group.className = "booking-kinds";
-    group.setAttribute("role", "group");
-    [COMING, GOING].forEach((kind) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "booking-kind";
-      button.setAttribute("data-booking-kind", kind);
-      button.textContent = LABEL[kind];
-      button.setAttribute("aria-pressed", String(booking ? booking.kind === kind : false));
-      group.appendChild(button);
+  function setUpEditor(dialog) {
+    const form = dialog.querySelector("[data-day-form]");
+    const title = dialog.querySelector("[data-day-title]");
+    const errorBox = dialog.querySelector("[data-day-error]");
+    const errorText = dialog.querySelector("[data-day-error-text]");
+    const rosterBox = dialog.querySelector("[data-day-roster]");
+    const rosterTimes = dialog.querySelector("[data-day-roster-times]");
+    const pairRows = dialog.querySelector("[data-pair-rows]");
+    const timesError = dialog.querySelector("[data-times-error]");
+    const sum = dialog.querySelector("[data-day-sum]");
+    const breakSection = dialog.querySelector("[data-break-section]");
+    const breakAuto = dialog.querySelector("[data-break-auto]");
+    const breakFields = dialog.querySelector("[data-break-fields]");
+    const breakAmount = dialog.querySelector("[data-break-amount]");
+    const breakWhy = dialog.querySelector("[data-break-why]");
+    const breakError = dialog.querySelector("[data-break-error]");
+    const correctionAdd = dialog.querySelector("[data-correction-add]");
+    const correctionFields = dialog.querySelector("[data-correction-fields]");
+    const correctionAmount = dialog.querySelector("[data-correction-amount]");
+    const correctionWhy = dialog.querySelector("[data-correction-why]");
+    const correctionError = dialog.querySelector("[data-correction-error]");
+    const noteBox = dialog.querySelector("[data-day-note]");
+    const saveButton = dialog.querySelector("[data-day-save]");
+    const nextButton = dialog.querySelector("[data-day-save-next]");
+
+    let editing = null;      // the row
+    let startState = "";     // what the form said when it opened
+    let wasManual = false;   // the break was typed over the rules when it opened
+    let openedBreak = null;  // its minutes and reason then, so an untouched one is not posted
+    let openedWhy = "";
+    let saving = false;
+
+    const controller = window.modalController(dialog, {
+      backdropCloses: false,
+      beforeClose: () => {
+        if (saving || !editing || snapshot() === startState) return true;
+        window.appConfirm({
+          title: gettext("Discard your changes?"),
+          body: gettext("What you entered for this day has not been saved."),
+          accept: gettext("Discard"),
+          danger: true,
+        }).then((yes) => { if (yes) controller.close(); });
+        return false;
+      },
+      onClose: () => { editing = null; },
     });
-    line.appendChild(group);
 
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "booking-remove";
-    remove.setAttribute("data-booking-remove", "");
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", gettext("Remove this booking"));
-    line.appendChild(remove);
+    /* -- the pair lines -- */
 
-    rowsHolder.appendChild(line);
-    return line;
-  }
+    function pairLine(pair) {
+      const line = document.createElement("div");
+      line.className = "pair-row";
+      line.setAttribute("data-pair-row", "");
+      [["start", "data-pair-in"], ["end", "data-pair-out"]].forEach((spec) => {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "input input--time";
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.inputMode = "decimal";
+        input.setAttribute("data-time-input", "clock");
+        input.setAttribute(spec[1], "");
+        input.value = pair ? pair[spec[0]] || "" : "";
+        line.appendChild(input);
+        if (spec[0] === "start") {
+          const arrow = window.ttIcon("arrow-right");
+          arrow.classList.add("pair-arrow");
+          line.appendChild(arrow);
+        }
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "icon-button icon-button--quiet";
+      remove.setAttribute("data-pair-remove", "");
+      remove.appendChild(window.ttIcon("x"));
+      line.appendChild(remove);
+      pairRows.appendChild(line);
+      label();
+      return line;
+    }
 
-  function lineKind(line) {
-    const pressed = line.querySelector("[data-booking-kind][aria-pressed='true']");
-    return pressed ? pressed.dataset.bookingKind : "";
-  }
+    /* Every box is named for its line, so "In, line 2" is announced rather
+       than a column of identical "In"s. */
+    function label() {
+      pairRows.querySelectorAll("[data-pair-row]").forEach((line, index) => {
+        const n = String(index + 1);
+        line.querySelector("[data-pair-in]").setAttribute("aria-label", interpolate(gettext("In, line %s"), [n]));
+        line.querySelector("[data-pair-out]").setAttribute("aria-label", interpolate(gettext("Out, line %s"), [n]));
+        line.querySelector("[data-pair-remove]").setAttribute("aria-label", interpolate(gettext("Remove line %s"), [n]));
+      });
+    }
 
-  function setKind(line, kind) {
-    line.querySelectorAll("[data-booking-kind]").forEach((button) => {
-      button.setAttribute("aria-pressed", String(button.dataset.bookingKind === kind));
-    });
-  }
+    function readPairs() {
+      return Array.from(pairRows.querySelectorAll("[data-pair-row]"))
+        .map((line) => ({
+          line: line,
+          start: line.querySelector("[data-pair-in]").value.trim(),
+          end: line.querySelector("[data-pair-out]").value.trim(),
+        }))
+        .filter((pair) => pair.start || pair.end);
+    }
 
-  /* What the pop-up currently says, blank lines dropped.
-   *
-   * A line with a time and no direction is *not* dropped: it is the one thing
-   * somebody can leave half-done, and silently discarding it would lose a
-   * booking they can see on the screen. It comes back with an empty kind and is
-   * refused by name below. */
-  function readModal() {
-    const rows = [];
-    rowsHolder.querySelectorAll("[data-booking-row]").forEach((line) => {
-      const time = line.querySelector("[data-booking-time]").value.trim();
-      const kind = lineKind(line);
-      if (!time && !kind) return;
-      rows.push({ time: time, kind: kind });
-    });
-    return rows;
-  }
+    /* The server's refusals (apps/timesheets/bookings.py), said here first and
+       next to the line, because before saving is when a fix is cheap. The
+       server's are the ones that bind. Returns {message, input} or null. */
+    function problem(pairs) {
+      for (let i = 0; i < pairs.length; i += 1) {
+        const pair = pairs[i];
+        const n = String(i + 1);
+        const inBox = pair.line.querySelector("[data-pair-in]");
+        const outBox = pair.line.querySelector("[data-pair-out]");
+        if (!pair.start) {
+          return { message: interpolate(gettext("Line %s has an Out time but no In time."), [n]), input: inBox };
+        }
+        if (H.parse(pair.start, true) === null || H.parse(pair.start, true) > DAY) {
+          return { message: interpolate(gettext("“%s” is not a time. Try 8:30, 830 or 8,5."), [pair.start]), input: inBox };
+        }
+        if (pair.end && (H.parse(pair.end, true) === null || H.parse(pair.end, true) > DAY)) {
+          return { message: interpolate(gettext("“%s” is not a time. Try 8:30, 830 or 8,5."), [pair.end]), input: outBox };
+        }
+        if (!pair.end && i < pairs.length - 1) {
+          return { message: interpolate(gettext("Line %s has no Out time. Only the last line can be left open, for a shift that is still running."), [n]), input: outBox };
+        }
+        if (pair.end && H.parse(pair.start, true) % DAY === H.parse(pair.end, true) % DAY) {
+          return { message: interpolate(gettext("In and Out on line %s are the same time."), [n]), input: outBox };
+        }
+      }
+      if (overlaps(pairs)) {
+        return { message: gettext("Two of the times overlap, so that time would count twice. Change one of them."), input: null };
+      }
+      return null;
+    }
 
-  /* Fold a booking list into `{gross, taken}`, or null when it does not pair.
-   *
-   * `gross` is the time at work — the stretches, with the gaps between them
-   * excluded. `taken` is those gaps: the break the person demonstrably took by
-   * clocking out and back in, which is what stops the rules deducting the
-   * statutory thirty on top of a thirty they had already taken.
-   *
-   * Null when the list does not pair. A day that cannot be read has no total,
-   * and showing 0:00 for one would be a confident wrong answer where a blank is
-   * the honest one.
-   *
-   * A trailing coming with no going contributes nothing, which is the answer
-   * WorkSegment.minutes gives on the server and for the same reason: a figure
-   * that changes on every refresh is not one anybody can sign off. */
-  function totalsOf(bookings) {
-    const blocks = [];
-    const gaps = [];
-    let openAt = null;
-    let lastEnd = null;
-    for (let i = 0; i < bookings.length; i += 1) {
-      const minutes = hours.parse(bookings[i].time, true);
-      if (minutes === null) return null;
-      if (bookings[i].kind === COMING) {
-        if (openAt !== null) return null;
+    /* The same timeline the server uses: an Out at or before its In is the
+       next morning, and an open line runs on. */
+    function overlaps(pairs) {
+      const spans = pairs.map((pair) => {
+        const from = H.parse(pair.start, true);
+        if (!pair.end) return [from, null];
+        let to = H.parse(pair.end, true);
+        if (to <= from) to += DAY;
+        return [from, to];
+      }).sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < spans.length - 1; i += 1) {
+        if (spans[i][1] === null || spans[i + 1][0] < spans[i][1]) return true;
+      }
+      return false;
+    }
+
+    /* Stretches and the gaps between them, in the order entered (a night
+       shift's second stretch is earlier on the clock than its first). Open
+       lines count nothing, as on the server. */
+    function shape(pairs) {
+      const blocks = [];
+      const gaps = [];
+      let lastEnd = null;
+      pairs.forEach((pair) => {
+        const from = H.parse(pair.start, true);
         if (lastEnd !== null) {
-          // A gap that comes out negative crossed midnight, the same rule the
-          // stretches themselves follow.
-          let gap = minutes - lastEnd;
-          if (gap < 0) gap += 24 * 60;
+          let gap = from - lastEnd;
+          if (gap < 0) gap += DAY;
           gaps.push(gap);
         }
-        openAt = minutes;
-        continue;
-      }
-      if (openAt === null) return null;
-      blocks.push(
-        minutes <= openAt ? minutes + 24 * 60 - openAt : minutes - openAt,
-      );
-      lastEnd = minutes;
-      openAt = null;
+        if (!pair.end) { lastEnd = null; return; }
+        const to = H.parse(pair.end, true);
+        blocks.push(to <= from ? to + DAY - from : to - from);
+        lastEnd = to;
+      });
+      return { blocks: blocks, gaps: gaps, gross: blocks.reduce((a, b) => a + b, 0) };
     }
-    return {
-      blocks: blocks,
-      gaps: gaps,
-      gross: blocks.reduce((sum, block) => sum + block, 0),
-    };
-  }
 
-  /* The same refusals as apps/timesheets/bookings.py, said here first.
-   *
-   * Not instead of the server's — the server's is the one that binds, and this
-   * one exists because "before saving" is the only time a fix is cheap. */
-  function problem(rows) {
-    let openAt = null;
-    for (let i = 0; i < rows.length; i += 1) {
-      const row = rows[i];
-      if (!row.kind) {
-        return gettext("Every booking has to say whether it is a coming or a going.");
-      }
-      if (!row.time) {
-        return gettext("There is a booking with no time on it.");
-      }
-      const minutes = hours.parse(row.time, true);
-      if (minutes === null) {
-        return gettext("That is not a time this app can read. Try 8:30, 8,5 or 830.");
-      }
-      if (row.kind === COMING) {
-        if (openAt !== null) {
-          return gettext("There are two comings in a row with no going between them.");
+    /* Bare digits are minutes in a break or correction box: nobody means 30
+       hours by typing 30 there. Anything with a separator is a duration. The
+       sign is kept for a correction. SignedMinutesField reads it the same way
+       on the server. */
+    function parseLength(raw, signed) {
+      let text = String(raw || "").trim();
+      if (!text) return 0;
+      let sign = 1;
+      if (/^[-−–]/.test(text)) { sign = -1; text = text.slice(1).trim(); }
+      else if (text.charAt(0) === "+") text = text.slice(1).trim();
+      if (!text) return null;
+      const minutes = /^\d{1,4}$/.test(text) ? parseInt(text, 10) : H.parse(text, false);
+      if (minutes === null) return null;
+      if (sign < 0 && !signed) return null;
+      return sign * minutes;
+    }
+
+    function asLength(minutes, signed) {
+      if (!minutes) return "";
+      const text = H.hhmm(Math.abs(minutes));
+      return minutes < 0 ? "-" + text : (signed ? "+" + text : text);
+    }
+
+    /* What the day comes to, while typing. It does not complain: a half-typed
+       time is not a wrong one. The complaint comes on Save. */
+    function refresh() {
+      const pairs = readPairs();
+      const ok = pairs.length && !problem(pairs);
+      const s = ok ? shape(pairs) : null;
+      const required = s ? H.requiredBreak(s.blocks, s.gaps, rules) : 0;
+      breakSection.hidden = !(s && s.gross);
+      dialog.querySelectorAll("[data-break-rule], [data-break-rule-again]").forEach((node) => {
+        node.textContent = H.hhmm(required);
+      });
+      if (!s || !s.gross) { sum.hidden = true; return; }
+      const manual = !breakFields.hidden;
+      const typed = parseLength(breakAmount.value, false);
+      const breakTaken = manual && typed !== null ? typed : required;
+      const correction = !correctionFields.hidden ? parseLength(correctionAmount.value, true) : 0;
+      sum.hidden = false;
+      dialog.querySelector("[data-sum-gross]").textContent = H.hhmm(s.gross);
+      /* The time off between two lines is a break already taken (gaps of 15
+         minutes or more, as on the server). Said, so a deduction of nought on a
+         day with a lunch hour does not look like a missing break. */
+      const between = s.gaps.reduce((total, gap) => total + (gap >= 15 ? gap : 0), 0);
+      dialog.querySelector("[data-sum-gap-row]").hidden = !between;
+      dialog.querySelector("[data-sum-gap]").textContent = H.hhmm(between);
+      dialog.querySelector("[data-sum-break]").textContent = H.hhmm(breakTaken);
+      const correctionRow = dialog.querySelector("[data-sum-correction-row]");
+      correctionRow.hidden = !correction;
+      dialog.querySelector("[data-sum-correction]").textContent = correction ? asLength(correction, true) : "";
+      dialog.querySelector("[data-sum-net]").textContent =
+        H.hhmm(Math.max(0, s.gross - breakTaken) + (correction || 0));
+    }
+
+    function setManualBreak(on, focus) {
+      breakAuto.hidden = on;
+      breakFields.hidden = !on;
+      if (on && !breakAmount.value) breakAmount.value = dialog.querySelector("[data-break-rule]").textContent;
+      if (!on) { breakAmount.value = ""; breakWhy.value = ""; }
+      breakError.textContent = "";
+      refresh();
+      if (focus) (on ? breakAmount : dialog.querySelector("[data-break-manual]")).focus();
+    }
+
+    function setCorrection(on, focus) {
+      correctionAdd.hidden = on;
+      correctionFields.hidden = !on;
+      if (!on) { correctionAmount.value = ""; correctionWhy.value = ""; }
+      correctionError.textContent = "";
+      refresh();
+      if (focus) (on ? correctionAmount : correctionAdd).focus();
+    }
+
+    function snapshot() {
+      return JSON.stringify([
+        readPairs().map((p) => [p.start, p.end]),
+        breakFields.hidden, breakAmount.value, breakWhy.value,
+        correctionFields.hidden, correctionAmount.value, correctionWhy.value, noteBox.value,
+      ]);
+    }
+
+    function clearErrors() {
+      errorBox.hidden = true;
+      [timesError, breakError, correctionError].forEach((node) => { node.textContent = ""; });
+      dialog.querySelectorAll("[aria-invalid]").forEach((node) => node.removeAttribute("aria-invalid"));
+    }
+
+    /* prefill: opened from Change beside the rostered times, so the editor
+       starts from the roster rather than from nothing. Only on a day with no
+       times yet; the snapshot is taken afterwards, so closing it untouched
+       asks nothing and saves nothing. */
+    function open(row, focusOn, prefill) {
+      editing = row;
+      title.textContent = row.dataset.label || row.dataset.day;
+      clearErrors();
+
+      const planned = roster(row);
+      rosterBox.hidden = planned.length === 0;
+      rosterTimes.textContent = planned.map((pair) =>
+        interpolate(gettext("%(start)s to %(end)s"), { start: pair.start, end: pair.end }, true)).join(", ");
+
+      pairRows.textContent = "";
+      const existing = toPairs(readBookings(row));
+      existing.forEach(pairLine);
+      if (!existing.length && prefill && planned.length) planned.forEach(pairLine);
+      else if (!existing.length) pairLine(null);
+
+      const breakCell = row.querySelector("[data-break]");
+      wasManual = Boolean(breakCell.dataset.break);
+      breakAmount.value = wasManual ? H.hhmm(parseInt(breakCell.dataset.break, 10)) : "";
+      breakWhy.value = breakCell.dataset.breakReason || "";
+      openedBreak = wasManual ? parseInt(breakCell.dataset.break, 10) : null;
+      openedWhy = breakWhy.value;
+      breakAuto.hidden = wasManual;
+      breakFields.hidden = !wasManual;
+
+      const correctionCell = row.querySelector("[data-correction]");
+      const correction = parseInt(correctionCell.dataset.correction || "0", 10);
+      correctionAmount.value = asLength(correction, true);
+      correctionWhy.value = correctionCell.dataset.reason || "";
+      correctionAdd.hidden = Boolean(correction);
+      correctionFields.hidden = !correction;
+
+      noteBox.value = row.querySelector("[data-note]").value;
+      nextButton.hidden = !nextRow(row);
+      refresh();
+      startState = snapshot();
+
+      controller.open();
+      let target = pairRows.querySelector("[data-pair-in]");
+      if (focusOn === "break") target = wasManual ? breakAmount : dialog.querySelector("[data-break-manual]");
+      if (focusOn === "correction") target = correctionFields.hidden ? correctionAdd : correctionAmount;
+      if (target && !target.closest("[hidden]")) target.focus();
+    }
+
+    /* The next day that can take hours and is worth answering: a working day,
+       or one with a roster or times on it. Weekends nobody works are skipped. */
+    function nextRow(row) {
+      const all = rows();
+      for (let i = all.indexOf(row) + 1; i < all.length; i += 1) {
+        const candidate = all[i];
+        if (!canEnter(candidate)) continue;
+        if (!candidate.classList.contains("is-off") || candidate.dataset.roster || readBookings(candidate).length) {
+          return candidate;
         }
-        openAt = minutes;
-        continue;
       }
-      if (openAt === null) {
-        return gettext("There is a going with no coming before it. A day starts with a coming.");
+      return null;
+    }
+
+    function fail(message, input, box) {
+      if (box) box.textContent = message;
+      else { errorText.textContent = message; errorBox.hidden = false; }
+      if (input) {
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
       }
-      if (minutes === openAt) {
-        return gettext("A coming and a going at the same moment is a stretch with no length.");
+    }
+
+    function submit(andNext) {
+      if (saving || !editing) return;
+      clearErrors();
+      const pairs = readPairs();
+      const trouble = problem(pairs);
+      if (trouble) { fail(trouble.message, trouble.input, timesError); return; }
+
+      const changes = {
+        bookings: fromPairs(pairs.map((pair) => ({
+          start: H.clockOfDay(H.parse(pair.start, true)),
+          end: pair.end ? H.clockOfDay(H.parse(pair.end, true)) : "",
+        }))),
+        note: noteBox.value.trim(),
+      };
+
+      if (!breakFields.hidden && pairs.length) {
+        const minutes = parseLength(breakAmount.value, false);
+        if (minutes === null || !breakAmount.value.trim()) {
+          fail(gettext("The break is not a length. Try 45 or 0:45."), breakAmount, breakError); return;
+        }
+        /* A typed break left as it opened is not posted: an absent break is
+           "unchanged" to save_day, so an override from before reasons were
+           asked for stays saveable when only the times or the note change. */
+        const untouched = wasManual && minutes === openedBreak && breakWhy.value === openedWhy;
+        if (!untouched) {
+          if (!breakWhy.value.trim()) {
+            fail(gettext("Enter a reason for the break you typed."), breakWhy, breakError); return;
+          }
+          changes.breakMinutes = String(minutes);
+          changes.breakWhy = breakWhy.value.trim();
+        }
+      } else if (wasManual) {
+        changes.breakMinutes = "";
+        changes.breakWhy = "";
       }
-      openAt = null;
-    }
-    return "";
-  }
 
-  /* Redraw the summary. **It does not complain.**
-   *
-   * A half-typed day is not a wrong day: entering 09:30 as a coming means
-   * passing through a moment where the line has a time and no direction, and
-   * telling somebody off for that while their finger is still on the keyboard
-   * is the app shouting at them for typing. The refusals live in `problem` and
-   * are shown when somebody tries to *leave* with them — see the accept
-   * handler, which is also where the server would refuse.
-   *
-   * The complaint is still computed here, because a day that does not pair has
-   * no total either, and "—" is the honest answer where a confident 0:00 is
-   * not. */
-  function refreshModal() {
-    const rows = readModal();
-    const complaint = problem(rows);
-
-    const totals = complaint ? null : totalsOf(rows);
-    if (totals === null) {
-      grossOut.textContent = "—";
-      requiredOut.textContent = "—";
-      netOut.textContent = "—";
-      return;
-    }
-    const required = hours.requiredBreak(totals.blocks, totals.gaps, rules);
-    grossOut.textContent = totals.gross ? hours.hhmm(totals.gross) : "—";
-    requiredOut.textContent = totals.gross ? hours.hhmm(required) : "—";
-    netOut.textContent = totals.gross
-      ? hours.hhmm(Math.max(0, totals.gross - required)) : "—";
-  }
-
-  function openBookings(row) {
-    editing = row;
-    bookingsTitle.textContent = row.dataset.label || "";
-    rowsHolder.textContent = "";
-    const existing = readBookings(row);
-    existing.forEach(addLine);
-    /* An empty day opens with one line already there and the cursor in it. A
-       pop-up that opens empty asks somebody to press "Another booking" before
-       they can do the thing they opened it for. */
-    if (!existing.length) addLine(null);
-
-    rosterButton.hidden = suggested(row).length === 0;
-    bookingsError.hidden = true;
-    refreshModal();
-    bookingsController.open();
-    const first = rowsHolder.querySelector("[data-booking-time]");
-    if (first) first.focus();
-  }
-
-  rowsHolder.addEventListener("click", (event) => {
-    const kindButton = event.target.closest("[data-booking-kind]");
-    if (kindButton) {
-      setKind(kindButton.closest("[data-booking-row]"), kindButton.dataset.bookingKind);
-      bookingsError.hidden = true;
-      refreshModal();
-      return;
-    }
-    const removeButton = event.target.closest("[data-booking-remove]");
-    if (removeButton) {
-      removeButton.closest("[data-booking-row]").remove();
-      bookingsError.hidden = true;
-      refreshModal();
-    }
-  });
-
-  /* The keyboard half of the gesture: type a time, press the first letter of
-   * either word, and the line is entered and the next one is waiting.
-   *
-   * Enter does the same without choosing a direction — it takes whichever one
-   * the line does not have yet, which for an empty list is a coming and after a
-   * coming is a going. That is the ordinary rhythm of a day, so the common case
-   * needs no letter at all. */
-  rowsHolder.addEventListener("keydown", (event) => {
-    const input = event.target.closest("[data-booking-time]");
-    if (!input) return;
-    const line = input.closest("[data-booking-row]");
-
-    const letter = KEY[event.key.toLowerCase()];
-    if (letter && input.value.trim()) {
-      event.preventDefault();
-      setKind(line, letter);
-      advance(line);
-      return;
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      if (!input.value.trim()) return;
-      if (!lineKind(line)) setKind(line, nextKind(line));
-      advance(line);
-    }
-  });
-
-  function nextKind(line) {
-    let kind = COMING;
-    const all = Array.from(rowsHolder.querySelectorAll("[data-booking-row]"));
-    for (let i = 0; i < all.length && all[i] !== line; i += 1) {
-      if (lineKind(all[i]) === COMING) kind = GOING;
-      else if (lineKind(all[i]) === GOING) kind = COMING;
-    }
-    return kind;
-  }
-
-  function advance(line) {
-    refreshModal();
-    let next = line.nextElementSibling;
-    if (!next) next = addLine(null);
-    const box = next.querySelector("[data-booking-time]");
-    if (box) box.focus();
-  }
-
-  bookingsModal.querySelector("[data-booking-add]").addEventListener("click", () => {
-    const line = addLine(null);
-    line.querySelector("[data-booking-time]").focus();
-  });
-
-  rosterButton.addEventListener("click", () => {
-    if (!editing) return;
-    rowsHolder.textContent = "";
-    suggested(editing).forEach(addLine);
-    refreshModal();
-  });
-
-  bookingsModal.addEventListener("input", () => {
-    // A complaint goes as soon as somebody starts fixing it. One left on the
-    // screen while the correction is being typed reads as the app not noticing.
-    bookingsError.hidden = true;
-    refreshModal();
-  });
-  bookingsModal.addEventListener("focusout", () => window.setTimeout(refreshModal, 0));
-
-  function takeBookings(row, bookings) {
-    return save(row, { bookings: bookings });
-  }
-
-  function finish(controller, errorBox) {
-    return (result) => {
-      if (result.error) {
-        // Kept inside the pop-up, which stays open: the values that caused the
-        // refusal are still on the screen there, and that is the only place the
-        // message is any use.
-        errorBox.textContent = result.error;
-        errorBox.hidden = false;
-        return;
+      const correction = correctionFields.hidden ? 0 : parseLength(correctionAmount.value, true);
+      if (correction === null) {
+        fail(gettext("The correction is not a length. Try 0:30 or -0:15."), correctionAmount, correctionError); return;
       }
-      announce(gettext("Saved."));
-      controller.close();
-    };
-  }
+      if (correction && !correctionWhy.value.trim()) {
+        fail(gettext("Enter a reason for the correction."), correctionWhy, correctionError); return;
+      }
+      changes.correction = correction ? String(correction) : "";
+      changes.why = correction ? correctionWhy.value.trim() : "";
 
-  bookingsModal.querySelector("[data-bookings-accept]").addEventListener("click", () => {
-    const rows = readModal();
-    const complaint = problem(rows);
-    if (complaint) {
-      bookingsError.textContent = complaint;
-      bookingsError.hidden = false;
-      return;
+      const row = editing;
+      const pressed = andNext ? nextButton : saveButton;
+      saving = true;
+      busy(pressed, true);
+      pressed.textContent = gettext("Saving");
+      save(row, changes).then((result) => {
+        saving = false;
+        busy(pressed, false);
+        if (result.error) {
+          // Closed while the save was on its way: the editor is gone, so the
+          // refusal is said where every other failure is.
+          if (editing !== row) { failedToast(row, result.error); return; }
+          // Kept inside the editor, which stays open with what was typed.
+          fail(result.error, null, null);
+          errorBox.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        savedToast(row);
+        const next = andNext ? nextRow(row) : null;
+        editing = null;
+        controller.close();
+        if (next) {
+          next.scrollIntoView({ block: "nearest" });
+          open(next);
+        } else {
+          refocus(row);
+        }
+      });
     }
-    /* Normalised on the way out, so what is stored is what the cell will show —
-       "830" becomes 08:30 here rather than being interpreted somewhere nobody
-       can see the interpretation. */
-    const bookings = rows.map((row) => ({
-      kind: row.kind,
-      time: hours.clockOfDay(hours.parse(row.time, true)),
-    }));
-    takeBookings(editing, bookings).then(finish(bookingsController, bookingsError));
-  });
 
-  bookingsModal.querySelector("[data-bookings-clear]").addEventListener("click", () => {
-    takeBookings(editing, []).then(finish(bookingsController, bookingsError));
-  });
+    form.addEventListener("submit", (event) => { event.preventDefault(); submit(false); });
+    nextButton.addEventListener("click", () => submit(true));
+    dialog.querySelectorAll("[data-day-cancel]").forEach((button) =>
+      button.addEventListener("click", () => controller.requestClose()));
 
-  bookingsModal.querySelector("[data-bookings-cancel]").addEventListener("click", () =>
-    bookingsController.close());
-
-  /* ---- the correction pop-up ------------------------------------------- */
-
-  const correctionController = window.modalController(correctionModal);
-  const correctionTitle = correctionModal.querySelector("[data-correction-title]");
-  const amountBox = correctionModal.querySelector("[data-correction-amount]");
-  const whyBox = correctionModal.querySelector("[data-correction-why]");
-  const correctionError = correctionModal.querySelector("[data-correction-error]");
-  let correcting = null;
-
-  /* Bare digits are minutes here, which is the one place besides the break box
-   * where they are not hours — the label says minutes and nobody has ever meant
-   * thirty hours by typing 30 into a box marked "correction". Anything with a
-   * separator is read as a duration, so 0:30 works too. The sign is kept,
-   * because taking time off a day is the correction that matters most and the
-   * alternative is a doctored booking. SignedMinutesField reads it the same way
-   * on the server. */
-  function parseCorrection(raw) {
-    let text = String(raw || "").trim();
-    if (!text) return 0;
-    let sign = 1;
-    if (text.charAt(0) === "-" || text.charAt(0) === "−" || text.charAt(0) === "–") {
-      sign = -1;
-      text = text.slice(1).trim();
-    } else if (text.charAt(0) === "+") {
-      text = text.slice(1).trim();
-    }
-    if (!text) return null;
-    const minutes = /^\d{1,4}$/.test(text) ? parseInt(text, 10) : hours.parse(text, false);
-    if (minutes === null) return null;
-    return sign * minutes;
-  }
-
-  /* A length written back as hh:mm the moment the box is left — the same thing
-   * the booking boxes do with a time of day, and for the same reason: what the
-   * app read is on the screen before anything is saved, so "30" visibly becomes
-   * 00:30 and "1,5" visibly becomes 01:30. A box that cannot be read is left
-   * exactly as typed and marked, so the message about it is still talking about
-   * what is in it. `parser` is the box's own reading of bare digits. */
-  function normaliseDuration(box, parser) {
-    const minutes = parser(box.value);
-    const unreadable = minutes === null;
-    box.classList.toggle("is-unreadable", unreadable);
-    if (!unreadable && box.value.trim()) box.value = hours.hhmm(minutes);
-  }
-
-  function asDuration(raw) {
-    const minutes = parseInt(raw || "", 10);
-    return minutes ? hours.hhmm(minutes) : "";
-  }
-
-  amountBox.addEventListener("focusout", () => normaliseDuration(amountBox, parseCorrection));
-  amountBox.addEventListener("input", () => amountBox.classList.remove("is-unreadable"));
-
-  function openCorrection(row) {
-    correcting = row;
-    correctionTitle.textContent = row.dataset.label || "";
-    const cell = correctionCellOf(row);
-    amountBox.value = asDuration(cell.dataset.correction);
-    amountBox.classList.remove("is-unreadable");
-    whyBox.value = cell.dataset.reason || "";
-    correctionError.hidden = true;
-    correctionController.open();
-    amountBox.focus();
-  }
-
-  function takeCorrection(row, minutes, why) {
-    return save(row, {
-      correction: minutes ? String(minutes) : "",
-      why: minutes ? why : "",
+    dialog.querySelector("[data-day-roster-take]").addEventListener("click", () => {
+      if (!editing) return;
+      pairRows.textContent = "";
+      roster(editing).forEach(pairLine);
+      refresh();
+      const first = pairRows.querySelector("[data-pair-in]");
+      if (first) first.focus();
     });
-  }
-
-  /* The submit of the pop-up's form, which is what both the Save button and
-     Enter in either box produce. Never let through to the server: the day goes
-     through `save` like every other pop-up on this page. */
-  correctionModal.querySelector("[data-correction-form]").addEventListener("submit", (event) => {
-    event.preventDefault();
-    normaliseDuration(amountBox, parseCorrection);
-    const minutes = parseCorrection(amountBox.value);
-    if (minutes === null) {
-      correctionError.textContent = gettext(
-        "That is not a length this app can read. Try 30, 0:30 or -15."
-      );
-      correctionError.hidden = false;
-      return;
-    }
-    if (minutes && !whyBox.value.trim()) {
-      correctionError.textContent = gettext(
-        "Say why the day was corrected. A correction nobody can account for is the one entry on a timesheet that cannot be defended."
-      );
-      correctionError.hidden = false;
-      whyBox.focus();
-      return;
-    }
-    takeCorrection(correcting, minutes, whyBox.value.trim())
-      .then(finish(correctionController, correctionError));
-  });
-
-  correctionModal.querySelector("[data-correction-clear]").addEventListener("click", () => {
-    takeCorrection(correcting, 0, "").then(finish(correctionController, correctionError));
-  });
-
-  correctionModal.querySelector("[data-correction-cancel]").addEventListener("click", () =>
-    correctionController.close());
-
-  /* ---- the break pop-up ------------------------------------------------ */
-
-  /* The correction's twin: an amount and a reason, and a third button that
-   * gives the break back to the rules. Bare digits are minutes here too, which
-   * is what the break has always been read in — and the box shows hh:mm the
-   * moment it is left, the same as the correction. */
-  const breakModal = document.querySelector("[data-break-modal]");
-  if (breakModal) {
-    const breakController = window.modalController(breakModal);
-    const breakTitle = breakModal.querySelector("[data-break-title]");
-    const breakRules = breakModal.querySelector("[data-break-rules]");
-    const breakBox = breakModal.querySelector("[data-break-amount]");
-    const breakWhy = breakModal.querySelector("[data-break-why]");
-    const breakError = breakModal.querySelector("[data-break-error]");
-    let breaking = null;
-
-    /* No sign: a negative break is not a thing. */
-    const parseBreak = (raw) => {
-      const minutes = parseCorrection(raw);
-      return minutes !== null && minutes < 0 ? null : minutes;
-    };
-
-    breakBox.addEventListener("focusout", () => normaliseDuration(breakBox, parseBreak));
-    breakBox.addEventListener("input", () => breakBox.classList.remove("is-unreadable"));
-
-    const openBreak = (row) => {
-      breaking = row;
-      const cell = row.querySelector("[data-break]");
-      breakTitle.textContent = row.dataset.label || "";
-      breakRules.textContent = cell.dataset.required
-        ? interpolate(gettext("The rules give %s for this day."), [cell.dataset.required])
-        : "";
-      /* Opens on the break the day has now, typed or worked out — the figure
-         somebody is about to change is the one in the cell. */
-      const shown = row.querySelector("[data-break-display]").textContent.trim();
-      breakBox.value = cell.dataset.break ? asDuration(cell.dataset.break)
-        : (/^\d/.test(shown) ? shown : "");
-      breakBox.classList.remove("is-unreadable");
-      breakWhy.value = cell.dataset.breakReason || "";
-      breakError.hidden = true;
-      breakController.open();
-      breakBox.focus();
-    };
-
-    const complain = (text, focus) => {
-      breakError.textContent = text;
-      breakError.hidden = false;
+    dialog.querySelector("[data-pair-add]").addEventListener("click", () => {
+      pairLine(null).querySelector("[data-pair-in]").focus();
+    });
+    pairRows.addEventListener("click", (event) => {
+      const remove = event.target.closest("[data-pair-remove]");
+      if (!remove) return;
+      const line = remove.closest("[data-pair-row]");
+      const sibling = line.nextElementSibling || line.previousElementSibling;
+      line.remove();
+      if (!pairRows.children.length) pairLine(null);
+      label();
+      refresh();
+      const focus = (sibling || pairRows.firstElementChild).querySelector("[data-pair-in]");
       if (focus) focus.focus();
-    };
+    });
+    dialog.querySelector("[data-break-manual]").addEventListener("click", () => setManualBreak(true, true));
+    dialog.querySelector("[data-break-auto-again]").addEventListener("click", () => setManualBreak(false, true));
+    correctionAdd.addEventListener("click", () => setCorrection(true, true));
+    dialog.querySelector("[data-correction-remove]").addEventListener("click", () => setCorrection(false, true));
 
-    breakModal.querySelector("[data-break-form]").addEventListener("submit", (event) => {
-      event.preventDefault();
-      normaliseDuration(breakBox, parseBreak);
-      const minutes = parseBreak(breakBox.value);
-      if (minutes === null || !breakBox.value.trim()) {
-        complain(gettext("That is not a length this app can read. Try 45 or 0:45."), breakBox);
-        return;
-      }
-      if (!breakWhy.value.trim()) {
-        complain(gettext("Say why the break was entered by hand. A break typed over the rules with nothing beside it is a figure nobody can account for afterwards."), breakWhy);
-        return;
-      }
-      save(breaking, { breakMinutes: String(minutes), breakWhy: breakWhy.value.trim() })
-        .then(finish(breakController, breakError));
+    /* A length box shows hh:mm as soon as it is left, so what was understood
+       is on screen before anything is saved. */
+    [[breakAmount, false], [correctionAmount, true]].forEach((spec) => {
+      spec[0].addEventListener("focusout", () => {
+        const minutes = parseLength(spec[0].value, spec[1]);
+        spec[0].classList.toggle("is-unreadable", minutes === null);
+        if (minutes !== null && spec[0].value.trim()) spec[0].value = asLength(minutes, spec[1]) || "00:00";
+      });
     });
 
-    breakModal.querySelector("[data-break-clear]").addEventListener("click", () => {
-      save(breaking, { breakMinutes: "", breakWhy: "" })
-        .then(finish(breakController, breakError));
+    dialog.addEventListener("input", (event) => {
+      if (event.target.matches("[aria-invalid]")) event.target.removeAttribute("aria-invalid");
+      refresh();
     });
+    dialog.addEventListener("focusout", () => window.setTimeout(refresh, 0));
 
-    breakModal.querySelector("[data-break-cancel]").addEventListener("click", () =>
-      breakController.close());
-
+    /* Opening: the times, a figure, or a cell button anywhere in a row. */
     table.addEventListener("click", (event) => {
-      const opener = event.target.closest("[data-break-open]");
-      if (opener && !opener.disabled) openBreak(opener.closest("[data-day]"));
+      const opener = event.target.closest("[data-edit-day]");
+      if (!opener) return;
+      const row = opener.closest("tr[data-day]");
+      if (row && canEnter(row)) open(row, opener.dataset.focus, opener.hasAttribute("data-prefill-roster"));
     });
   }
 
-  /* ---- the status cell ------------------------------------------------- */
+  /* ---- the absence dropdown -------------------------------------------- */
 
-  /* **No pop-up.** The cell is the control: a <select> laid over it, and
-   * choosing an option writes the day. All that is left for this file is
-   * pointing one form at the right date and posting it.
-   *
-   * It posts and the page reloads, where the other two cells save through fetch
-   * and repaint — a status changes what the whole month is worth (the credited
-   * hours, the saldo, the balance, the pills on every row below) and a reload is
-   * both simpler and certainly right. It is also a thing somebody does a few
-   * times a month rather than a few times an hour.
-   *
-   * One form for the whole table rather than one per row; the day is in the
-   * action, which is set here.
-   */
+  /* Choosing an absence posts one form and reloads: an absence changes what
+     the whole month is worth, and it is chosen a few times a month. The form
+     is the page's one status form, pointed at the row's date. */
   const statusForm = document.querySelector("[data-status-form]");
   if (statusForm) {
     const kindInput = statusForm.querySelector("[data-status-kind]");
     const specialInput = statusForm.querySelector("[data-status-special]");
     const halfInput = statusForm.querySelector("[data-status-half]");
-    /* The page navigates on submit, but a second requestSubmit() before it does
-       throws — and both a pointer choice and the Enter that committed it can
-       reach here. */
     let posted = false;
 
     function writeStatus(select) {
       if (posted) return;
-      const row = select.closest("[data-day]");
+      const row = select.closest("tr[data-day]");
       if (!row) return;
       posted = true;
-      /* Straight off the option, never parsed out of its value: each entry
-         carries the three fields the view reads. The value is an opaque key and
-         is only ever compared, which is what lets an entry mean "special leave,
-         type 3, half a day" without anything having to take that apart. */
       const chosen = select.options[select.selectedIndex];
       kindInput.value = chosen.dataset.kind || "";
       specialInput.value = chosen.dataset.special || "";
       halfInput.value = chosen.dataset.half || "";
       statusForm.action = table.dataset.statusUrl.replace("0000-00-00", row.dataset.day);
-      /* requestSubmit, never submit: submit() skips validation and every submit
-         listener, and this form goes through the shell's like any other. */
-      if (statusForm.requestSubmit) statusForm.requestSubmit();
-      else statusForm.submit();
+      const field = select.closest("[data-status-cell]");
+      if (field) field.classList.add("is-saving");
+      select.setAttribute("aria-busy", "true");
+      statusForm.requestSubmit();
     }
 
-    /* **A choice, not every option the selection passed over.** A native select
-     * fires `change` on *every arrow press* while it is closed, so writing on
-     * `change` alone would record a status the moment somebody stepped past one
-     * with the keyboard — on a page where every row has one of these.
-     *
-     * The pointer cannot do that: an option is chosen by releasing on it, and
-     * nothing is selected on the way. So a change that followed a pointerdown
-     * on the select is a decision and is written at once; a change that did not
-     * is held until the choice is actually committed — Enter, or leaving the
-     * cell. Both of those compare against what the server rendered, so stepping
-     * back to where you started writes nothing at all.
-     */
+    /* **A choice, not every option the selection passed over.** A closed native
+       select fires `change` on every arrow press, so a keyboard change is held
+       until Enter or leaving the cell, and both compare against what the server
+       rendered: stepping back to where you started writes nothing. A pointer
+       choice is a decision and is written at once. */
     let fromPointer = false;
-
     table.addEventListener("pointerdown", (event) => {
       fromPointer = Boolean(event.target.closest("[data-status-select]"));
     });
-
+    table.addEventListener("keydown", (event) => {
+      // A key after a click (Escape, then an arrow) is a keyboard change again.
+      if (event.target.closest("[data-status-select]")) fromPointer = false;
+    });
     table.addEventListener("change", (event) => {
       const select = event.target.closest("[data-status-select]");
       if (select && fromPointer) writeStatus(select);
     });
-
-    /* `keyup` and not `keydown`: with the list open, Enter is what commits the
-       highlighted option, and on keydown the value is still the old one — the
-       press would write back exactly what was already there, which for an
-       absence means withdrawing it and asking for it again. */
     table.addEventListener("keyup", (event) => {
       const select = event.target.closest("[data-status-select]");
-      if (select && event.key === "Enter" && select.value !== select.dataset.saved) {
-        writeStatus(select);
-      }
+      if (select && event.key === "Enter" && select.value !== select.dataset.saved) writeStatus(select);
     });
-
     table.addEventListener("focusout", (event) => {
       const select = event.target.closest("[data-status-select]");
       fromPointer = false;
@@ -1030,71 +912,34 @@
     });
   }
 
-  /* ---- the table ------------------------------------------------------- */
+  /* ---- the note ---------------------------------------------------------- */
 
-  table.addEventListener("click", (event) => {
-    /* Two states in which a row holds no hours: locked, and not yet happened.
-       Their buttons are `disabled` so this never fires for one, and the guard is
-       here all the same — the server decides, and this file must not be the
-       thing that does. It is checked per *action* rather than per row, because a
-       future row's status dropdown still opens: booking leave in advance is
-       exactly what a future row is for. */
-    const row = event.target.closest("[data-day]");
-    const noHours = row && row.classList.contains("no-hours");
-
-    const take = event.target.closest("[data-suggestion-take]");
-    if (noHours && (take
-        || event.target.closest("[data-bookings-open]")
-        || event.target.closest("[data-correction-open]"))) {
-      return;
-    }
-
-    if (take) {
-      /* The checkmark: the rostered times, taken and written in one press. It is
-         the one gesture on the page that needs no pop-up at all, which is the
-         whole reason it is a checkmark and not a menu. */
-      const row = take.closest("[data-day]");
-      takeBookings(row, suggested(row)).then((result) => {
-        announce(result.error || gettext("Saved."), Boolean(result.error));
-      });
-      return;
-    }
-    const bookings = event.target.closest("[data-bookings-open]");
-    if (bookings) {
-      openBookings(bookings.closest("[data-day]"));
-      return;
-    }
-    const correction = event.target.closest("[data-correction-open]");
-    if (correction) {
-      openCorrection(correction.closest("[data-day]"));
-    }
-  });
-
-  /* The comment: written when the box is left, and only if it changed.
-   *
-   * `focusout` rather than `change`, so a box somebody typed in and then clicked
-   * out of is caught either way; and the comparison against what is stored is
-   * what stops a save on every tab through the column. */
+  /* Saved when the box is left, and only if it changed. A note that did not
+     save is marked as such and keeps what was typed, so it never looks
+     saved. */
   table.addEventListener("focusout", (event) => {
     const note = event.target.closest("[data-note]");
     if (!note || note.readOnly) return;
     const stored = note.dataset.saved !== undefined ? note.dataset.saved : note.defaultValue;
     if (note.value === stored) return;
-
-    const row = note.closest("[data-day]");
+    const row = note.closest("tr[data-day]");
+    note.classList.add("is-saving");
     save(row, { note: note.value }).then((result) => {
+      note.classList.remove("is-saving");
       if (result.error) {
-        announce(result.error, true);
+        note.setAttribute("aria-invalid", "true");
+        note.classList.add("is-failed");
+        failedToast(row, result.error);
         return;
       }
+      note.removeAttribute("aria-invalid");
+      note.classList.remove("is-failed");
       note.dataset.saved = note.value;
-      announce(gettext("Saved."));
+      savedToast(row);
     });
   });
 
-  /* Enter in the comment box means "I am done with this one", not "submit
-   * something" — there is nothing to submit. Blurring writes it through the
-   * handler above and hands the keyboard back to the page. */
+  /* Enter in a note means "done with this one". */
   table.addEventListener("keydown", (event) => {
     const note = event.target.closest("[data-note]");
     if (note && event.key === "Enter") {
@@ -1102,8 +947,4 @@
       note.blur();
     }
   });
-
-  /* The month picker is not here any more: it is twelve links and a year, in
-   * templates/_month_picker.html, driven by static/js/monthpicker.js — a
-   * component the month-end page uses too. */
 })();

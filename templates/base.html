@@ -4,26 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% translate "Time Tracking" %}{% endblock %}</title>
-  {% comment %}Without this a browser asks for /favicon.ico on its own, which
-  resolves to nothing and logs a 404 warning for every page anybody opens. The
-  route in config/urls.py catches the ones that ask for it anyway — a bookmark,
-  a browser that ignores this tag — so neither path is a miss.{% endcomment %}
+  {% comment %}Without this a browser asks for /favicon.ico on its own and logs a
+  404 for every page. config/urls.py catches the ones that ask anyway.{% endcomment %}
   <link rel="icon" href="{% static 'icons/favicon.svg' %}" type="image/svg+xml">
-  {% comment %}Inter and Manrope are served from static/fonts/ — never linked
-  from Google. static/css/fonts.css says why.{% endcomment %}
+  {% comment %}Inter is served from static/fonts/, never from Google:
+  static/css/fonts.css says why.{% endcomment %}
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'css/main.css' %}">
-  {% comment %}Defines gettext() in the browser from the compiled djangojs
-  catalog, so the scripts in static/js render in the active language. Must load
-  before any app script that calls it. Note that a {# #} comment cannot span
-  lines — Django's lexer matches it without DOTALL, so a multi-line attempt is
-  rendered onto the page for the reader to enjoy.{% endcomment %}
+  {% comment %}gettext() in the browser, from the compiled djangojs catalogue.
+  Must load before any app script.{% endcomment %}
   <script src="{% url 'javascript-catalog' %}"></script>
 </head>
-<body>
+{% comment %}data-icons is the sprite's URL, which window.ttIcon (shell.js) needs
+to draw an icon into a cell a script has redrawn: a static file cannot be handed
+a template variable, and the manifest storage gives the sprite a hashed
+name.{% endcomment %}
+<body data-icons="{% icon_sprite %}">
   <a href="#main-content" class="skip-link">{% translate "Skip to content" %}</a>
   <div class="shell">
-    <aside class="shell-sidebar" id="shell-sidebar">
+    <aside class="shell-sidebar" id="shell-sidebar" aria-label="{% translate 'Navigation' %}">
       <div class="shell-brand">
         <a class="brand" href="{% url 'timesheets:home' %}">
           {% include "_brand.html" %}
@@ -31,222 +30,155 @@
         </a>
       </div>
       {% comment %}Which entry is current comes from apps/nav.py, keyed on the
-      (app, url_name) pair Django resolved — not from comparing url_name here.
-      A url_name is only unique within an app, so the moment a second app has a
-      "list" or a "settings", the inline version marks two entries at once and
-      nobody notices for a month.{% endcomment %}
-      {% comment %}The nav is what the app is *for*: your own time first, then
-      the team — because everybody has the first section and only managers have
-      the second. Everything about the app itself lives in the Settings
-      disclosure in the footer below.{% endcomment %}
+      (app, url_name) pair Django resolved. Your own time first, then the team:
+      everybody has the first group and only managers the second. Hiding an
+      entry is presentation, not access control: every view behind these checks
+      for itself, and a test walks the URLconf to make sure none has
+      lost it.{% endcomment %}
       <nav class="shell-nav">
-        <a class="shell-nav-item{% if 'home' in nav_current %} active{% endif %}"
-           href="{% url 'timesheets:home' %}">{% translate "Start" %}</a>
+        {% comment %}"Start" only for an account with no timesheet: for everybody
+        else the start page *is* the timesheet, and two entries going to one
+        page is a menu that makes people wonder what the difference
+        is.{% endcomment %}
+        {% if not current_employee %}
+          <a class="shell-nav-item{% if 'home' in nav_current %} active{% endif %}"
+             href="{% url 'timesheets:home' %}"{% if 'home' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "sun" %}<span class="shell-nav-item-label">{% translate "Start" %}</span></a>
+        {% endif %}
 
-        <a class="shell-nav-item shell-nav-parent{% if 'mine' in nav_current %} active{% endif %}"
-           href="{% url 'timesheets:mine' %}">{% translate "My time" %}</a>
-        <div class="shell-nav-sub">
-          <a class="shell-nav-subitem{% if 'mine.timesheet' in nav_current %} active{% endif %}"
-             href="{% url 'timesheets:mine' %}">{% translate "Timesheet" %}</a>
-          <a class="shell-nav-subitem{% if 'mine.absences' in nav_current %} active{% endif %}"
-             href="{% url 'absences:mine' %}">{% translate "Time off" %}</a>
-          {% comment %}Every change ever made to your own records, and who made
-          it. Under "My time" rather than in Settings because it is *your*
-          history: an audit trail only the employer can read is one that protects
-          only the employer, and the person most likely to notice a figure they
-          did not type is the person whose figure it is.{% endcomment %}
-          <a class="shell-nav-subitem{% if 'mine.history' in nav_current %} active{% endif %}"
-             href="{% url 'audit:mine' %}">{% translate "My history" %}</a>
-        </div>
+        <p class="shell-nav-group">{% translate "My time" %}</p>
+        <a class="shell-nav-item{% if 'mine.timesheet' in nav_current %} active{% endif %}"
+           href="{% url 'timesheets:mine' %}"{% if 'mine.timesheet' in nav_current %} aria-current="page"{% endif %}>
+          {% icon "clock" %}<span class="shell-nav-item-label">{% translate "My timesheet" %}</span></a>
+        <a class="shell-nav-item{% if 'mine.absences' in nav_current %} active{% endif %}"
+           href="{% url 'absences:mine' %}"{% if 'mine.absences' in nav_current %} aria-current="page"{% endif %}>
+          {% icon "calendar" %}<span class="shell-nav-item-label">{% translate "Time off" %}</span></a>
+        {% comment %}Every change made to your own records, and who looked at
+        them. Under "My time" because an audit trail only the employer can read
+        protects only the employer.{% endcomment %}
+        <a class="shell-nav-item{% if 'mine.history' in nav_current %} active{% endif %}"
+           href="{% url 'audit:mine' %}"{% if 'mine.history' in nav_current %} aria-current="page"{% endif %}>
+          {% icon "history" %}<span class="shell-nav-item-label">{% translate "My history" %}</span></a>
 
-        {% comment %}Manager-only, and hiding it is presentation rather than
-        access control: every view behind these carries its own check, and
-        apps/employees/tests.py walks the URLconf to make sure none has lost
-        it.{% endcomment %}
         {% if is_manager %}
-          <a class="shell-nav-item shell-nav-parent{% if 'team' in nav_current %} active{% endif %}"
-             href="{% url 'roster:plan' %}">{% translate "Team" %}</a>
-          <div class="shell-nav-sub">
-            <a class="shell-nav-subitem{% if 'team.roster' in nav_current %} active{% endif %}"
-               href="{% url 'roster:plan' %}">{% translate "Roster" %}</a>
-            <a class="shell-nav-subitem{% if 'team.timesheets' in nav_current %} active{% endif %}"
-               href="{% url 'timesheets:team' %}">{% translate "Timesheets" %}</a>
-            <a class="shell-nav-subitem{% if 'team.month-end' in nav_current %} active{% endif %}"
-               href="{% url 'timesheets:month-end' %}">{% translate "Month end" %}</a>
-            {% comment %}Who is off, everybody at once — beside Requests rather
-            than inside it, because one is a wall somebody reads to plan the
-            fortnight and the other is a pile somebody clears.{% endcomment %}
-            <a class="shell-nav-subitem{% if 'team.absences' in nav_current %} active{% endif %}"
-               href="{% url 'absences:calendar' %}">{% translate "Absence calendar" %}</a>
-            <a class="shell-nav-subitem{% if 'team.requests' in nav_current %} active{% endif %}"
-               href="{% url 'absences:requests' %}">{% translate "Requests" %}{% if pending_request_count %}
-                 <span class="nav-badge">{{ pending_request_count }}</span>{% endif %}</a>
-            <a class="shell-nav-subitem{% if 'team.employees' in nav_current %} active{% endif %}"
-               href="{% url 'employees:list' %}">{% translate "Employees" %}</a>
-            <a class="shell-nav-subitem{% if 'team.year-end' in nav_current %} active{% endif %}"
-               href="{% url 'absences:year-end' %}">{% translate "Year end" %}</a>
-            {% comment %}Handing the records over — to an inspector, an auditor,
-            or an employee asking for their copy. Last in the group, because it
-            is the entry somebody opens a few times a year and the five above it
-            are weekly.{% endcomment %}
-            <a class="shell-nav-subitem{% if 'team.export' in nav_current %} active{% endif %}"
-               href="{% url 'timesheets:export-page' %}">{% translate "Export" %}</a>
-          </div>
+          <p class="shell-nav-group">{% translate "Team" %}</p>
+          <a class="shell-nav-item{% if 'team.requests' in nav_current %} active{% endif %}"
+             href="{% url 'absences:requests' %}"{% if 'team.requests' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "list-checks" %}<span class="shell-nav-item-label">{% translate "Requests" %}</span>{% if pending_request_count %}<span class="nav-badge"><span class="sr-only">{% translate "waiting:" %} </span>{{ pending_request_count }}</span>{% endif %}</a>
+          <a class="shell-nav-item{% if 'team.roster' in nav_current %} active{% endif %}"
+             href="{% url 'roster:plan' %}"{% if 'team.roster' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "calendar-days" %}<span class="shell-nav-item-label">{% translate "Roster" %}</span></a>
+          <a class="shell-nav-item{% if 'team.timesheets' in nav_current %} active{% endif %}"
+             href="{% url 'timesheets:team' %}"{% if 'team.timesheets' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "users" %}<span class="shell-nav-item-label">{% translate "Timesheets of the team" %}</span></a>
+          <a class="shell-nav-item{% if 'team.absences' in nav_current %} active{% endif %}"
+             href="{% url 'absences:calendar' %}"{% if 'team.absences' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "calendar-check" %}<span class="shell-nav-item-label">{% translate "Who is off" %}</span></a>
+          <a class="shell-nav-item{% if 'team.month-end' in nav_current %} active{% endif %}"
+             href="{% url 'timesheets:month-end' %}"{% if 'team.month-end' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "lock" %}<span class="shell-nav-item-label">{% translate "Month end" %}</span></a>
+          <a class="shell-nav-item{% if 'team.year-end' in nav_current %} active{% endif %}"
+             href="{% url 'absences:year-end' %}"{% if 'team.year-end' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "calendar-plus" %}<span class="shell-nav-item-label">{% translate "Year end" %}</span></a>
+          <a class="shell-nav-item{% if 'team.employees' in nav_current %} active{% endif %}"
+             href="{% url 'employees:list' %}"{% if 'team.employees' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "user" %}<span class="shell-nav-item-label">{% translate "Employees" %}</span></a>
+          {% comment %}Handing the records over: opened a few times a year, so
+          last.{% endcomment %}
+          <a class="shell-nav-item{% if 'team.export' in nav_current %} active{% endif %}"
+             href="{% url 'timesheets:export-page' %}"{% if 'team.export' in nav_current %} aria-current="page"{% endif %}>
+            {% icon "download" %}<span class="shell-nav-item-label">{% translate "Export" %}</span></a>
         {% endif %}
       </nav>
+
       <div class="shell-sidebar-footer">
-        {% comment %}Settings: the pages that are about the app rather than
-        about the work — how breaks are calculated, who may sign in, how they
-        sign in, and the raw admin. A disclosure rather than five permanent
-        entries, because they are opened a handful of times a year and were
-        otherwise sitting above the timesheet somebody opens daily.
-
-        It is `open` when one of the pages inside it is the current one: a menu
-        that hides the page you are looking at reads as broken. shell.js
-        remembers the state otherwise.
-
-        Every view behind these carries its own permission check — hiding a link
-        is presentation, not access control, and a test walks the URLconf to
-        make sure none of them has lost it.{% endcomment %}
-        {% comment %}Staff and superusers only. Every entry inside is about the
-        app rather than about the person, and the one that was not — "My
-        settings", which held the hours format — went when hh:mm became the only
-        notation. An empty disclosure is the same failure as a control that does
-        nothing.{% endcomment %}
+        {% comment %}Settings: the pages about the app rather than the work.
+        Staff and superusers only. A disclosure, open when one of its pages is
+        the current one; shell.js remembers the state otherwise.{% endcomment %}
         {% if user.is_staff or user.is_superuser %}
           <details class="shell-settings" data-shell-settings{% if 'settings' in nav_current %} open{% endif %}>
-            <summary class="shell-settings-summary">{% translate "Settings" %}</summary>
-            <div class="shell-nav-sub shell-settings-items">
+            <summary class="shell-nav-item shell-settings-summary">
+              {% icon "settings" %}<span class="shell-nav-item-label">{% translate "Settings" %}</span>{% icon "chevron-down" cls="shell-settings-caret" %}
+            </summary>
+            <div class="shell-settings-items">
               {% if user.is_staff %}
-                {% comment %}The rules the whole app computes against: break
-                thresholds, the full-time entitlement, the Land whose public
-                holidays apply, and the special leave types.{% endcomment %}
-                <a class="shell-nav-subitem{% if 'settings.rules' in nav_current %} active{% endif %}"
-                   href="{% url 'organisation:settings' %}">{% translate "Working time" %}</a>
-                <a class="shell-nav-subitem{% if 'settings.users' in nav_current %} active{% endif %}"
-                   href="{% url 'accounts:user-list' %}">{% translate "People" %}</a>
-                {% comment %}The whole trail: what changed and what it was
-                before, who signed in, who was refused, who looked at whose
-                hours, and what left the app as a file. Here rather than under
-                Team because it is a page about the *software* as much as about
-                the people — and because it is the page an auditor is
-                shown.{% endcomment %}
-                <a class="shell-nav-subitem{% if 'settings.audit' in nav_current %} active{% endif %}"
-                   href="{% url 'audit:log' %}">{% translate "Audit trail" %}</a>
-                {% comment %}How long everything is kept, and what is out of
-                period today. Beside the trail rather than with the working time
-                rules: those are what the app computes with, and these two are
-                what it keeps and what it can prove.{% endcomment %}
-                <a class="shell-nav-subitem{% if 'settings.retention' in nav_current %} active{% endif %}"
-                   href="{% url 'organisation:retention' %}">{% translate "Retention" %}</a>
+                <a class="shell-nav-item{% if 'settings.rules' in nav_current %} active{% endif %}"
+                   href="{% url 'organisation:settings' %}"{% if 'settings.rules' in nav_current %} aria-current="page"{% endif %}>{% translate "Working time" %}</a>
+                <a class="shell-nav-item{% if 'settings.users' in nav_current %} active{% endif %}"
+                   href="{% url 'accounts:user-list' %}"{% if 'settings.users' in nav_current %} aria-current="page"{% endif %}>{% translate "Accounts" %}</a>
+                <a class="shell-nav-item{% if 'settings.audit' in nav_current %} active{% endif %}"
+                   href="{% url 'audit:log' %}"{% if 'settings.audit' in nav_current %} aria-current="page"{% endif %}>{% translate "Audit trail" %}</a>
+                <a class="shell-nav-item{% if 'settings.retention' in nav_current %} active{% endif %}"
+                   href="{% url 'organisation:retention' %}"{% if 'settings.retention' in nav_current %} aria-current="page"{% endif %}>{% translate "Retention" %}</a>
               {% endif %}
-              {% comment %}Superuser only, and below People on purpose: "may add
-              an account" and "may repoint the whole app at a different identity
-              provider" are not the same right.{% endcomment %}
+              {% comment %}Superuser only: "may add an account" and "may repoint
+              the app at another identity provider" are different
+              rights.{% endcomment %}
               {% if user.is_superuser %}
-                <a class="shell-nav-subitem{% if 'settings.sso' in nav_current %} active{% endif %}"
-                   href="{% url 'accounts:sso' %}">{% translate "Sign-in" %}</a>
+                <a class="shell-nav-item{% if 'settings.sso' in nav_current %} active{% endif %}"
+                   href="{% url 'accounts:sso' %}"{% if 'settings.sso' in nav_current %} aria-current="page"{% endif %}>{% translate "Single sign-on" %}</a>
               {% endif %}
               {% if user.is_staff %}
-                <a class="shell-nav-subitem" href="{% url 'admin:index' %}">{% translate "Administration" %}</a>
+                <a class="shell-nav-item" href="{% url 'admin:index' %}">{% translate "Django admin" %}</a>
               {% endif %}
             </div>
           </details>
         {% endif %}
-        {% comment %}Which build this is. Blank in a checkout and blank renders
-        as nothing — a version string is a claim, and a working copy has none to
-        make. Not a translatable string: it is a version number, and wrapping it
-        in a label would put one word of German around three digits.{% endcomment %}
-        {% if app_version %}
-          <span class="shell-version">{{ app_version }}</span>
-        {% endif %}
         {% if user.is_authenticated %}
           <div class="shell-user">
-            {% comment %}The display name if the identity provider gave us one,
-            otherwise the username — which for an SSO account is the OIDC `sub`
-            and is not a thing to show a person (apps/accounts/oidc.py explains
-            why it is the username all the same).{% endcomment %}
-            <span class="shell-user-name" title="{{ user.get_username }}">{% firstof user.get_full_name user.get_username %}</span>
+            {% comment %}The display name if the identity provider gave one,
+            otherwise the username.{% endcomment %}
+            <span class="shell-user-name">{% firstof user.get_full_name user.get_username %}</span>
             <form method="post" action="{% url 'accounts:logout' %}" class="shell-logout-form">
               {% csrf_token %}
-              <button type="submit" class="shell-logout">{% translate "Sign out" %}</button>
+              <button type="submit" class="button button--quiet button--small">{% icon "log-out" %}{% translate "Sign out" %}</button>
             </form>
           </div>
         {% endif %}
+        {% comment %}Which build this is, read once after an update. Blank in a
+        checkout.{% endcomment %}
+        {% if app_version %}<span class="shell-version">{{ app_version }}</span>{% endif %}
       </div>
     </aside>
     <div class="shell-overlay" id="shell-overlay"></div>
     <div class="shell-main">
       <header class="shell-topbar">
-        {% comment %}No aria-expanded rendered here: the server cannot know the
-        viewport, and the sidebar is shown by default on desktop but off-canvas
-        on a phone — so any value written here is simply wrong on one of them
-        until shell.js runs. shell.js sets it from the actual state on load.{% endcomment %}
-        <button class="shell-hamburger" id="shell-hamburger" aria-controls="shell-sidebar"
-                aria-label="{% translate 'Toggle navigation' %}">
-          <span class="shell-hamburger-icon"><span></span><span></span><span></span></span>
-        </button>
-        {% comment %}**Where you are, and it is the only place that says so.**
-        The bar used to carry the app's name, which the brand in the top-left
-        corner of the sidebar was already saying two inches away — so the one
-        line of chrome that is on screen at every moment spent it repeating
-        something rather than answering "which page am I on". It now carries the
-        page's heading, and the page's own subtitle after it: "My timesheet –
-        September 2026" is one sentence and both halves of it are the answer.
-
-        It is the page's `<h1>`, and there is still exactly one per page. The
-        heading is not repeated in `.page-head` below — printing it twice, three
-        centimetres apart, is the same fault the app's name was removed for.
-
-        A page's *controls* are still the page's and stay down there. The month
-        picker in particular is not up here: it is a control that changes what
-        the page is showing, and the bar is a statement about where you are
-        standing.{% endcomment %}
+        {% comment %}No aria-expanded rendered: the server cannot know the
+        viewport. shell.js sets it from the real state.{% endcomment %}
+        <button type="button" class="topbar-button shell-hamburger" id="shell-hamburger" aria-controls="shell-sidebar"
+                aria-label="{% translate 'Menu' %}">{% icon "menu" %}</button>
+        {% comment %}**Where you are, said once.** The page's <h1>: its name and
+        what it is showing, "Timesheet  November 2026". Separated by space and
+        weight rather than a dash. No whitespace inside the subtitle span, so
+        `:empty` hides it on pages that have none.{% endcomment %}
         <h1 class="topbar-page">
-          <span class="topbar-page-title">{% block page_title %}{% translate "Time Tracking" %}{% endblock %}</span
-          >{% comment %}No whitespace between the two, because `:empty` is what
-          hides the subtitle on the pages that have none — and a newline inside
-          the span is content as far as `:empty` is concerned. The separator is
-          drawn by CSS on the non-empty case for the same reason.{% endcomment %}<span class="topbar-page-sub">{% block page_subtitle %}{% endblock %}</span>
+          <span class="topbar-page-title">{% block page_title %}{% translate "Time Tracking" %}{% endblock %}</span>
+          <span class="topbar-page-sub">{% block page_subtitle %}{% endblock %}</span>
         </h1>
         <div class="topbar-actions">
-          {% comment %}Page help, and it is in the bar on every page that has
-          any — the "?" used to sit in each page's own head, which put a control
-          that means the same thing everywhere in a different place on every
-          page. Rendered hidden and revealed by shell.js when the page turns out
-          to define a help modal: without script it could not open anything, and
-          a button that does nothing is worse than no button. That also means no
-          page has to remember to render it.{% endcomment %}
-          <button type="button" class="topbar-help" data-help-open hidden
-                  aria-label="{% translate 'Help for this page' %}"
-                  title="{% translate 'Help for this page' %}">?</button>
+          {% comment %}Help is on every page: it opens this page's section in a
+          panel, and the panel leads to the whole of it.{% endcomment %}
+          <button type="button" class="topbar-button" data-help-open aria-haspopup="dialog">
+            {% icon "circle-help" %}<span class="topbar-button-text">{% translate "Help" %}</span>
+          </button>
           {% include "_clock.html" %}
           {% include "_lang_switcher.html" %}
         </div>
       </header>
-      {% comment %}Most pages are prose or a form and are held to one
-      reading measure. A page whose content is a wide grid — the timesheet
-      is ten columns — says so and gets the room instead of scrolling inside
-      it at every window size.{% endcomment %}
       <main class="content{% block content_class %}{% endblock %}" id="main-content">
-        {% comment %}What can be done to this page — Save, Add, Delete. The
-        heading and the subtitle are not here: they are in the topbar, which is
-        on screen when this row has scrolled away.
-
-        Rendered with nothing around it and nothing inside it but the block, so
-        that `:empty` in the stylesheet can take the whole row away on the pages
-        that have no buttons. A newline in here would defeat that — `:empty`
-        counts whitespace as content — which is why the block sits hard against
-        both tags.{% endcomment %}
+        {% comment %}What can be done to this page. Nothing inside the div but
+        the block, so `:empty` takes the row away on pages with no
+        buttons.{% endcomment %}
         <div class="page-head">{% block page_actions %}{% endblock %}</div>
-        {% comment %}role="status" (an aria-live="polite" region), so a message
-        is announced rather than silently added to the page — it is the app's
-        answer to something somebody just did. shell.js gives each one a dismiss
-        button.{% endcomment %}
+        {% comment %}role="status" so a message is announced; shell.js gives each
+        one a dismiss button.{% endcomment %}
         {% if messages %}
           <ul class="messages" role="status">
             {% for message in messages %}
-              <li class="notice notice--{{ message.tags|default:'info' }}">{{ message }}</li>
+              <li class="notice notice--{{ message.tags|default:'info' }}">
+                {% if message.tags == 'error' %}{% icon "circle-alert" %}{% elif message.tags == 'success' %}{% icon "circle-check" %}{% elif message.tags == 'warning' %}{% icon "triangle-alert" %}{% else %}{% icon "info" %}{% endif %}
+                <span class="notice-text">{{ message }}</span>
+              </li>
             {% endfor %}
           </ul>
         {% endif %}
@@ -255,18 +187,17 @@
     </div>
   </div>
 
-  {% comment %}The app's own confirm/alert dialog, on every page. Nothing calls
-  window.confirm() or window.alert(): a browser dialog wears the OS's styling,
-  cannot be translated by us, states its question as one unformatted string
-  (which is why callers end up gluing "\n\n" into it) and puts the answer behind
-  a control that looks nothing like the page. The one exception is the browser's
-  own "leave this page?" on tab close, which no page is allowed to draw.
+  {% comment %}Where a save announces itself (window.ttToast in shell.js). Fixed
+  to the bottom of the screen, so it is seen however far down the page the edit
+  was.{% endcomment %}
+  <div class="toast-region" data-toast-region role="status" aria-live="polite"></div>
 
-  Filled by window.appConfirm()/appAlert() in shell.js, which also give it the
-  focus management every dialog here gets.{% endcomment %}
+  {% comment %}The app's own confirm and alert, on every page. Nothing calls
+  window.confirm() or alert(). Filled by window.appConfirm()/appAlert() in
+  shell.js.{% endcomment %}
   <div class="modal-overlay" id="app-dialog" hidden data-app-dialog>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title">
-      <h2 class="modal-title" id="app-dialog-title" data-dialog-title></h2>
+      <div class="modal-head"><h2 class="modal-title" id="app-dialog-title" data-dialog-title></h2></div>
       <div class="modal-body" data-dialog-body></div>
       <div class="modal-actions">
         <button type="button" class="button" data-dialog-accept></button>
@@ -275,33 +206,43 @@
     </div>
   </div>
 
-  {% comment %}Shown when somebody navigates away from a form with unsaved
-  changes. Opted into per form with data-unsaved-guard — the roster planner and
-  the timesheet day form, both long enough that losing one to a stray click
-  matters.{% endcomment %}
+  {% comment %}Leaving a form with unsaved changes. Opted into per form with
+  data-unsaved-guard.{% endcomment %}
   <div class="modal-overlay" id="unsaved-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="unsaved-title">
-      <h2 class="modal-title" id="unsaved-title">{% translate "Unsaved changes" %}</h2>
-      <p class="modal-body">{% translate "You have unsaved changes on this page. Do you want to save them before leaving?" %}</p>
+      <div class="modal-head"><h2 class="modal-title" id="unsaved-title">{% translate "Save your changes?" %}</h2></div>
+      <p class="modal-body">{% translate "You have changed something on this page and not saved it yet." %}</p>
       <div class="modal-actions">
-        <button type="button" class="button" data-unsaved-save>{% translate "Save changes" %}</button>
-        <button type="button" class="button button--secondary" data-unsaved-discard>{% translate "Discard" %}</button>
-        <button type="button" class="link-button" data-unsaved-cancel>{% translate "Cancel" %}</button>
+        <button type="button" class="button" data-unsaved-save>{% translate "Save" %}</button>
+        <button type="button" class="button button--secondary" data-unsaved-discard>{% translate "Leave without saving" %}</button>
+        <button type="button" class="button button--quiet modal-actions-end" data-unsaved-cancel>{% translate "Stay on this page" %}</button>
       </div>
     </div>
   </div>
 
-  {% comment %}Page help: the "?" in the page head (block page_actions) opens
-  this. A
-  page supplies the *whole* overlay, not just its contents — see
-  templates/roster/plan.html for the shape.{% endcomment %}
-  {% block help_modal %}{% endblock %}
+  {% comment %}Help for this page: a panel holding this page's section of the
+  help, and a link to all of it. A page fills `help` with an include from
+  templates/help/; the help page includes the same partials, so each sentence
+  exists once.{% endcomment %}
+  <div class="modal-overlay help-overlay" id="help-panel" hidden data-help-modal>
+    <div class="modal modal--wide help-panel" role="dialog" aria-modal="true" aria-labelledby="help-panel-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="help-panel-title">{% translate "Help" %}</h2>
+        <button type="button" class="icon-button icon-button--quiet modal-x" data-help-close aria-label="{% translate 'Close' %}">{% icon "x" %}</button>
+      </div>
+      <div class="modal-body help-body">
+        {% block help %}{% include "help/_general.html" %}{% endblock %}
+      </div>
+      <div class="modal-actions">
+        <a class="button button--secondary" href="{% url 'help' %}{% block help_anchor %}{% endblock %}">{% translate "All help topics" %}</a>
+        <button type="button" class="button modal-actions-end" data-help-close>{% translate "Close" %}</button>
+      </div>
+    </div>
+  </div>
 
-  {% comment %}The shell's own behaviour — the dialog machinery, data-confirm
-  forms, the help pop-up, the language menu, the sidebar toggle, the dismissable
-  messages. A file rather than inline blocks because the app ships a
-  Content-Security-Policy, which cannot tell our inline script from an injected
-  one (config/csp.py).{% endcomment %}
+  {% comment %}The shell's own behaviour: dialogs, confirmations, help, the "?"
+  tips, toasts, the language menu, the sidebar. A file, because the app ships a
+  Content-Security-Policy (config/csp.py).{% endcomment %}
   <script src="{% static 'js/shell.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>

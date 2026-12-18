@@ -1,0 +1,113 @@
+{% load i18n %}
+{% comment %}**The day editor.** One dialog for everything about one day's hours:
+the times, the break, a correction and the note. It replaced three pop-ups (the
+bookings, the break and the correction) that each saved part of the day,
+because a day is one thing and the three were read together anyway: the break
+depends on the times, and the correction is added after the break.
+
+**Times are entered as pairs: an In and an Out on one line.** The database and
+the server still read a sequence of comings and goings (apps/timesheets/
+bookings.py); the editor writes each line as an "in" and, if it has one, an
+"out". Two comings in a row cannot be typed at all. A line with an In and no
+Out is a shift still running, and only the last line may be one.
+
+**Saving is per day.** Save writes this day and the server answers with the
+whole month recomputed, so every balance below it moves. "Save and next day"
+does the same and opens the next day that can take hours, which is how several
+days in a row are entered quickly from the keyboard.
+
+On a tablet the dialog sits at the top of the screen and is never taller than
+what the on-screen keyboard leaves (--vvh in shell.js), so the field being
+typed in and the buttons stay visible.{% endcomment %}
+<div class="modal-overlay" id="day-modal" hidden data-day-modal>
+  <div class="modal modal--day" role="dialog" aria-modal="true" aria-labelledby="day-title">
+    <div class="modal-head">
+      <h2 class="modal-title" id="day-title"><span data-day-title></span><span class="modal-sub" data-day-sub></span></h2>
+      <button type="button" class="icon-button icon-button--quiet modal-x" data-day-cancel aria-label="{% translate 'Close without saving' %}">{% icon "x" %}</button>
+    </div>
+    <form class="modal-form" data-day-form novalidate>
+      <div class="modal-scroll">
+        <div class="notice notice--error" data-day-error role="alert" hidden>{% icon "circle-alert" %}<span class="notice-text" data-day-error-text></span></div>
+
+        <div class="day-roster" data-day-roster hidden>
+          <span class="day-roster-label">{% translate "Roster" %}</span>
+          <span class="day-roster-times" data-day-roster-times></span>
+          <button type="button" class="button button--secondary button--small" data-day-roster-take>{% translate "Use these times" %}</button>
+        </div>
+
+        <fieldset class="day-section day-times" aria-describedby="day-times-help">
+          <legend class="day-legend">{% translate "Times" %}</legend>
+          <div class="pair-head" aria-hidden="true"><span>{% translate "In" %}</span><span>{% translate "Out" %}</span></div>
+          <div class="pair-rows" data-pair-rows></div>
+          <button type="button" class="button button--quiet button--small" data-pair-add>{% icon "plus" %}{% translate "Add another time" %}</button>
+          <p class="field-help" id="day-times-help">{% translate "For example 8:30, 830 or 8,5. Leave Out empty while you are still at work." %}</p>
+          <p class="field-error" data-times-error role="alert"></p>
+        </fieldset>
+
+        {% comment %}What the day comes to, worked out while somebody types. The
+        break is the one figure nobody can do in their head. hours.js computes it
+        with the same formula as OrgSettings.required_break.{% endcomment %}
+        <dl class="day-sum" data-day-sum hidden>
+          <div><dt>{% translate "Present" %}</dt><dd class="num" data-sum-gross></dd></div>
+          <div data-sum-gap-row hidden><dt>{% translate "Break between the times" %}</dt><dd class="num" data-sum-gap></dd></div>
+          <div><dt>{% translate "Break deducted" %}</dt><dd class="num" data-sum-break></dd></div>
+          <div data-sum-correction-row hidden><dt>{% translate "Correction" %}</dt><dd class="num" data-sum-correction></dd></div>
+          <div class="day-sum-total"><dt>{% translate "Worked" %}</dt><dd class="num" data-sum-net></dd></div>
+        </dl>
+
+        <fieldset class="day-section" data-break-section hidden>
+          <legend class="day-legend">{% translate "Break" %}</legend>
+          <div data-break-auto>
+            <p class="day-line">{% translate "Deducted by the break rules:" %} <strong class="num" data-break-rule></strong></p>
+            <button type="button" class="button button--quiet button--small" data-break-manual>{% icon "pencil" %}{% translate "Enter the break myself" %}</button>
+          </div>
+          <div data-break-fields hidden>
+            <div class="field-grid">
+              <div class="field">
+                <label for="day-break-amount">{% translate "Break" %}</label>
+                <input type="text" id="day-break-amount" class="input input--time" inputmode="decimal" autocomplete="off" spellcheck="false" data-duration-input data-break-amount aria-describedby="day-break-help day-break-error">
+              </div>
+              <div class="field field--wide">
+                <label for="day-break-why">{% translate "Reason" %} <span class="field-required">{% translate "(required)" %}</span></label>
+                <input type="text" id="day-break-why" class="input" maxlength="200" autocomplete="off" data-break-why aria-describedby="day-break-error">
+              </div>
+            </div>
+            <p class="field-help" id="day-break-help">{% translate "By the rules:" %} <span class="num" data-break-rule-again></span></p>
+            <p class="field-error" id="day-break-error" data-break-error role="alert"></p>
+            <button type="button" class="button button--quiet button--small" data-break-auto-again>{% icon "undo-2" %}{% translate "Use the break rules again" %}</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="day-section" data-correction-section>
+          <legend class="day-legend">{% translate "Correction" %}{% include "_tip.html" with label=_("Correction") text=_("Time not recorded as In and Out, such as an evening meeting. A minus takes time off. Added after the break.") %}</legend>
+          <button type="button" class="button button--quiet button--small" data-correction-add>{% icon "plus" %}{% translate "Add a correction" %}</button>
+          <div data-correction-fields hidden>
+            <div class="field-grid">
+              <div class="field">
+                <label for="day-correction-amount">{% translate "Correction" %}</label>
+                <input type="text" id="day-correction-amount" class="input input--time" autocomplete="off" spellcheck="false" placeholder="0:30" data-duration-input data-correction-amount aria-describedby="day-correction-help day-correction-error">
+              </div>
+              <div class="field field--wide">
+                <label for="day-correction-why">{% translate "Reason" %} <span class="field-required">{% translate "(required)" %}</span></label>
+                <input type="text" id="day-correction-why" class="input" maxlength="200" autocomplete="off" data-correction-why aria-describedby="day-correction-error">
+              </div>
+            </div>
+            <p class="field-help" id="day-correction-help">{% translate "For example 0:30 or -0:15." %}</p>
+            <p class="field-error" id="day-correction-error" data-correction-error role="alert"></p>
+            <button type="button" class="button button--quiet button--small" data-correction-remove>{% icon "trash-2" %}{% translate "Remove the correction" %}</button>
+          </div>
+        </fieldset>
+
+        <div class="field day-section">
+          <label for="day-note">{% translate "Note" %} <span class="field-optional">{% translate "(optional)" %}</span></label>
+          <input type="text" id="day-note" class="input" maxlength="200" autocomplete="off" data-day-note>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="button" data-day-save>{% translate "Save" %}</button>
+        <button type="button" class="button button--secondary" data-day-save-next>{% translate "Save and next day" %}</button>
+        <button type="button" class="button button--quiet modal-actions-end" data-day-cancel>{% translate "Cancel" %}</button>
+      </div>
+    </form>
+  </div>
+</div>

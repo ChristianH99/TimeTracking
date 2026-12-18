@@ -1,41 +1,30 @@
 {% load i18n %}
-{% comment %}
-The topbar language selector: a globe that toggles a menu of the configured
-LANGUAGES. Each option POSTs to django.views.i18n.set_language, which stores the
-choice (session + cookie) and redirects back to `next`.
-
-It lives outside the page's overridable page_actions block, so it is on every
-page — including the login page, where somebody who cannot read the sign-in form
-has no other way to change it. Behaviour is in static/js/shell.js; nothing here
-is inline, because the app ships a Content-Security-Policy.
-{% endcomment %}
+{% comment %}The language menu: the globe and the current language's code, which
+open a menu of the configured LANGUAGES. Each entry POSTs to set_language and
+comes back to this page. On every page, the sign-in page included, because
+somebody who cannot read the page has no other way to change it. Behaviour in
+static/js/shell.js.{% endcomment %}
 {% get_current_language as CURRENT_LANGUAGE %}
 {% get_available_languages as AVAILABLE_LANGUAGES %}
 {% get_language_info_list for AVAILABLE_LANGUAGES as languages %}
 <div class="lang-switcher" data-lang-switcher>
-  <button type="button" class="topbar-help lang-toggle" data-lang-toggle
-          aria-haspopup="true" aria-expanded="false"
-          title="{% translate 'Language' %}" aria-label="{% translate 'Language' %}">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9"></circle>
-      <path d="M3 12h18"></path>
-      <path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"></path>
-    </svg>
+  <button type="button" class="topbar-button" data-lang-toggle
+          aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu"
+          aria-label="{% translate 'Language' %}">
+    {% icon "globe" %}<span class="topbar-button-code" aria-hidden="true">{{ CURRENT_LANGUAGE }}</span>
   </button>
-  <div class="lang-menu" data-lang-menu hidden role="menu">
+  <div class="menu" id="lang-menu" data-lang-menu hidden role="menu">
     {% for language in languages %}
-    <form method="post" action="{% url 'set_language' %}" role="none">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <input type="hidden" name="language" value="{{ language.code }}">
-      <button type="submit" role="menuitemradio"
-              aria-checked="{% if language.code == CURRENT_LANGUAGE %}true{% else %}false{% endif %}"
-              class="lang-option{% if language.code == CURRENT_LANGUAGE %} lang-option--active{% endif %}">
-        <span class="lang-option-name">{{ language.name_local|capfirst }}</span>
-        <span class="lang-option-code">{{ language.code }}</span>
-      </button>
-    </form>
+      <form method="post" action="{% url 'set_language' %}" role="none">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="language" value="{{ language.code }}">
+        <button type="submit" role="menuitemradio" lang="{{ language.code }}"
+                aria-checked="{% if language.code == CURRENT_LANGUAGE %}true{% else %}false{% endif %}"
+                class="menu-item">
+          {{ language.name_local|capfirst }}{% icon "check" cls="menu-item-check" %}
+        </button>
+      </form>
     {% endfor %}
   </div>
 </div>

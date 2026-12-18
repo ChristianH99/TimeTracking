@@ -1,0 +1,27 @@
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% translate "Time Tracking" %}{% endblock %} · {% translate "Time Tracking" %}</title>
+  <link rel="icon" href="{% static 'icons/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+{% comment %}**A page with no dependencies.** The server error and the refused
+form both render without a request context and possibly without the database,
+so this frame uses nothing from either: no context processor, no signed-in
+user, no shell script. Plain paths rather than {% url %} for the same reason:
+a broken URL configuration is one of the things that makes a 500. Everything is
+in the stylesheet, which is a static file.{% endcomment %}
+<body class="error-body" data-icons="{% icon_sprite %}">
+  <main class="error-card">
+    <div class="error-brand">{% include "_brand.html" %}<span>{% translate "Time Tracking" %}</span></div>
+    <p class="error-code">{% block code %}{% endblock %}</p>
+    <h1 class="error-title">{% block heading %}{% endblock %}</h1>
+    <p class="error-text">{% block what %}{% endblock %}</p>
+    <p class="error-next">{% block next %}{% endblock %}</p>
+    <div class="error-actions">{% block actions %}{% endblock %}</div>
+  </main>
+</body>
+</html>

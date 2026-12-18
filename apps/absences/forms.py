@@ -1,13 +1,38 @@
 """Asking for time off, and saying you were ill."""
 
 import datetime as dt
+from decimal import Decimal
 
 from django import forms
+from django.utils.formats import get_format
 from django.utils.translation import gettext_lazy as _
 
 from apps.timesheets.fields import IsoDateInput
-from apps.absences.models import Absence, AbsenceKind, BankHoliday, RequestStatus
-from apps.organisation.models import SpecialLeaveType
+from apps.absences.models import Absence, AbsenceKind, Balance, BankHoliday, RequestStatus
+from apps.organisation.models import OrgSettings, SpecialLeaveType
+
+
+def _day_figure(value):
+    """A number of days as people write it: 2, 0,5, 20. No trailing zeros."""
+    text = format(Decimal(value).normalize(), "f")
+    return text.replace(".", get_format("DECIMAL_SEPARATOR"))
+
+
+def _in_year(absence, year):
+    """What a stored absence spends in one calendar year, as the balance counts it."""
+    if absence.status not in (
+        RequestStatus.REQUESTED, RequestStatus.APPROVED, RequestStatus.CANCELLING,
+    ):
+        return Decimal("0")
+    first = max(absence.start_date, dt.date(year, 1, 1))
+    last = min(absence.end_date, dt.date(year, 12, 31))
+    if first > last:
+        return Decimal("0")
+    clipped = Absence(
+        employee=absence.employee, kind=absence.kind, start_date=first,
+        end_date=last, is_half_day=absence.is_half_day,
+    )
+    return clipped.working_days(BankHoliday.dates_between(first, last))
 
 
 class AbsenceRequestForm(forms.ModelForm):
@@ -31,6 +56,7 @@ class AbsenceRequestForm(forms.ModelForm):
     def __init__(self, *args, employee=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.employee = employee
+        self.clash = None  # the absence these dates overlap, when refused for it
         # The three an employee may *ask* for. Sickness is not a request and has
         # its own form; a closure is the employer's to declare.
         self.fields["kind"].choices = [
@@ -49,7 +75,7 @@ class AbsenceRequestForm(forms.ModelForm):
         ) if employee else SpecialLeaveType.objects.none()
         self.fields["special_type"].queryset = granted
         self.fields["special_type"].required = False
-        self.fields["special_type"].empty_label = _("—")
+        self.fields["special_type"].empty_label = _("Choose a kind")
 
     def clean(self):
         data = super().clean()
@@ -83,10 +109,31 @@ class AbsenceRequestForm(forms.ModelForm):
                     "to book off. Public holidays and days your contract gives no hours "
                     "are not counted."
                 ))
-            if self._overlaps(start, end):
+            if kind == AbsenceKind.SPECIAL and data.get("special_type"):
+                self._refuse_beyond_special(start, end, data)
+            if kind == AbsenceKind.HOLIDAY:
+                self._refuse_beyond_holiday(start, end, data)
+            clash = self._overlaps(start, end)
+            if clash:
+                # Named, because "something overlaps" sent somebody looking
+                # through two years for it. The views add a link to it.
+                self.clash = clash
+                if clash.start_date == clash.end_date:
+                    when = clash.start_date.strftime("%d.%m.%Y")
+                else:
+                    when = _("%(start)s to %(end)s") % {
+                        "start": clash.start_date.strftime("%d.%m.%Y"),
+                        "end": clash.end_date.strftime("%d.%m.%Y"),
+                    }
                 self.add_error(None, _(
-                    "You already have time off recorded that overlaps these dates."
-                ))
+                    "These dates overlap an absence you already have: %(what)s, "
+                    "%(when)s, %(state)s."
+                ) % {
+                    "what": clash.special_type.name if clash.special_type_id
+                    else clash.get_kind_display(),
+                    "when": when,
+                    "state": clash.get_status_display(),
+                })
         return data
 
     def _refuse_locked_dates(self, start, end):
@@ -108,6 +155,92 @@ class AbsenceRequestForm(forms.ModelForm):
                 "%(dates)s is locked, so nothing can be booked across it. Ask a "
                 "manager to unlock it."
             ) % {"dates": ", ".join(day.strftime("%d.%m.%Y") for day in locked[:5])})
+
+    def _refuse_beyond_special(self, start, end, data):
+        """Special leave may not be asked for beyond what is left of that kind.
+
+        Unlike holiday, a special leave type is a fixed number of days for a
+        particular occasion, and a request for more than is left can only be
+        declined; refusing it here says why before a manager has to. What is
+        left is the type's entitlement for the year less what is approved
+        **and** what is still waiting, so that two small requests cannot
+        together ask for more than there is. A request across New Year is
+        checked against each year's own figure for the days in that year.
+        """
+        leave_type = data["special_type"]
+        settings = OrgSettings.current()
+        for year in range(start.year, end.year + 1):
+            first = max(start, dt.date(year, 1, 1))
+            last = min(end, dt.date(year, 12, 31))
+            holidays = BankHoliday.dates_between(first, last)
+            asked = Absence(
+                employee=self.employee, kind=AbsenceKind.SPECIAL, start_date=first,
+                end_date=last, is_half_day=bool(data.get("is_half_day")),
+            ).working_days(holidays)
+            if not asked:
+                continue
+            balance = Balance(self.employee, year, settings)
+            left = next(
+                (row[3] for row in balance.special() if row[0].leave_type_id == leave_type.pk),
+                Decimal("0"),
+            )
+            waiting = self.employee.absences.filter(
+                kind=AbsenceKind.SPECIAL, special_type=leave_type,
+                status=RequestStatus.REQUESTED,
+                start_date__lte=dt.date(year, 12, 31), end_date__gte=dt.date(year, 1, 1),
+            )
+            if self.instance.pk:
+                waiting = waiting.exclude(pk=self.instance.pk)
+            year_holidays = BankHoliday.dates_between(dt.date(year, 1, 1), dt.date(year, 12, 31))
+            for other in waiting:
+                other.start_date = max(other.start_date, dt.date(year, 1, 1))
+                other.end_date = min(other.end_date, dt.date(year, 12, 31))
+                left -= other.working_days(year_holidays)
+            left = max(left, Decimal("0"))
+            if asked > left:
+                self.add_error(None, _(
+                    "You have %(left)s days of %(what)s left in %(year)s, and this "
+                    "asks for %(asked)s. Requests still waiting are already taken off."
+                ) % {
+                    "left": _day_figure(left), "what": leave_type.name,
+                    "year": year, "asked": _day_figure(asked),
+                })
+                return
+
+    def _refuse_beyond_holiday(self, start, end, data):
+        """Holiday may not be asked for beyond what is left of the year.
+
+        What is left is ``Balance.remaining_if_all_approved``, the figure the
+        Time off page shows: the year's entitlement with whatever carried in
+        and is still spendable, less what is approved **and** what is waiting.
+        More than that is a conversation, not a request, so the refusal sends
+        the person to their manager rather than leaving a request on the pile
+        that can only be declined. A request across New Year is checked
+        against each year for the days that fall in it.
+        """
+        settings = OrgSettings.current()
+        for year in range(start.year, end.year + 1):
+            first = max(start, dt.date(year, 1, 1))
+            last = min(end, dt.date(year, 12, 31))
+            asked = Absence(
+                employee=self.employee, kind=AbsenceKind.HOLIDAY, start_date=first,
+                end_date=last, is_half_day=bool(data.get("is_half_day")),
+            ).working_days(BankHoliday.dates_between(first, last))
+            if not asked:
+                continue
+            balance = Balance(self.employee, year, settings)
+            left = balance.remaining_if_all_approved
+            if self.instance.pk and self.instance.kind == AbsenceKind.HOLIDAY:
+                # Editing a request: its own days are in the figure already.
+                left += _in_year(self.instance, year)
+            left = max(left, Decimal("0"))
+            if asked > left:
+                self.add_error(None, _(
+                    "You have %(left)s days of holiday left in %(year)s, and this asks "
+                    "for %(asked)s. Requests still waiting are already taken off. If you "
+                    "need more days off, ask your manager in person."
+                ) % {"left": _day_figure(left), "year": year, "asked": _day_figure(asked)})
+                return
 
     def _days(self, start, end):
         """Working days in the range — the count, not the entitlement cost.
@@ -136,7 +269,7 @@ class AbsenceRequestForm(forms.ModelForm):
         ).filter(start_date__lte=end, end_date__gte=start)
         if self.instance.pk:
             existing = existing.exclude(pk=self.instance.pk)
-        return existing.exists()
+        return existing.select_related("special_type").order_by("start_date").first()
 
 
 class SickForm(forms.ModelForm):
@@ -178,6 +311,7 @@ class SickForm(forms.ModelForm):
     def __init__(self, *args, employee=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.employee = employee
+        self.clash = None  # the absence these dates overlap, when refused for it
         self.fields["is_half_day"].required = False
 
     def clean(self):

@@ -197,7 +197,7 @@ class TimeSlot(models.Model):
         indexes = [models.Index(fields=["week"])]
 
     def __str__(self):
-        return f"{self.week} {self.start:%H:%M}–{self.end:%H:%M}"
+        return f"{self.week} {self.start:%H:%M} to {self.end:%H:%M}"
 
     def clean(self):
         if self.week and self.week.weekday() != 0:
@@ -295,7 +295,7 @@ class Shift(models.Model):
     end = models.TimeField(_("to"))
     note = models.CharField(
         _("note"), max_length=100, blank=True,
-        help_text=_("Shown on the card — “group 2”, “outing”, anything the shift needs saying about."),
+        help_text=_("Shown on the card, for example “group 2”, “outing”, anything the shift needs saying about."),
     )
     # CASCADE: a placement is drawn in a slot, and a slot the manager removes
     # takes its placements with it — that is what removing a row of the grid
@@ -324,7 +324,7 @@ class Shift(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.employee} {self.date} {self.start:%H:%M}–{self.end:%H:%M}"
+        return f"{self.employee} {self.date} {self.start:%H:%M} to {self.end:%H:%M}"
 
     def clean(self):
         if self.start and self.end and self.start == self.end:

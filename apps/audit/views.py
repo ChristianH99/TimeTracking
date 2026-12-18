@@ -31,10 +31,15 @@ adds a second parameter next year and forgets it is inside the perimeter.
 
 import datetime as dt
 
+from django.apps import apps as django_apps
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import models
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.utils.text import capfirst
+from django.utils.translation import gettext as _
 
 from apps.accounts.permissions import staff_required
 from apps.audit.models import AuditAction, AuditEntry
@@ -76,7 +81,77 @@ def _filtered(request, entries):
 
 def _page(request, entries):
     paginator = Paginator(entries, PER_PAGE)
-    return paginator.get_page(request.GET.get("page"))
+    page = paginator.get_page(request.GET.get("page"))
+    # Evaluated once so the readable forms set below are on the very objects the
+    # template walks.
+    page.object_list = [_present(entry) for entry in page.object_list]
+    return page
+
+
+def _readable(field, text):
+    """One stored value as a person reads it, by what kind of field it was.
+
+    Values are stored as text written at the time (``value_as_text``), in English
+    and in ISO dates. That stays: the record must not depend on this code. What
+    changes here is only how the page shows it: yes and no in the reader's
+    language, dates the way the rest of the app writes them. Only a field known
+    to be a boolean or a date is touched, so a text that happens to say "yes"
+    stays as it was written.
+    """
+    if text in ("", None) or field is None:
+        return text
+    # A stored choice ("manual", "roster", "approved") is shown by its label in
+    # the reader's language, the way every other page shows it. The stored code
+    # is unchanged; a code the field no longer offers stays as it was written.
+    choices = dict(getattr(field, "flatchoices", None) or ())
+    if choices and text in choices:
+        return str(choices[text])
+    try:
+        if isinstance(field, models.BooleanField) and text in ("yes", "no"):
+            return _("yes") if text == "yes" else _("no")
+        if isinstance(field, models.DateTimeField):
+            # Stored in UTC: with " UTC" since that was written down, and
+            # without it before, from the same UTC value. Shown on the clock
+            # the entry's own time is shown in, or one line reads 22:48 and
+            # the next 21:48 about the same moment. The stored text is unchanged.
+            raw = text[:-4] if text.endswith(" UTC") else text
+            moment = dt.datetime.strptime(raw, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)
+            return timezone.localtime(moment).strftime("%d.%m.%Y %H:%M")
+        if isinstance(field, models.DateField):
+            return dt.date.fromisoformat(text).strftime("%d.%m.%Y")
+    except (TypeError, ValueError):
+        pass
+    return text
+
+
+def _present(entry):
+    """Sets ``record_label`` and ``rows`` on an entry for the page.
+
+    ``record_label`` is the model's own name ("Time record") where the model can
+    still be found, instead of ``timesheets.DayRecord``; ``rows`` are the
+    changes as ``(field label, old, new)`` with the values made readable. Both
+    fall back to what is stored when the model or field has since been renamed.
+    """
+    try:
+        model = django_apps.get_model(entry.subject)
+    except (LookupError, ValueError):
+        model = None
+    entry.record_label = capfirst(str(model._meta.verbose_name)) if model else entry.subject
+    rows = []
+    for name, pair in sorted(entry.changes.items()):
+        field = None
+        if model is not None:
+            try:
+                field = model._meta.get_field(name)
+            except Exception:  # noqa: BLE001 — a renamed field
+                field = None
+        rows.append((
+            capfirst(entry.label_for(name)),
+            _readable(field, pair[0]),
+            _readable(field, pair[1]),
+        ))
+    entry.rows = rows
+    return entry
 
 
 def _querystring(request):
@@ -115,6 +190,7 @@ def log(request):
         "employee_filter": who,
         "actions": AuditAction.choices,
         "is_whole_log": True,
+        "is_filtered": bool(who.isdigit() or applied["action"] or applied["date_from"] or applied["date_to"]),
         "querystring": _querystring(request),
         **applied,
     })
@@ -133,6 +209,7 @@ def _employee_log(request, employee, own):
         "is_own": own,
         "actions": AuditAction.choices,
         "is_whole_log": False,
+        "is_filtered": bool(applied["action"] or applied["date_from"] or applied["date_to"]),
         "querystring": _querystring(request),
         **applied,
     })

@@ -1,0 +1,6 @@
+{% load i18n %}{% comment %}What a decision on the requests page is about, at the top of its dialog: whose, what, when, how many days. The same facts list as the booking dialog (.book-facts).{% endcomment %}<dl class="book-facts">
+  <div><dt>{% translate "Who" %}</dt><dd>{{ absence.employee.full_name }}</dd></div>
+  <div><dt>{% translate "What" %}</dt><dd>{% include "absences/_absence_label.html" %}</dd></div>
+  <div><dt>{% translate "When" %}</dt><dd>{% include "absences/_absence_when.html" %}</dd></div>
+  <div><dt>{% translate "Days" %}</dt><dd class="num">{{ row.days|floatformat:"-1" }}</dd></div>
+</dl>
